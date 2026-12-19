@@ -1,24 +1,26 @@
 # AURA Music
 
-[Nghe ngay](https://aura-music-trong.im-trong-0113.chatgpt.site/) · [Cài trên điện thoại](https://aura-music-trong.im-trong-0113.chatgpt.site/#install)
+[Nghe ngay](https://aura-music-trong.im-trong-0113.chatgpt.site/) · [Cài trên điện thoại](https://aura-music-trong.im-trong-0113.chatgpt.site/cai-dat)
 
 Website tiếng Việt cho nghệ sĩ tự phát hành và người nghe tìm nhạc. Ứng dụng TypeScript dùng React và Vinext, API Worker cùng tên miền, D1 lưu hồ sơ và danh mục, R2 lưu tệp nhạc cùng ảnh.
 
-## Luồng sử dụng
+## Nghe và quản lý nhạc
 
-1. Khách nghe và tìm bài không cần đăng nhập. Thanh tìm kiếm hiểu chữ Việt có dấu và không dấu.
-2. Người dùng chọn Đăng ký, xác thực qua ChatGPT và tạo hồ sơ AURA. Mỗi định danh có một tên người dùng duy nhất. Nghệ danh, tiểu sử và ảnh có thể thay đổi.
-3. Người đăng chọn WAV PCM, FLAC hoặc MP3, thêm bìa tùy chọn, đặt tên và thể loại, xác nhận quyền phát. Các phần tải lên có kích thước 5 MiB. Bài mới chờ người kiểm duyệt phê duyệt trước khi xuất hiện công khai. Hạn mức mỗi tài khoản là 100 bài, 1 GiB âm thanh và 4 lượt tải dở. Mỗi bài dài từ 1 giây tới 2 giờ và không quá 300 MiB.
-4. Có thể chia sẻ đường dẫn riêng của bài hát hoặc nghệ sĩ. Nút tim lưu bài vào thư viện cá nhân. Chỉ chủ bài được xóa bài. Báo cáo của người nghe được ghi trong bảng reports, cần có người vận hành kiểm tra và giải quyết.
-5. Bản thu được phát trực tiếp, hỗ trợ yêu cầu HTTP Range. Kiểm tra phần đầu tệp và thông số kỹ thuật không chứng minh lịch sử mã hóa, quyền tác giả hay chất lượng thiết bị phát.
+- **Khám phá** có bộ lọc thể loại, tâm trạng, thịnh hành trong 7 ngày và Góc Lossless. Người duyệt phải xác minh nguồn FLAC hoặc WAV trước khi bài vào góc này. Phổ tần là công cụ hỗ trợ. Thông số tệp không chứng minh lịch sử mã hóa hay bản quyền.
+- **Thư viện** lưu tối đa 40 mục yêu thích của khách trên thiết bị. Khi đã có hồ sơ, bạn có thể tạo 30 danh sách riêng, mỗi danh sách 100 bản phát hành, và theo dõi tối đa 500 nghệ sĩ. Từ trang bài hát hoặc hộp chất lượng phát, chọn “Thêm vào danh sách”. Trong Thư viện, chọn tên playlist để đổi tên, đổi thứ tự và bỏ bài.
+- **Cá nhân** cho phép đăng ký bằng cổng đăng nhập hiện tại, chỉnh hồ sơ, gửi nhạc và xem thống kê tại `/thong-ke`. Chủ bài có thể xem lý do ở `/tai-khoan`, xóa bản từ chối, gửi bản mới hoặc khiếu nại. Yêu cầu bản quyền có biểu mẫu riêng tại `/ban-quyen`.
+- Định dạng nguồn gồm FLAC, WAV PCM và MP3. Mỗi bản tối đa 300 MiB, dài 1 giây đến 2 giờ. Mỗi tài khoản có 1 GiB âm thanh nguồn, tối đa 100 bản và 4 bản nháp. Khi mất mạng, chọn lại cùng tệp với cùng thông tin trong 24 giờ trên cùng trình duyệt. Ứng dụng so khớp mã băm từng phần 5 MiB và kiểm tra tiến độ với D1 trước khi gửi tiếp. Nếu trình duyệt chặn lưu bộ nhớ cục bộ, chức năng tiếp tục sau khi tải lại trang có thể không hoạt động.
+- Đường dẫn công khai là `/bai/[id]`, `/nghe-si/[handle]` và `/tim/[q]`. Các liên kết cũ như `#song/…` và `#@…` được chuyển ở trình duyệt. Hình và tiêu đề chia sẻ được tạo phía máy chủ cho nội dung công khai.
+- Ứng dụng đo thời gian phát, loại trừ khoảng tua. Máy chủ yêu cầu phiên bắt đầu ít nhất 30 giây trước khi ghi nhận. Trong cửa sổ 30 phút mỗi bài, chỉ phiên đầu tiên trên cùng địa chỉ mạng được ghi nhận. D1 lưu khóa băm có muối, thống kê ngày theo UTC+7 và dọn khóa hết hạn khi bắt đầu lượt mới. Cách này có thể đếm thiếu người dùng chung mạng. Trình phát ngoại tuyến độc lập không gửi lượt nghe.
 
 ## Cài ứng dụng và nghe khi khóa máy
 
 - Mở AURA trong trình duyệt trên điện thoại rồi chọn **Cá nhân → Cài AURA Music**. Nếu đang ở trình duyệt trong ứng dụng chat, mở link bằng Chrome hoặc Safari trước.
 - Android dùng Chrome. Chọn **Cài đặt** khi được đề nghị hoặc chọn cài ứng dụng từ menu trình duyệt. iPhone dùng Safari, chọn **Chia sẻ → Thêm vào Màn hình chính**, bật **Mở dưới dạng ứng dụng web** nếu có, rồi chọn **Thêm**.
 - Khởi chạy từ biểu tượng AURA, chạm phát và khóa màn hình. AURA dùng một phần tử audio duy nhất. Trình duyệt có Media Session sẽ nhận tên bài, nghệ sĩ, bìa, thời lượng và thao tác phát, dừng, chuyển bài, tua. Hệ điều hành chọn nút hiển thị. Tắt hẳn ứng dụng sẽ ngừng phát. Nếu máy giới hạn Web Audio khi chạy nền, hãy tắt EQ và mở lại AURA để thử đường phát trực tiếp.
-- Trong ứng dụng đã cài, mở **Thư viện → Tải về** và đợi báo đã lưu 9 bài. Tắt mạng, mở lại AURA và phát thử một bài. Nút thùng rác trong Thư viện gỡ các tệp tải về. Thiết bị có thể tự dọn dữ liệu trình duyệt khi thiếu dung lượng. Nhạc do người dùng đăng cần mạng.
-- `public/sw.js` chỉ lưu sẵn trình phát ngoại tuyến và các tài nguyên công khai đi kèm. Những yêu cầu đăng nhập, API và dữ liệu cá nhân được chuyển thẳng cho mạng. Cache nhạc chỉ được tạo dữ liệu khi người dùng chọn tải về. Tăng phiên bản SHELL khi thay đổi tài nguyên lưu sẵn.
+- Bấm nút chất lượng trên trình phát để chọn **Gốc** hoặc **Tiết kiệm dữ liệu**. Bản Opus cần được đính kèm khi duyệt và có hỗ trợ giải mã. Nếu thiếu một trong hai, AURA phát bản gốc. Trình phát chuẩn bị bài tiếp trong 12 giây cuối nếu thứ tự xác định, trừ khi trình duyệt báo tiết kiệm dữ liệu. Độ trễ còn phụ thuộc trình duyệt, cache và kết nối.
+- Tải một bản gốc ở trang bài hát hoặc chọn **Tải cả danh sách** trong Thư viện. Mục **Bản thu trên máy** hiển thị số bài và số MiB, có nút gỡ từng bài. Bộ mẫu là tùy chọn riêng. Cùng hồ sơ trình duyệt có thể dùng chung bản tải về. Máy có thể tự giải phóng dữ liệu. Xem [thiết kế ngoại tuyến](docs/OFFLINE.md).
+- Service worker chỉ phục vụ từ cache với tài nguyên giao diện công khai và tệp đã tải. Khi mạng trở lại, phản hồi 404 của bản gốc sẽ làm bản tải bị gỡ. Nếu sửa tài nguyên lưu sẵn, tăng phiên bản SHELL trong `public/sw.js`.
 
 ## Giao diện và phát nhạc
 
@@ -34,51 +36,52 @@ Nhấn **EQ** ở thanh phát, chọn một trong năm cấu hình hoặc kéo c
 - Web tải `public/sound/aura-v1.wasm` theo nhu cầu. Với Rust có đích wasm32-unknown-unknown, dùng `bash dsp/build.sh` để biên dịch lại rồi chạy `node tests/sound.mjs`. Bản dựng web sử dụng tệp wasm đã biên dịch trong Git. Kiểm thử viết cho các khối âm thanh của AudioWorklet ở 44,1 / 48 / 96 kHz. Các phép thử tín hiệu không đo chất lượng đầu ra của tai nghe.
 - Nếu trình duyệt không hỗ trợ AudioWorklet hoặc không tải được mô-đun, AURA tiếp tục phát trực tiếp. Phổ lấy từ AnalyserNode khi mở bảng EQ và đang phát, giới hạn 30 khung hình mỗi giây. Tùy chọn giảm chuyển động và giảm trong suốt được tôn trọng trên trình duyệt hỗ trợ.
 
-## Mã nguồn
+## Cấu trúc
 
-- app/page.tsx, dialogs.tsx, globals.css chứa giao diện và trình phát cố định.
-- lib/client.ts xử lý tải lên, chia phần, chuẩn hóa ảnh và yêu cầu API.
-- app/api/[...path]/route.ts chuyển các yêu cầu cho server/api.ts. server/audio.ts đọc thông số bản thu và phân tích khoảng byte.
-- drizzle/0001_music.sql khởi tạo artists, songs, favorites, reports. Không tạo bảng trong request.
-- lib/music.ts và public/music chứa chín bản thu minh họa tự tạo và bìa nhạc. Các nghệ sĩ mẫu là hư cấu.
-- Các quyền ghi dùng định danh do cổng đăng nhập của Sites xác thực. Không triển khai Worker rời trên Internet mà chưa thay thế lớp xác thực này. Không chấp nhận header định danh do khách tự đặt. Không lưu email hoặc mật khẩu.
+- `app/page.tsx` ghép các phần trong `app/home`. Các hook phụ trách điều hướng, tài khoản, danh mục, phát và thao tác bài. `app/use-listening.ts` quản lý chất lượng, đo thời gian phát và chuẩn bị bài kế. `app/use-playback.ts` nối với Media Session.
+- `server/api.ts` đọc danh tính qua `identity(req)`. Cổng tin cậy phải loại các header danh tính do khách gửi rồi gắn danh tính đã xác thực. Worker trần không được tin các header này từ Internet. Bản local mặc định không có đăng nhập thật.
+- `server/library.ts` xử lý playlist, theo dõi và lượt nghe. `server/operations.ts` quản lý hạn mức và webhook. `app/api/[...path]/route.ts` nối Worker với D1 và R2.
+- `lib/music.ts` khai báo bộ mẫu hư cấu. Ảnh, bản thu gốc, cấu hình hosting thật và dữ liệu người dùng không nằm trong Git.
 
-## Phát triển và kiểm tra
+## Chạy trên máy phát triển
 
-Dùng Node 24 và FFmpeg có libmp3lame cùng libwebp. Mã nguồn công khai tách khỏi tệp âm thanh, ảnh bìa và cấu hình triển khai thật. Lệnh local-demo tạo âm thử tổng hợp và ảnh màu đơn giản có đúng định dạng trên máy, chỉ ghi các tệp còn thiếu. Cấu hình local-only dành cho thử nghiệm, không gắn với dịch vụ xác thực của bản công khai.
-
-Khởi tạo D1 cục bộ một lần trước lần chạy đầu. Chạy từng lệnh trong thư mục gốc.
+Cần Node 24, npm và FFmpeg có libmp3lame, libwebp, libopus. Lệnh tạo mẫu chỉ ghi tệp còn thiếu, sinh âm thanh tổng hợp, ảnh màu và cấu hình local-only. Dùng các lệnh sau trên một D1 local trống. Với D1 đang dùng, chỉ chạy những migration chưa áp dụng, theo thứ tự tên.
 
 ```sh
 npm ci
 node scripts/local-demo.mjs
 npm run build
-node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0001_music.sql
-node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0002_safety.sql
-npm run dev
+for file in drizzle/*.sql
+do
+  node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file "$file" || exit 1
+done
+npm start
 ```
 
-Chạy các kiểm thử sau ở thư mục gốc. Các bài test thực hiện hai đăng ký giả lập, tải nhạc nhiều phần, tìm kiếm, so sánh byte âm thanh, tua, kiểm tra quyền sở hữu và xóa. Cơ sở dữ liệu và tệp thử nằm trong môi trường Miniflare tạm thời, tách biệt khỏi dữ liệu phát hành.
+## Kiểm thử
+
+Bộ release dùng Miniflare với D1, R2 tạm và đích webhook giả lập. Thông báo webhook lỗi cho báo cáo thử là ca kiểm tra phản hồi 503. Bản dựng kiểm thử độc lập với dữ liệu người dùng. Các lệnh sau chạy từ thư mục gốc sau khi tạo mẫu.
 
 ```sh
 npx tsc --noEmit
 node --test tests/pwa.mjs tests/request-policy.mjs tests/optics.mjs
+node --test tests/cache.mjs tests/moderation.mjs tests/listening.mjs tests/routes.mjs
 node tests/glass-contrast.mjs
 node tests/sound.mjs
-node --import ./scripts/sites-env.mjs tests/release.mjs
+npm run build
 node --import ./scripts/sites-env.mjs tests/release.mjs --built
 ```
 
-Bản --built cần npm run build trước. Khi cập nhật schema, thêm migration đánh số tiếp theo. Không sửa migration đã áp dụng.
+Workflow `.github/workflows/ci.yml` chạy các lệnh trên và một job so SHA-256 của WASM với bản biên dịch riêng từ `dsp/lib.rs`. Dùng Rust 1.100.1 với đích wasm32-unknown-unknown và `RUSTUP_TOOLCHAIN=1.100.1 bash dsp/check.sh` để kiểm lại. Kiểm tra tín hiệu chạy trên bản đã lưu trong Git.
 
-## Vận hành
+Kiểm thử giao diện tùy chọn dùng Python với Playwright và Chromium đã cài, chạy `python3 tests/mobile.py` sau khi build. Biến `CHROME` có thể trỏ tới tệp thực thi Chromium. Máy chủ kiểm thử chỉ lắng nghe loopback, dùng tài khoản và bản thu giả lập, không dùng làm máy chủ phát hành.
 
-Cần cấu hình người kiểm duyệt để nhận bài mới. Xem [hướng dẫn vận hành](docs/STORE-READINESS.md). Không có dịch vụ nhận diện bản quyền, kiểm duyệt tự động, thu phí hay chia doanh thu. Trước khi mở rộng cần tổ chức xử lý báo cáo, giới hạn tải tổng, theo dõi chi phí, sao lưu và thỏa thuận phân phối với nghệ sĩ. Trình duyệt cần hỗ trợ định dạng tương ứng. Tệp được phát ở chất lượng gốc và có thể được lưu lại bởi bên nhận.
+Đọc [hướng dẫn vận hành](docs/STORE-READINESS.md) trước khi nâng cấp. Chủ dự án chưa xác nhận giấy phép cho mã ứng dụng. Quyền đối với nhạc, ảnh và giấy phép thành phần bên thứ ba được quản lý riêng.
 
 ### AURA Glass và chế độ khách
 
-- Cảm hứng từ [giới thiệu Liquid Glass của Apple](https://www.apple.com/newsroom/2025/06/apple-introduces-a-delightful-and-elegant-new-software-design/): lớp điều khiển nổi, bắt sáng theo ngữ cảnh, chuyển động bằng thao tác. AURA dùng tông mint, CSS compositing và một dải khúc xạ SVG chỉ lấy màu từ bìa đang phát. Không sao chép hình Apple hay mô phỏng bộ dựng iOS.
-- Duyệt, tìm, phát và lưu tối đa 40 bài bằng chế độ khách. Chỉ ID bài yêu thích lưu trong trình duyệt; danh mục tra lại các ID để chỉ hiển thị bản thu đang công khai. Thư viện đã đăng nhập là riêng, không tự nhập hay ghi đè từ thư viện khách.
+- Cảm hứng từ [giới thiệu Liquid Glass của Apple](https://www.apple.com/newsroom/2025/06/apple-introduces-a-delightful-and-elegant-new-software-design/) với lớp điều khiển nổi, bắt sáng theo ngữ cảnh, chuyển động bằng thao tác. AURA dùng tông mint, CSS compositing và một dải khúc xạ SVG chỉ lấy màu từ bìa đang phát. Không sao chép hình Apple hay mô phỏng bộ dựng iOS.
+- Duyệt, tìm, phát và lưu tối đa 40 bài bằng chế độ khách. Chỉ ID bài yêu thích lưu trong trình duyệt. Danh mục tra lại các ID để chỉ hiển thị bản thu đang công khai. Thư viện đã đăng nhập là riêng, không tự nhập hay ghi đè từ thư viện khách.
 
 ### Giao diện Khám phá
 

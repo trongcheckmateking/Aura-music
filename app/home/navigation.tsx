@@ -1,0 +1,114 @@
+"use client";
+
+import type {HomeProps} from "./use-aura";
+import { AudioLines, Compass, Library, Search, X, UserRound } from "lucide-react";
+import { signIn } from "@/app/dialogs";
+import { ThemeToggle } from "@/app/theme-toggle";
+import { GlassNav, LiquidInteractions } from "@/app/liquid-glass";
+import { Icon, Portrait } from "./shared";
+
+export function Navigation({view}:HomeProps){
+  const { query, setQuery, searchRef, liked, search } = view.navigation;
+
+  const { account, loaded, me, needProfile } = view.account;
+
+  const section = view.section;
+  const nav = (
+    <>
+      <a
+        href="/"
+        data-glass-tab
+        draggable={false}
+        aria-current={section === "home" ? "page" : undefined}
+        onClick={() => {
+          setQuery("");
+          window.scrollTo(0, 0);
+        }}
+      >
+        <Compass />
+        Khám phá
+      </a>
+      <a href="/thu-vien" data-glass-tab draggable={false} aria-current={liked ? "page" : undefined}>
+        <Library />
+        Thư viện
+      </a>
+      <a href="/ca-nhan" data-glass-tab draggable={false} aria-current={section === "personal" ? "page" : undefined}>
+        <UserRound />
+        Cá nhân
+      </a>
+    </>
+  );
+  return (<>
+      <header>
+        <div className="shell topBar">
+          <a href="/" className="logo" aria-label="Trang chủ AURA">
+            <AudioLines strokeWidth={2.9} />
+            AURA
+          </a>
+          <GlassNav current={section}>{nav}</GlassNav>
+          <form
+            className="search"
+            role="search"
+            onSubmit={(e) => {
+              e.preventDefault();
+              search(query);
+              searchRef.current?.blur();
+            }}
+          >
+            <Search />
+            <input
+              value={query}
+              ref={searchRef}
+              placeholder="Tìm bài hát, nghệ sĩ…"
+              autoComplete="off"
+              maxLength={120}
+              aria-label="Tìm bài hát, nghệ sĩ"
+              onChange={(e) => search(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  search("");
+                  searchRef.current?.blur();
+                }
+              }}
+            />
+            {query && (
+              <Icon
+                name="Xóa tìm kiếm"
+                click={() => {
+                  search("");
+                  searchRef.current?.focus();
+                }}
+              >
+                <X />
+              </Icon>
+            )}
+          </form>
+          <div className="actions">
+            <ThemeToggle />
+            {me ? (
+              <a href="/ca-nhan" className="userButton" aria-label="Tài khoản">
+                <Portrait person={me} />
+              </a>
+            ) : (
+              <>
+                {loaded && !account.authenticated && (
+                  <a className="login btn soft" href={signIn} target="_top">
+                    Đăng nhập
+                  </a>
+                )}
+                <button
+                  className="btn mint join"
+                  disabled={!loaded}
+                  onClick={() => needProfile()}
+                >
+                  Đăng ký
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </header>
+      <GlassNav current={section} mobile>{nav}</GlassNav>
+      <LiquidInteractions />
+  </>);
+}

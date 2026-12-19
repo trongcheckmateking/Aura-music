@@ -33,12 +33,25 @@ export async function storeTrack(song){
   const cache=await caches.open(cacheName);
   if(await cache.match(entry(song.id)) && await cache.match(song.source,{ignoreVary:true}))return;
   const res=await fetch(song.source,{cache:"no-store"});
-  const bytes=Number(res.headers.get("content-length"));
-  if(res.status!==200||res.redirected||!res.body||!res.headers.get("content-type")?.startsWith("audio/")||
-    !Number.isSafeInteger(bytes)||bytes<=0||bytes!==song.bytes)throw Error("Không tải được bản gốc.");
+  const bytes=song.bytes, mime=res.headers.get("content-type");
+  if(res.status!==200 || !res.body || res.redirected)throw Error("Bản gốc chưa sẵn sàng (HTTP "+res.status+").");
+  if(!mime?.startsWith("audio/")||!Number.isSafeInteger(bytes)||bytes<=0)throw Error("Định dạng hoặc kích thước không hợp lệ.");
+  // A proxy can deliver chunked audio without Content-Length. Verify actual decoded
+  // bytes against D1 before publishing the cache entry, never buffer the whole file.
+  let received=0;
+  const checked=res.body.pipeThrough(new TransformStream({
+    transform(chunk,controller){
+      received+=chunk.byteLength;
+      if(received>bytes)throw Error("Bản thu vượt kích thước.");
+      controller.enqueue(chunk);
+    },
+    flush(){if(received!==bytes)throw Error("Bản tải chưa đủ dữ liệu.")}
+  }));
   let cover="/pwa/icon-512.png",coverBytes=0;
   try{
-    await cache.put(song.source,res);
+    await cache.put(song.source,new Response(checked,{headers:{
+      "Content-Type":mime, "Content-Length":String(bytes),"Accept-Ranges":"bytes"
+    }}));
     if(song.cover?.startsWith("/api/art/")){
       const image=await fetch(song.cover).catch(()=>null);
       if(image?.status===200 && image.headers.get("content-type")==="image/webp"){

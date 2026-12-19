@@ -30,6 +30,11 @@ export function usePwa() {
   const [message,report]=useState("");
   const task=useRef<AbortController|null>(null);
   const [online,setOnline]=useState(true);
+  useEffect(()=>{
+    if(!message||saving||progress!==null)return;
+    const timer=setTimeout(()=>report(""),6000);
+    return ()=>clearTimeout(timer);
+  },[message,saving,progress]);
 
   useEffect(()=>{
     let active=true;
@@ -126,7 +131,10 @@ export function usePwa() {
         setTracks(await localSongs());
       }
       report("Đã lưu trên thiết bị này.");
-    }catch{report("Tải chưa xong. Kiểm tra mạng, dung lượng và thử lại.")}
+    }catch(e){
+      report(e instanceof Error && /^(Bản |Định dạng |Bài chưa )/.test(e.message)
+        ? e.message : "Tải chưa xong. Kiểm tra mạng, dung lượng và thử lại.");
+    }
     finally{setSaving(false)}
   }
   async function erase(song:Song){

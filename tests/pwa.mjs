@@ -143,16 +143,23 @@ test("Offline originals appear once, survive temporary failures and are pruned o
   const old=globalThis.caches;
   globalThis.caches={open:async()=>({
     keys:async()=>Array.from(map.keys(),k=>({url:"https://test.local"+k})),
-    put:async(k,r)=>map.set(k,r),match:async k=>map.get(k)?.clone(),delete:async k=>map.delete(k)})};
+    put:async(k,r)=>{
+      const data=await r.arrayBuffer();
+      map.set(k,new Response(data,{headers:r.headers}));
+    },match:async k=>map.get(k)?.clone(),delete:async k=>map.delete(k)})};
   t.after(()=>{globalThis.caches=old});
-  let status=503;
+  let status=503,payload="abc";
   t.mock.method(globalThis,"fetch",async(url,options)=>options.method==="HEAD"?new Response(null,{status}):
-    new Response("abc",{headers:{"Content-Type":"audio/flac","Content-Length":"3"}}));
+    new Response(payload,{headers:{"Content-Type":"audio/flac"}}));
   await storeTrack(song);await storeTrack(song);
   assert.equal((await downloaded(true)).length,1);
   assert.equal((await downloaded())[0].bytes,3);
+  assert.equal(map.get(song.source).headers.get("Content-Length"),"3");
   status=404;
   assert.deepEqual(await downloaded(true),[]);
   assert.equal(map.size,0);
   await storeTrack(song);await removeTrack(song);assert.equal(map.size,0);
+  payload="ab";
+  await assert.rejects(storeTrack(song));
+  assert.equal(map.size,0);
 });
