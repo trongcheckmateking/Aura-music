@@ -143,9 +143,12 @@ try {
   await req("two","moderation/"+id,"POST",{action:"approve",reason:"Approved in a local test"},404);
   assert.equal((await req("reviewer","moderation")).pending[0].id,id);
   const approve = issue => req("reviewer","moderation/"+issue,"POST",{action:"approve",reason:"Approved in a local test"});
-  await approve(id);
+  await req("reviewer","moderation/"+id,"POST",{action:"approve",reason:"Đã kiểm tra nguồn",lossless_verified:true});
   const approved = (await req(null,"catalog?song="+id)).songs[0];
   assert.deepEqual((await req(null, "catalog?saved=" + id)).songs.map(x=>x.id), [id]);
+  assert.equal(approved.lossless_verified,1);
+  assert.equal((await req("one","submissions"))[0].reason,null);
+  assert.equal((await req(null,"catalog?song=legacy-track")).songs[0].lossless_verified,0);
   assert.equal(approved.detail, "16 bit / 44,1 kHz");
   await req("reviewer","moderation/"+id,"POST",{action:"approve",reason:"Duplicate approval in test"},409);
   assert.equal(
@@ -199,7 +202,22 @@ try {
   await req("reviewer","moderation/"+id,"POST",{action:"hide",reason:"Hidden in local test"});
   await req(null,stream,"GET",null,404);
   assert.equal((await req("reviewer","moderation")).tracks.length,0);
+  assert.equal((await req("one","submissions"))[0].reason,"Hidden in local test");
   await req("one", "upload/" + id, "DELETE");
+  const audit = (await db.prepare("SELECT * FROM audit_log WHERE track=? ORDER BY id").bind(id).all()).results;
+  assert.deepEqual(audit.map(x=>x.action),["approve","hide","delete"]);
+  assert.deepEqual(Object.keys(audit[0]).sort(),["action","created","id","rights_at","rights_basis","terms_version","track"]);
+  assert.equal(audit[0].rights_basis,"original");
+  assert.equal(audit[0].terms_version,form.terms);
+  assert.ok(audit[0].rights_at>0);
+  const retry = await req("one","upload","POST",form);
+  const retryPart = await req("one","upload/"+retry.id+"/1","PUT",source);
+  await req("one","upload/"+retry.id+"/publish","POST",{parts:[retryPart]});
+  await req("reviewer","moderation/"+retry.id,"POST",{action:"reject",reason:"Thiếu căn cứ phát hành"});
+  assert.equal((await req("one","submissions"))[0].reason,"Thiếu căn cứ phát hành");
+  assert.deepEqual(await req("two","submissions"),[]);
+  await req("one","upload/"+retry.id,"DELETE");
+  assert.equal(await db.prepare("SELECT count(*) n FROM moderation_events WHERE track=?").bind(retry.id).first("n"),0);
   await req("two", stream, "GET", null, 404);
   assert.equal((await req("two", "me")).likes.length, 0);
   const bytes = 6 * 1024 * 1024,
@@ -254,11 +272,31 @@ try {
   const p = await req("one", "upload/" + m.id + "/1", "PUT", mp3);
   await req("one", "upload/" + m.id + "/publish", "POST", { parts: [p] });
   const r2 = await mf.getR2Bucket("BUCKET");
+  await req("reviewer","moderation/"+m.id,"POST",{action:"approve",reason:"Duyệt thử MP3",lossless_verified:true});
+  assert.equal((await req(null,"catalog?song="+m.id)).songs[0].lossless_verified,0);
+  assert.equal((await req(null,"catalog?song="+wav.id)).songs[0].lossless_verified,0);
   assert.ok(await r2.head("audio/"+wav.id));
   assert.ok(await r2.head("audio/"+m.id));
   await req("one","account","DELETE",{confirm:"wrong"},400);
   assert.ok((await req("one","me")).profile);
+  // Miniflare treats a second abort as successful. Inject the rejection some R2 providers return.
+  await req("expired","profile","POST",{name:"Kiểm thử",handle:"expired"});
+  const old = await req("expired","upload","POST",form);
+  const {api} = await import("data:text/javascript;base64,"+Buffer.from(code).toString("base64"));
+  let removed = [], aborted = false;
+  const gone = await api(new Request("https://test.local/api/account", {
+    method:"DELETE", headers:{"x-aura":"1","oai-authenticated-user-id":"expired"},body:JSON.stringify({confirm:"XÓA AURA"})
+  }),{DB:db,BUCKET:{
+    resumeMultipartUpload:()=>({async abort(){aborted=true;throw Error("NoSuchUpload")}}),
+    async delete(keys){removed=keys}
+  }});
+  assert.ok(aborted);
+  assert.equal(gone.status,200,"NoSuchUpload must not block account deletion");
+  assert.deepEqual(removed,["audio/"+old.id]);
+  assert.equal((await req("expired","me")).profile,null);
   const unfinished = await req("one","upload","POST",form);
+  const staleId = await db.prepare("SELECT upload FROM songs WHERE id=?").bind(unfinished.id).first("upload");
+  await r2.resumeMultipartUpload("audio/"+unfinished.id,staleId).abort();
   await req("one","account","DELETE",{confirm:"XÓA AURA"});
   assert.equal((await req("one","me")).profile,null);
   assert.equal((await req("two","me")).profile.handle,"fan_toi");
@@ -266,6 +304,7 @@ try {
   assert.equal((await req("reviewer","moderation")).pending.length,0);
   assert.equal((await req("reviewer","moderation")).artists.length,0);
   await req("one","account","DELETE",{confirm:"XÓA AURA"});
+  assert.equal(await db.prepare("SELECT count(*) n FROM audit_log WHERE track=?").bind(wav.id).first("n"),2);
   assert.equal(await r2.head("audio/"+wav.id),null);
   assert.equal(await r2.head("audio/"+m.id),null);
   assert.equal(await r2.head("audio/"+unfinished.id),null);

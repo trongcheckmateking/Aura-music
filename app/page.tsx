@@ -36,7 +36,7 @@ import {
   Link2,
 } from "lucide-react";
 import {
-  originals,
+  originals, verified, formatLabel,
   blankAccount,
   coverFor,
   type Account,
@@ -83,7 +83,7 @@ const go = (route: string) => {
   location.hash = encodeURI(route);
 };
 const img = (s: Song) => coverFor(s);
-const verifySong = (t: Song) => t.format === "FLAC" || t.format === "WAV";
+
 function Icon({
   name,
   click,
@@ -122,7 +122,7 @@ function Mark({ s }: { s: Song }) {
   return (
     <span className="mark">
       <AudioLines size={15} />
-      {s.format}
+      {formatLabel(s)}
     </span>
   );
 }
@@ -198,6 +198,10 @@ export default function Home() {
     call<Account>("me")
       .then((a) => {
         setAccount(a);
+        if (a.profile && new URLSearchParams(location.search).has("resubmit")) {
+          history.replaceState(null,"",location.pathname+location.hash);
+          open("upload");
+        }
         if (join && a.authenticated) {
           if (!a.profile) open("profile");
           else {
@@ -540,7 +544,7 @@ export default function Home() {
   };
   const all = feed.songs;
   const result = isSong ? all[0] : null;
-  const lossless = isHome ? all.filter(verifySong) : [];
+  const lossless = isHome ? all.filter(verified) : [];
   const fresh = all.filter((t) => t.id !== main[0].id).slice(0, 6);
   const control = (
     <div className="controls">
@@ -591,7 +595,7 @@ export default function Home() {
       onClick={() => open("quality")}
     >
       <AudioLines />
-      {current.format}
+      {formatLabel(current)}
     </button>
   );
   const nav = (
@@ -836,13 +840,13 @@ export default function Home() {
                 </article>
               ))}
             </div>
-            <div className="between sectionTitle">
+            {lossless.length>0 && <><div className="between sectionTitle">
               <h2>Góc Lossless</h2>
               <span className="muted">FLAC & WAV</span>
             </div>
             <div className="list">
               {lossless.slice(0, 6).map((s) => songRow(s, lossless))}
-            </div>
+            </div></>}
           </>
         )}
         {artist && person && (
@@ -926,7 +930,7 @@ export default function Home() {
                 {[
                   result.genre,
                   seconds(result.duration),
-                  result.format,
+                  formatLabel(result),
                   result.detail,
                 ]
                   .filter(Boolean)
@@ -1188,7 +1192,7 @@ export default function Home() {
             <div>
               <h3>{current.title}</h3>
               <p>
-                {[current.format, current.detail].filter(Boolean).join(" · ")}
+                {[formatLabel(current), current.detail].filter(Boolean).join(" · ")}
               </p>
             </div>
           </div>

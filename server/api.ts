@@ -33,7 +33,7 @@ const json = (value: unknown, status = 200) =>
       "X-Content-Type-Options": "nosniff",
     },
   });
-const songSQL = `SELECT s.id,s.title,s.genre,s.cover,s.format,s.detail,s.duration,s.published,a.handle,a.name,a.avatar,s.credit,s.license_url licenseUrl,
+const songSQL = `SELECT s.id,s.title,s.genre,s.cover,s.format,s.lossless_verified,s.detail,s.duration,s.published,a.handle,a.name,a.avatar,s.credit,s.license_url licenseUrl,
  '/api/listen/'||s.id source FROM songs s JOIN artists a ON a.uid=s.owner WHERE s.published IS NOT NULL AND s.moderation IN ('legacy','approved') AND a.deleting IS NULL AND a.suspended IS NULL `;
 const clean = (x: unknown, n: number, min = 0) => {
   ensure(typeof x === "string", "Hãy kiểm tra lại thông tin đã nhập.");
@@ -80,10 +80,13 @@ async function body(req: Request) {
 const nf = "Không tìm thấy nội dung này.";
 const key = (id: string) => "audio/" + id;
 const artKey = (s: string) => "art/" + s.split("/").pop();
+export function identity(req: Request) {
+  return req.headers.get("oai-authenticated-user-id") || "";
+}
 async function handle(req: Request, { DB: db, BUCKET: r2, AURA_MODERATOR_IDS, AURA_MODERATOR_EMAILS }: Bindings) {
   const url = new URL(req.url),
     [, , op, id = "", param = ""] = url.pathname.split("/");
-  const uid = req.headers.get("oai-authenticated-user-id") || "";
+  const uid = identity(req);
   const split = (list?: string) => (list || "").split(",").map((x) => x.trim()).filter(Boolean);
   const moderatorIds = split(AURA_MODERATOR_IDS);
   const moderatorEmails = split(AURA_MODERATOR_EMAILS).map((x) => x.toLowerCase());
@@ -285,7 +288,10 @@ async function handle(req: Request, { DB: db, BUCKET: r2, AURA_MODERATOR_IDS, AU
     ensure(uid, "Vui lòng đăng nhập.", 401);
     const owner = await profile();
     ensure(owner && !owner.deleting, nf, 404);
-    return json((await sql("SELECT id,title,moderation,submitted,published FROM songs WHERE owner=? AND moderation<>'draft' ORDER BY created DESC LIMIT 100", uid).all()).results);
+    return json((await sql(`SELECT id,title,moderation,submitted,published,
+      CASE WHEN moderation IN ('hidden','rejected') THEN
+      (SELECT e.reason FROM moderation_events e WHERE e.track=s.id AND e.action IN ('hide','reject') ORDER BY e.id DESC LIMIT 1) END AS reason
+      FROM songs s WHERE owner=? AND moderation<>'draft' ORDER BY created DESC LIMIT 100`, uid).all()).results);
   }
   ensure(!get, nf, 404);
   ensure(uid, "Vui lòng đăng nhập để tiếp tục.", 401);
@@ -319,8 +325,8 @@ async function handle(req: Request, { DB: db, BUCKET: r2, AURA_MODERATOR_IDS, AU
     else throw new Failure("Thao tác không hợp lệ.");
     const stmts = [sql(`INSERT INTO moderation_events(track,action,reason,created)
       SELECT id,?,?,? FROM songs WHERE id=? AND ${condition}`, action, reason, now, id)];
-    if (value) stmts.push(sql(`UPDATE songs SET moderation=?,published=CASE WHEN ?='approved' THEN ? ELSE published END
-      WHERE id=? AND ${condition}`, value, value, now, id));
+    if (value) stmts.push(sql(`UPDATE songs SET moderation=?,lossless_verified=CASE WHEN ?='approved' AND format IN ('FLAC','WAV') THEN ? ELSE 0 END,published=CASE WHEN ?='approved' THEN ? ELSE published END
+      WHERE id=? AND ${condition}`, value, value, Number(data.lossless_verified === true), value, now, id));
     if (action === "resolve" || action === "hide") stmts.push(sql("UPDATE reports SET resolved=? WHERE track=? AND resolved IS NULL", now, id));
     const results = await db.batch(stmts);
     ensure(results[0].meta.changes, "Trạng thái đã đổi hoặc không có báo cáo cần xử lý.", 409);
@@ -337,7 +343,8 @@ async function handle(req: Request, { DB: db, BUCKET: r2, AURA_MODERATOR_IDS, AU
     const keys: string[] = avatar ? [artKey(avatar)] : [];
     for (const track of owned) {
       if (track.upload) {
-        await r2.resumeMultipartUpload(key(track.id), track.upload).abort();
+        try { await r2.resumeMultipartUpload(key(track.id), track.upload).abort(); }
+        catch { /* Expired multipart sessions must not prevent object and DB cleanup. */ }
       }
       keys.push(key(track.id));
       if (track.cover) keys.push(artKey(track.cover));

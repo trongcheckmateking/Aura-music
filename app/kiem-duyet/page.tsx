@@ -1,5 +1,6 @@
 "use client";
 import {useState,useEffect,type FormEvent} from "react";
+import {Spectrum} from "./spectrum";
 import {call} from "@/lib/client";
 type Track = {id:string;title:string;handle:string;format:string;duration:number;rights_basis?:string;license_url?:string;credit?:string};
 type Report = {track:string;title:string;handle:string;reason:string;created:number;moderation:string};
@@ -14,10 +15,10 @@ export default function Page(){
   async function act(e:FormEvent<HTMLFormElement>,path:string){
     e.preventDefault();setBusy(true);setError("");setNotice("");
     const data=new FormData(e.currentTarget,(e.nativeEvent as SubmitEvent).submitter);
-    try{await call(path,"POST",{action:data.get("action"),reason:data.get("reason")});setNotice("Đã xử lý.");await load();}
+    try{await call(path,"POST",{action:data.get("action"),reason:data.get("reason"),lossless_verified:data.get("verified")==="on"});setNotice("Đã xử lý.");await load();}
     catch(e){setError((e as Error).message);}finally{setBusy(false);}
   }
-  const reason=<label>Ghi chú xử lý<textarea name="reason" minLength={5} maxLength={300} required rows={2}/></label>;
+  const reason=<label>Ghi chú xử lý (nghệ sĩ sẽ thấy lý do ẩn bài)<textarea name="reason" minLength={5} maxLength={300} required rows={2}/></label>;
   const button=(value:string,label:string)=><button className="btn soft compact" name="action" value={value} disabled={busy}>{label}</button>;
   return <main className="aura-policy"><a href="/">← AURA Music</a><h1>Bảng kiểm duyệt</h1>
     {!queue&&!error&&<p role="status">Đang tải…</p>}{error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
@@ -25,8 +26,9 @@ export default function Page(){
       <h2>Nhạc chờ duyệt</h2>{!queue.pending.length&&<p>Không có bài chờ.</p>}
       {queue.pending.map(t=><section key={t.id}><h3>{t.title}</h3><p>@{t.handle} · {t.format} · {t.rights_basis}</p>
         {t.credit&&<p>Ghi công: {t.credit}</p>}{t.license_url&&<p><a href={t.license_url} rel="noopener noreferrer" target="_blank">Xem nguồn giấy phép</a></p>}
-        <audio controls preload="none" src={"/api/review-audio/"+t.id}/>
-        <form onSubmit={e=>act(e,"moderation/"+t.id)}>{reason}{button("approve","Duyệt và công khai")}{button("reject","Từ chối")}</form></section>)}
+        <Spectrum id={t.id} title={t.title}/>
+        <form onSubmit={e=>act(e,"moderation/"+t.id)}>{["FLAC","WAV"].includes(t.format)&&<label><input type="checkbox" name="verified"/> Đã xác minh nguồn lossless</label>}
+          <label>Lý do gửi cho nghệ sĩ nếu từ chối hoặc ẩn<textarea name="reason" minLength={5} maxLength={300} required rows={2}/></label>{button("approve","Duyệt và công khai")}{button("reject","Từ chối")}</form></section>)}
       <h2>Báo cáo bài hát</h2>{!queue.tracks.length&&<p>Không có báo cáo đang mở.</p>}
       {queue.tracks.map((t,i)=><section key={t.track+":"+i}><h3>{t.title}</h3><p>@{t.handle} · {t.reason}</p>
         <form onSubmit={e=>act(e,"moderation/"+t.track)}>{reason}{["legacy","approved"].includes(t.moderation)&&button("hide","Ẩn bài và xử lý báo cáo")}{button("resolve","Đóng báo cáo")}</form></section>)}

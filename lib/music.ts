@@ -12,6 +12,7 @@ export type Song = {
   avatar: string | null;
   genre: string;
   cover: string | null;
+  lossless_verified?: number;
   format: string;
   detail: string;
   duration: number;
@@ -78,6 +79,9 @@ export const originals: Song[] = [
     published: 0,
   };
 });
+export const verified = (s: Song) => s.lossless_verified === 1 && ["FLAC","WAV"].includes(s.format);
+export const formatLabel = (s: Song) => ["FLAC","WAV"].includes(s.format) && !verified(s)
+  ? s.format + " (chưa xác minh)" : s.format;
 export const PART = 5 * 1024 * 1024,
   MAX = 300 * 1024 * 1024;
 export const blankAccount: Account = {
