@@ -13,7 +13,7 @@ export async function call<T = any>(
   const opt: RequestInit = {
     method,
     signal,
-    cache: "no-store",
+    cache: path.startsWith("catalog?") && !/saved=|liked=/.test(path) ? "default" : "no-store",
     headers: {
       "X-Aura": "1",
       ...(data
@@ -33,7 +33,7 @@ export async function call<T = any>(
   if (!res.ok) throw new Error(result.error || "Đã xảy ra lỗi.");
   return result;
 }
-export type Feed = { songs: Song[]; person: Profile | null; more: boolean };
+export type Feed = { songs: Song[]; person: Profile | null; more: boolean; after?:string|null };
 export async function imageFile(file: File) {
   if (
     file.size > 12 * 1024 * 1024 ||

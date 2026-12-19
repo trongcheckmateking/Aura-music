@@ -68,7 +68,24 @@ try {
   };
   assert.equal((await req(null,"catalog?song=legacy-track")).songs[0]?.title,"Legacy Song");
   assert.equal((await req(null, "me")).authenticated, false);
-  assert.deepEqual((await req(null, "catalog?saved=aura-0,missing,legacy-track,aura-0")).songs.map(x=>x.id), ["aura-0","legacy-track"]);
+  const cache=async (path,user="")=>(await mf.dispatchFetch("https://test.local/api/"+path,{headers:user?{"oai-authenticated-user-id":user}:{}})).headers.get("cache-control");
+  assert.match(await cache("catalog"),/public, max-age=30, s-maxage=60/);
+  for(const path of ["catalog?liked=1","catalog?saved=legacy-track","catalog?personal=1"])assert.match(await cache(path),/private/);
+  assert.match(await cache("catalog","one"),/no-store/);
+  assert.equal((await req(null,"catalog?q=leg%20sin")).songs[0].id,"legacy-track");
+  assert.equal((await req(null,"catalog?q=gacmay")).songs.length,0);
+  await req(null,"catalog?after=oops","GET",null,400);
+  await db.batch(Array.from({length:64},(_,i)=>db.prepare("INSERT INTO songs(id,owner,title,keywords,genre,bytes,duration,format,created,published,rights_at) SELECT ?,owner,'Cursor','cursor',genre,bytes,duration,format,created,10,rights_at FROM songs WHERE id='legacy-track'").bind("cursor-"+i)));
+  const first=await req(null,"catalog?q=cursor");
+  assert.equal(first.songs.length,60);
+  await db.prepare("DELETE FROM songs WHERE id=?").bind(first.songs[0].id).run();
+  const second=await req(null,"catalog?q=cursor&after="+first.after);
+  assert.equal(second.songs.length,4);
+  assert.equal(second.more,false);
+  assert.equal(new Set([...first.songs,...second.songs].map(s=>s.id)).size,64);
+  await db.prepare("DELETE FROM songs WHERE title='Cursor'").run();
+  assert.equal((await req(null,"catalog?q=cursor")).songs.length,0);
+  assert.deepEqual((await req(null, "catalog?saved=aura-0,missing,legacy-track,aura-0")).songs.map(x=>x.id), ["legacy-track"]);
   assert.deepEqual((await req(null, "catalog?saved=")).songs, []);
   await req(null, "favorite/aura-0", "PUT", null, 401);
   await req(null, "upload", "POST", {}, 401);
@@ -147,6 +164,12 @@ try {
   const approved = (await req(null,"catalog?song="+id)).songs[0];
   assert.deepEqual((await req(null, "catalog?saved=" + id)).songs.map(x=>x.id), [id]);
   assert.equal(approved.lossless_verified,1);
+  assert.match(await cache("listen/"+id),/public, max-age=/);
+  assert.match(await cache(approved.cover.slice(5)),/public, max-age=/);
+  assert.match(await cache("listen/"+id,"one"),/private/);
+  await req("one","profile","PATCH",{...artist,name:"Thắng Đỗ"});
+  assert.equal((await req(null,"catalog?q=thang%20do")).songs[0].id,id);
+  await req("one","profile","PATCH",artist);
   assert.equal((await req("one","submissions"))[0].reason,null);
   assert.equal((await req(null,"catalog?song=legacy-track")).songs[0].lossless_verified,0);
   assert.equal(approved.detail, "16 bit / 44,1 kHz");
@@ -283,6 +306,7 @@ try {
   await req("expired","profile","POST",{name:"Kiểm thử",handle:"expired"});
   const old = await req("expired","upload","POST",form);
   const {api} = await import("data:text/javascript;base64,"+Buffer.from(code).toString("base64"));
+  assert.equal((await api(new Request("https://test.local/api/catalog"),{DB:db,AURA_DEMO:"1"}).then(r=>r.json())).songs.filter(s=>s.id.startsWith("aura-")).length,9);
   let removed = [], aborted = false;
   const gone = await api(new Request("https://test.local/api/account", {
     method:"DELETE", headers:{"x-aura":"1","oai-authenticated-user-id":"expired"},body:JSON.stringify({confirm:"XÓA AURA"})
@@ -310,6 +334,9 @@ try {
   assert.equal(await r2.head("audio/"+unfinished.id),null);
   assert.equal(await r2.head("art/" + avatar.split("/").at(-1)),null);
   await req(null,"listen/"+wav.id,"GET",null,404);
+  await db.prepare("DELETE FROM songs WHERE id='legacy-track'").run();
+  assert.equal((await req(null,"catalog")).songs[0].id,"aura-0");
+  assert.equal((await api(new Request("https://test.local/api/catalog"),{DB:db, AURA_DEMO:"1"}).then(x=>x.json())).songs.length,9);
   console.log("PASS Moderation transitions, artist reports, block/unblock, multipart WAV/MP3, isolated account deletion with R2 cleanup");
 } finally {
   await mf.dispose();

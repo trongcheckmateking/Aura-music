@@ -7,11 +7,12 @@ import {
   type Profile,
   type Song,
 } from "../lib/music";
+import { metadata, invalidateAssets, assetCache, vary } from "./metadata";
 import { types, info, tag, byteRange, ensure, Failure } from "./audio";
 import { isAllowedWrite } from "./request-policy";
 import { UPLOAD_TERMS_VERSION } from "../lib/policy";
 
-type Bindings = { DB: D1Database; BUCKET: R2Bucket; AURA_MODERATOR_IDS?: string; AURA_MODERATOR_EMAILS?: string };
+type Bindings = { DB: D1Database; BUCKET: R2Bucket; AURA_DEMO?: string; AURA_MODERATOR_IDS?: string; AURA_MODERATOR_EMAILS?: string };
 type Entry = {
   id: string;
   owner: string;
@@ -83,7 +84,7 @@ const artKey = (s: string) => "art/" + s.split("/").pop();
 export function identity(req: Request) {
   return req.headers.get("oai-authenticated-user-id") || "";
 }
-async function handle(req: Request, { DB: db, BUCKET: r2, AURA_MODERATOR_IDS, AURA_MODERATOR_EMAILS }: Bindings) {
+async function handle(req: Request, { DB: db, BUCKET: r2, AURA_DEMO, AURA_MODERATOR_IDS, AURA_MODERATOR_EMAILS }: Bindings) {
   const url = new URL(req.url),
     [, , op, id = "", param = ""] = url.pathname.split("/");
   const uid = identity(req);
@@ -130,10 +131,16 @@ async function handle(req: Request, { DB: db, BUCKET: r2, AURA_MODERATOR_IDS, AU
     const saved = savedParam === null ? null : [...new Set(savedParam.slice(0, 2610)
       .split(",").filter((id) => /^[a-z0-9-]{1,64}$/.test(id)))].slice(0, 40);
     if (saved && !saved.length) return json({ songs: [], person: null, more: false });
-    const page = Math.min(
-      100000,
-      Math.max(0, Math.trunc(Number(url.searchParams.get("page")) || 0)),
-    );
+    const cursor=url.searchParams.get("after");
+    const publicFeed=!uid && [...url.searchParams.keys()].every(k=>["artist","q","song","after","genre","mood"].includes(k));
+    const result=(value:unknown)=>{
+      const response=json(value);
+      if(publicFeed){
+        response.headers.set("Cache-Control","public, max-age=30, s-maxage=60, must-revalidate");
+        response.headers.set("Vary",vary);
+      }
+      return response;
+    };
     const filters: string[] = [],
       args: (string | number)[] = [];
     if (uid) {
@@ -141,8 +148,14 @@ async function handle(req: Request, { DB: db, BUCKET: r2, AURA_MODERATOR_IDS, AU
       args.push(uid);
     }
     if (q) {
-      filters.push("instr(s.keywords||' '||a.keywords,?)>0");
-      args.push(q);
+      filters.push("s.rowid IN (SELECT rowid FROM song_search WHERE song_search MATCH ?)");
+      args.push(q.split(" ").map(token=>'"'+token+'"*').join(" AND "));
+    }
+    if(cursor!==null){
+      const match=/^([0-9]{1,15}):([a-zA-Z0-9_-]{1,64})$/.exec(cursor);
+      ensure(match,"Mốc phân trang không hợp lệ.");
+      filters.push("(s.published<? OR (s.published=? AND s.id>?))");
+      args.push(Number(match[1]),Number(match[1]),match[2]);
     }
     if (artist) {
       filters.push("a.handle=?");
@@ -167,9 +180,8 @@ async function handle(req: Request, { DB: db, BUCKET: r2, AURA_MODERATOR_IDS, AU
       await sql(
         songSQL +
           constraint +
-          " ORDER BY s.published DESC,s.id LIMIT 61 OFFSET ?",
+          " ORDER BY s.published DESC,s.id LIMIT 61",
         ...args,
-        page * 60,
       ).all<Song>()
     ).results;
     const likes = liked
@@ -179,7 +191,8 @@ async function handle(req: Request, { DB: db, BUCKET: r2, AURA_MODERATOR_IDS, AU
           }>()
         ).results.map((l) => l.track)
       : [];
-    const demo = page
+    const showDemo = !cursor && (AURA_DEMO==="1" || (!songs.length && !(await sql(songSQL+" LIMIT 1").first())));
+    const demo = !showDemo
       ? []
       : originals.filter(
           (s) =>
@@ -208,7 +221,8 @@ async function handle(req: Request, { DB: db, BUCKET: r2, AURA_MODERATOR_IDS, AU
       const byId = new Map(available.map((track) => [track.id, track]));
       return json({ songs: saved.flatMap((id) => byId.has(id) ? [byId.get(id)!] : []), person: null, more: false });
     }
-    return json({
+    return result({
+      after:songs.length>60 ? songs[59].published+":"+songs[59].id : null,
       songs: available,
       person,
       more: songs.length > 60,
@@ -217,31 +231,30 @@ async function handle(req: Request, { DB: db, BUCKET: r2, AURA_MODERATOR_IDS, AU
   if (get && op === "art") {
     ensure(/^[a-f0-9-]{36}$/.test(id), nf, 404);
     const k = "/api/art/" + id;
-    ensure(
-      await sql(
+    const art=await metadata("art/"+id,()=>sql(
         "SELECT 1 FROM artists WHERE avatar=? AND deleting IS NULL AND suspended IS NULL UNION ALL SELECT 1 FROM songs s JOIN artists a ON a.uid=s.owner WHERE s.cover=? AND s.published IS NOT NULL AND s.moderation IN ('legacy','approved') AND a.deleting IS NULL AND a.suspended IS NULL LIMIT 1",
         k,
         k,
-      ).first(),
-      nf,
-      404,
-    );
+      ).first());
+    ensure(art.value,nf,404);
     const asset = await r2.get("art/" + id);
     ensure(asset, nf, 404);
     return new Response(method === "HEAD" ? null : asset.body, {
       headers: {
         "Content-Type": "image/webp",
         "X-Content-Type-Options": "nosniff",
-        "cache-control": "private, max-age=3600",
+        "cache-control": assetCache(art.until,!!uid), "Vary":vary,
       },
     });
   }
   if (get && (op === "listen" || op === "review-audio")) {
     if (op === "review-audio") ensure(moderator, nf, 404);
-    const t = await (op === "review-audio"
+    const select = () => (op === "review-audio"
       ? sql("SELECT s.bytes,s.format FROM songs s JOIN artists a ON a.uid=s.owner WHERE s.id=? AND s.upload IS NULL AND s.moderation IN ('pending','approved','legacy','hidden') AND a.deleting IS NULL", id)
       : sql("SELECT s.bytes,s.format FROM songs s JOIN artists a ON a.uid=s.owner WHERE s.id=? AND s.published IS NOT NULL AND s.moderation IN ('legacy','approved') AND a.deleting IS NULL AND a.suspended IS NULL AND NOT EXISTS(SELECT 1 FROM blocked_artists b WHERE b.listener=? AND b.artist=s.owner)", id, uid)
     ).first<Entry>();
+    const {value:t,until}=op==="review-audio"?{value:await select(),until:0}:
+      await metadata(JSON.stringify([id,uid]),select);
     ensure(t, nf, 404);
     const h = req.headers.get("range"),
       range = byteRange(h, t.bytes);
@@ -254,7 +267,7 @@ async function handle(req: Request, { DB: db, BUCKET: r2, AURA_MODERATOR_IDS, AU
       length = end - start + 1;
     const headers = new Headers({
       "Content-Type": types[t.format],
-      "Cache-Control": "private, no-store, no-transform",
+      "Cache-Control": assetCache(until,!!uid || op!=="listen"),"Vary":vary,
       "Accept-Ranges": "bytes",
       "Content-Length": String(length),
       "X-Content-Type-Options": "nosniff",
@@ -668,7 +681,10 @@ async function handle(req: Request, { DB: db, BUCKET: r2, AURA_MODERATOR_IDS, AU
 }
 export async function api(req: Request, bindings: Bindings) {
   try {
-    return await handle(req, bindings);
+    const response=await handle(req, bindings);
+    if(response.ok && /^\/api\/(moderation|account|avatar|block|upload)(\/|$)/.test(new URL(req.url).pathname)
+        && !["GET","HEAD"].includes(req.method)) invalidateAssets();
+    return response;
   } catch (err) {
     if (err instanceof Failure) return json({ error: err.message }, err.status);
     console.error(

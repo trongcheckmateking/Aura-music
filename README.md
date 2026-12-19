@@ -92,3 +92,9 @@ Cần cấu hình người kiểm duyệt để nhận bài mới. Xem [hướng
 - Lấy cảm hứng từ các phần về ánh sáng, phản hồi khi chạm và chuyển động đàn hồi trong [Meet Liquid Glass](https://developer.apple.com/videos/play/wwdc2025/219/) và phần trình phát thu nhỏ trong [Build a UIKit app with the new design](https://developer.apple.com/videos/play/wwdc2025/284/). Phiên bản web dùng hai lò xo điều khiển viên kính, Web Animations cho trình phát và lớp ảnh riêng để khúc xạ viền.
 - Cách dùng trường dịch chuyển theo hai trục tham khảo [Liquid Glass in the Browser](https://kube.io/blog/liquid-glass-css-svg/). AURA tính biên theo kích thước của từng tấm kính rồi lưu đệm bản đồ. Lớp SVG chỉ chứa bản sao của ảnh hiển thị. Khung hình khi kéo tab không cần vẽ lại bản đồ.
 - Chạy `node --test tests/optics.mjs` trên Node 24 để kiểm tra chuyển động theo thời gian, đổi hướng và độ cong viền. `node tests/glass-contrast.mjs` kiểm tra mô hình màu tại 101 mức cho cả hai giao diện. Cần kiểm tra riêng trên điện thoại để đo tốc độ khung hình thực.
+
+## Bộ nhớ đệm và tìm kiếm
+
+Danh mục công khai cho khách có thời gian lưu 30 giây trên trình duyệt và 60 giây trên CDN. Dữ liệu cá nhân và danh sách lưu riêng dùng private, no-store. Sau khi gỡ, ẩn hay xóa bài, danh mục có thể còn kết quả tối đa 60 giây. Metadata ảnh và bản thu theo UUID có hạn 45 giây mỗi isolate, tối đa 1.024 mục. TTL HTTP chỉ dùng phần thời gian còn lại. Các isolate khác có thể tiếp tục trả nội dung đã ẩn trong tối đa khoảng 45 giây. Dữ liệu đã phát hoặc đã tải về máy cần được xử lý riêng. Không bật quy tắc CDN ghi đè Vary, TTL hay kiểm tra phiên.
+
+Migration 0004 lập chỉ mục FTS5 cho dữ liệu cũ và duy trì bằng trigger. Tìm theo tiền tố của từng từ đã chuẩn hóa không dấu. Dùng after từ phản hồi trước để tải tiếp. Chỉ bật AURA_DEMO=1 khi muốn trộn bản mẫu vào danh mục đã có nhạc.

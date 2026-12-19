@@ -68,10 +68,10 @@ type Modal =
   | "player"
   | "sign"
   | null;
-const main = [originals[0], originals[2], originals[4]];
+
 const guestKey = "aura:guest-library";
 const guestLimit = 40;
-const homeFeed: Feed = { songs: originals, person: null, more: false };
+const homeFeed: Feed = { songs: [], person: null, more: false };
 const path = () => {
   try {
     return decodeURIComponent(location.hash.substring(1)) || "home";
@@ -138,7 +138,7 @@ export default function Home() {
     [feed, setFeed] = useState<Feed>(homeFeed),
     [busy, setBusy] = useState(false),
     [feedErr, setFeedErr] = useState(""),
-    [page, setPage] = useState(0),
+    [ready,setReady]=useState(false),
     [version, reload] = useState(0);
   const [modal, open] = useState<Modal>(null),
     [selected, select] = useState(originals[0]),
@@ -160,7 +160,8 @@ export default function Home() {
     searchRef = useRef<HTMLInputElement>(null),
     postJoin = useRef(""),
     likeBusy = useRef(new Set<string>());
-  const featured = main[index],
+  const main = feed.songs.slice(0,3);
+  const featured = main[index] ?? main[0],
     isHome = route === "home",
     artist = route.startsWith("@"),
     isSong = route.startsWith("song/"),
@@ -248,7 +249,7 @@ export default function Home() {
       return;
     }
     const ctl = new AbortController();
-    setPage(0);
+    setIndex(0);
     setBusy(true);
     setFeedErr("");
     const params = isSearch
@@ -263,7 +264,13 @@ export default function Home() {
       () => {
         call<Feed>("catalog?" + params, "GET", undefined, ctl.signal)
           .then((d) => {
-            if (!ctl.signal.aborted) setFeed(d);
+            if (!ctl.signal.aborted) {
+              setFeed(d);
+              if(d.songs.length && !audio.current?.getAttribute("src")){
+                now(d.songs[0]);lineup(d.songs);length(d.songs[0].duration);
+                setReady(true);
+              }
+            }
           })
           .catch((e) => {
             if (!ctl.signal.aborted) setFeedErr(e.message);
@@ -280,7 +287,8 @@ export default function Home() {
     };
   }, [route, version, libraryParams]);
   async function more() {
-    const p = page + 1,
+    if(!feed.after) return;
+    const p = encodeURIComponent(feed.after),
       hash = path();
     const params = isSearch
       ? "q=" + encodeURIComponent(route.slice(7))
@@ -289,13 +297,13 @@ export default function Home() {
         : libraryParams;
     setBusy(true);
     try {
-      const d = await call<Feed>("catalog?page=" + p + "&" + params);
+      const d = await call<Feed>("catalog?after=" + p + "&" + params);
       if (path() !== hash) return;
-      setPage(p);
+
       setFeed((old) => ({
         ...old,
         songs: [...old.songs, ...d.songs],
-        more: d.more,
+        more: d.more, after:d.after,
       }));
     } catch (e) {
       say((e as Error).message);
@@ -358,6 +366,7 @@ export default function Home() {
     const a = audio.current;
     if (!a) return;
     if (list?.length) lineup(list);
+    setReady(true);
     if (current.id === s.id && a.src && !force) {
       if (a.paused) start();
       else a.pause();
@@ -514,7 +523,7 @@ export default function Home() {
       if (selected.id === current.id) {
         audio.current?.pause();
         audio.current?.removeAttribute("src");
-        now(originals[0]);
+        setReady(false);now(originals[0]);
         lineup(originals);
         length(originals[0].duration);
       } else lineup((s) => s.filter((t) => t.id !== selected.id));
@@ -545,7 +554,7 @@ export default function Home() {
   const all = feed.songs;
   const result = isSong ? all[0] : null;
   const lossless = isHome ? all.filter(verified) : [];
-  const fresh = all.filter((t) => t.id !== main[0].id).slice(0, 6);
+  const fresh = all.filter((t) => t.id !== main[0]?.id).slice(0, 6);
   const control = (
     <div className="controls">
       <Icon
@@ -756,20 +765,20 @@ export default function Home() {
           <div><strong>Thư viện trên thiết bị này</strong><br />Bài yêu thích không đồng bộ sang thiết bị khác khi dùng chế độ khách.</div>
           <button className="btn soft" onClick={() => needProfile("library")}>Dùng tài khoản</button>
         </aside>}
-        {isHome && (
+        {isHome && featured && (
           <>
             <Spotlight previous={() => setIndex(i => (i + main.length - 1) % main.length)}
               next={() => setIndex(i => (i + 1) % main.length)}>
               <div className="panorama" aria-hidden="true">
                 {main.map((s,i) => (
                   <div key={s.id} className={i === index ? "inView" : ""}>
-                    <img src={i === 0 ? "/highlands.webp" : img(s)} alt=""
+                    <img src={i === 0 && !s.published ? "/highlands.webp" : img(s)} alt=""
                       draggable={false} fetchPriority={i === 0 ? "high" : "low"} />
                   </div>
                 ))}
               </div>
               <div className="featurePane optic">
-                <GlassEdge src={index ? img(featured) : "/highlands.webp"} slide={index}/>
+                <GlassEdge src={index || featured.published ? img(featured) : "/highlands.webp"} slide={index}/>
                 <div className="featureLabel">
                   <AudioLines size={19} /> TIÊU ĐIỂM
                   {!me && <span>Nghe không cần đăng nhập</span>}
@@ -783,7 +792,7 @@ export default function Home() {
                   </div>
                 </div>
                 <div className="heroActions">
-                  <button className="btn mint" onClick={() => play(featured, originals)}>
+                  <button className="btn mint" onClick={() => play(featured, all)}>
                     {playIcon(featured)}
                     {playing && current.id === featured.id ? "Tạm dừng" : "Phát ngay"}
                   </button>
@@ -809,7 +818,7 @@ export default function Home() {
               </div>
             </Spotlight>
             <div className="between sectionTitle">
-              <h2>Mới phát hành</h2>
+              <h2>{fresh.length?"Mới phát hành":"Danh mục"}</h2>
               <a href="#all">Xem tất cả <ChevronRight size={16} /></a>
             </div>
             <div className="cards">
@@ -895,8 +904,8 @@ export default function Home() {
                         setAccount(await call<Account>("me"));
                         if (current.handle === person.handle) {
                           audio.current?.pause();
-                          if (audio.current) audio.current.src = originals[0].source;
-                          now(originals[0]); length(originals[0].duration); lineup(originals);
+                          audio.current?.removeAttribute("src");
+                          setReady(false);now(originals[0]); length(originals[0].duration); lineup(originals);
                         }
                         else lineup((items) => items.filter((item) => item.handle !== person.handle));
                         go("home");
@@ -1017,7 +1026,7 @@ export default function Home() {
             </button>
           </div>
         )}
-        {!personal && !isHome &&
+        {!personal &&
           !all.length &&
           !feedErr &&
           (busy ? (
@@ -1064,7 +1073,7 @@ export default function Home() {
             say("Không thể phát bản thu. Hãy thử lại.");
         }}
       />
-      <footer className={"player glass glass-surface" + (playing ? " playing" : "")}>
+      <footer style={ready?undefined:{display:"none"}} className={"player glass glass-surface" + (playing ? " playing" : "")}>
         <CoverLens src={img(current)} />
         <div className="playerInside">
           <div className="now">
