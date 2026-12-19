@@ -55,6 +55,17 @@ try:
             for width in [320,390,430,1024]:
                 page.set_viewport_size({"width":width,"height":844})
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),width
+                if width<=430:
+                    assert page.locator(".featureMeta").evaluate("""e => {
+                        const badge=e.querySelector('.mark');
+                        return getComputedStyle(e).flexWrap==='wrap' &&
+                          badge.scrollWidth<=badge.clientWidth+1 &&
+                          badge.getBoundingClientRect().right<=e.getBoundingClientRect().right+1;
+                    }"""),width
+                    first=page.locator(".filterStrip").first
+                    assert first.evaluate("e=>e.scrollWidth>e.clientWidth && e.offsetHeight<=52")
+                    page.get_by_role("button",name="Jazz",exact=True).focus()
+                    assert first.evaluate("e=>e.scrollLeft>0")
             # Use the real rail in both motion modes and after a viewport change.
             page.set_viewport_size({"width":390,"height":844})
             rail=page.locator(".mobileNav")

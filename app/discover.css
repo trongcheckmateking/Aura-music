@@ -510,7 +510,36 @@ dialog.glass.listening .dialogInner {
 .filterStrip {display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin;padding:5px 2px;overscroll-behavior-inline:contain}
 .filterStrip button,.collectionRow button:not(.songTitle) {flex:none;min-height:40px;min-width:42px;border:1px solid color-mix(in srgb,currentColor 14%,transparent);border-radius:24px;padding:8px 14px;background:color-mix(in srgb,currentColor 5%,transparent);color:inherit;white-space:nowrap}
 .filterStrip button[aria-pressed=true]{background:#98f5c0;color:#05140c;font-weight:700}
-.filterStrip:last-child{margin-bottom:20px}
+.filterStrip:last-child{margin-bottom:14px}
+.filterStrip {scrollbar-color:var(--line) transparent;}
+@media(max-width:700px) {
+  .filterStrip {
+    gap:7px;
+    padding-block:4px;
+    font-size:.9rem;
+    scrollbar-width:none;
+    scroll-padding-inline:4px;
+  }
+  .filterStrip::-webkit-scrollbar {display:none;}
+  .filterStrip button {padding:7px 13px;}
+  .filterStrip button:focus-visible {outline-offset:-3px;}
+  .filterStrip:last-child {margin-bottom:10px;}
+  /* Keep the format badge intact on a narrow pane, including long FLAC labels. */
+  .featureMeta {flex-wrap:wrap;gap:5px 8px;}
+  .featureMeta > button {max-width:100%;overflow-wrap:anywhere;}
+  .featureMeta > i:last-of-type {display:none;}
+  .featureMeta .mark {flex:none;max-width:100%;width:max-content;}
+}
+@media (prefers-reduced-transparency:no-preference) and (forced-colors:none) {
+  .filterStrip button {
+    background-image:linear-gradient(158deg,#ffffff0f,transparent 58%,#aaffee08);
+    box-shadow:inset 0 1px 1px var(--glint),inset 0 -2px 3px #0000000b;
+  }
+  .filterStrip button[aria-pressed=true] {
+    background-image:linear-gradient(158deg,#ffffff65,transparent 62%);
+    box-shadow:inset 0 1px 2px white,inset 0 -2px 4px #007b582e,0 2px 5px #8de7bf21;
+  }
+}
 .collection {display:grid;gap:14px;margin-block:18px;max-width:100%;min-width:0}
 .collection .group,.trackPage .group {display:flex;flex-wrap:wrap;gap:8px;min-width:0}
 .collection .group input{max-width:100%;min-width:0;width:min(250px,100%);background:transparent;color:inherit;border:1px solid currentColor;border-radius:16px;padding:10px}
