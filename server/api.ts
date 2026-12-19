@@ -7,13 +7,14 @@ import {
   type Profile,
   type Song,
 } from "../lib/music";
+import {bandwidth,limitWrite,Limited,notify} from "./operations";
 import { library } from "./library";
 import { metadata, invalidateAssets, assetCache, vary } from "./metadata";
 import { types, info, tag, byteRange, ensure, Failure } from "./audio";
 import { isAllowedWrite } from "./request-policy";
 import { UPLOAD_TERMS_VERSION } from "../lib/policy";
 
-type Bindings = { DB: D1Database; BUCKET: R2Bucket; AURA_DEMO?: string; AURA_MODERATOR_IDS?: string; AURA_MODERATOR_EMAILS?: string };
+type Bindings = { AURA_MODERATION_WEBHOOK?:string; AURA_LISTEN_BYTES_HOUR?:string; DB: D1Database; BUCKET: R2Bucket; AURA_DEMO?: string; AURA_MODERATOR_IDS?: string; AURA_MODERATOR_EMAILS?: string };
 type Entry = {
   id: string;
   owner: string;
@@ -86,7 +87,7 @@ const artKey = (s: string) => "art/" + s.split("/").pop();
 export function identity(req: Request) {
   return req.headers.get("oai-authenticated-user-id") || "";
 }
-async function handle(req: Request, { DB: db, BUCKET: r2, AURA_DEMO, AURA_MODERATOR_IDS, AURA_MODERATOR_EMAILS }: Bindings) {
+async function handle(req: Request, { DB: db, BUCKET: r2, AURA_LISTEN_BYTES_HOUR, AURA_DEMO, AURA_MODERATOR_IDS, AURA_MODERATOR_EMAILS }: Bindings) {
   const url = new URL(req.url),
     [, , op, id = "", param = ""] = url.pathname.split("/");
   const uid = identity(req);
@@ -106,6 +107,22 @@ async function handle(req: Request, { DB: db, BUCKET: r2, AURA_DEMO, AURA_MODERA
       "SELECT handle,name,bio,avatar,deleting,suspended FROM artists WHERE uid=?",
       uid,
     ).first<Profile & { deleting: number | null; suspended: number | null }>();
+  if(!get && (uid || op==="plays" || op==="copyright") && isAllowedWrite(req))
+    await limitWrite(req,db,uid,op,id,now);
+  if(op==="copyright" && method==="POST" && !id){
+    ensure(isAllowedWrite(req),"Yêu cầu bị từ chối.",403);
+    const data=await body(req);
+    const contact=clean(data.contact,254,5),claimant=clean(data.claimant,120,2);
+    const evidence=clean(data.evidence,2400,20),track=clean(data.track,64,1);
+    ensure(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact) && data.confirm===true,"Kiểm tra email và xác nhận thông tin.");
+    ensure(["takedown","appeal"].includes(data.kind),"Loại yêu cầu không hợp lệ.");
+    const ref=crypto.randomUUID();
+    const inserted=await sql(`INSERT INTO copyright_cases(id,track,kind,contact,claimant,evidence,created)
+      SELECT ?,id,?,?,?,?,? FROM songs WHERE id=? AND moderation IN ('approved','legacy','hidden','rejected')`,
+      ref,data.kind,contact,claimant,evidence,now,track).run();
+    ensure(inserted.meta.changes,nf,404);
+    return json({reference:ref});
+  }
   if(["trending","playlists","follows","stats","plays"].includes(op))
     return json(await library(req,db,uid,songSQL,body,clean));
   if (get && op==="upload" && id){
@@ -291,6 +308,7 @@ async function handle(req: Request, { DB: db, BUCKET: r2, AURA_DEMO, AURA_MODERA
       "X-Content-Type-Options": "nosniff",
     });
     if (h) headers.set("Content-Range", `bytes ${start}-${end}/${size}`);
+    if(method==="GET" && op==="listen")await bandwidth(req,db,uid,length,now,AURA_LISTEN_BYTES_HOUR);
     const obj =
       method === "HEAD"
         ? null
@@ -313,7 +331,8 @@ async function handle(req: Request, { DB: db, BUCKET: r2, AURA_DEMO, AURA_MODERA
     const artistEvents = (await sql(`SELECT a.handle,a.name,e.action,e.reason,e.created
       FROM artist_moderation_events e JOIN artists a ON a.uid=e.subject ORDER BY e.id DESC LIMIT 100`).all()).results;
     const suspended = (await sql("SELECT handle,name,suspended FROM artists WHERE suspended IS NOT NULL AND deleting IS NULL ORDER BY suspended DESC LIMIT 100").all()).results;
-    return json({pending,tracks,artists,events,artistEvents,suspended});
+    const cases=(await sql("SELECT c.*,s.title,s.moderation FROM copyright_cases c JOIN songs s ON c.track=s.id WHERE c.resolved IS NULL ORDER BY c.created LIMIT 100").all()).results;
+    return json({pending,tracks,artists,events,artistEvents,suspended,cases});
   }
   if (get && op === "submissions") {
     ensure(uid, "Vui lòng đăng nhập.", 401);
@@ -358,6 +377,20 @@ async function handle(req: Request, { DB: db, BUCKET: r2, AURA_DEMO, AURA_MODERA
     const data = await body(req);
     const action = data.action;
     const reason = clean(data.reason, 300, 5);
+    if(param==="copyright"){
+      ensure(["resolve","hide","reopen"].includes(action),"Thao tác không hợp lệ.");
+      const available=action==="hide"?" AND moderation IN ('legacy','approved')":action==="reopen"?" AND moderation IN ('hidden','rejected')":"";
+      const current="SELECT track FROM copyright_cases WHERE id=? AND resolved IS NULL";
+      const ops=[sql(`INSERT INTO moderation_events(track,action,reason,created)
+        SELECT id,?,?,? FROM songs WHERE id=(`+current+")"+available,action,reason,now,id)];
+      if(action==="hide")ops.push(sql("UPDATE songs SET moderation='hidden',lossless_verified=0 WHERE id=("+current+") AND moderation IN ('legacy','approved')",id));
+      if(action==="reopen")ops.push(sql("UPDATE songs SET moderation='pending',submitted=?,published=NULL WHERE id=("+current+") AND moderation IN ('hidden','rejected')",now,id));
+      ops.push(sql(`UPDATE copyright_cases SET resolved=?,outcome=? WHERE id=? AND resolved IS NULL AND EXISTS
+        (SELECT 1 FROM moderation_events e WHERE e.track=copyright_cases.track AND e.created=? AND e.action=?)`,now,action,id,now,action));
+      const [logged]=await db.batch(ops);
+      ensure(logged.meta.changes,"Yêu cầu đã xử lý hoặc trạng thái bài đã đổi.",409);
+      return json({ok:true});
+    }
     if (param === "artist") {
       ensure(["resolve","suspend","restore"].includes(action), "Thao tác không hợp lệ.");
       const filter = action === "suspend" ? "suspended IS NULL" : action === "restore" ? "suspended IS NOT NULL" :
@@ -730,8 +763,19 @@ export async function api(req: Request, bindings: Bindings) {
     const response=await handle(req, bindings);
     if(response.ok && /^\/api\/(moderation|account|avatar|block|upload)(\/|$)/.test(new URL(req.url).pathname)
         && !["GET","HEAD"].includes(req.method)) invalidateAssets();
+    if(response.ok && req.method==="POST"){
+      const [, ,op,,step]=new URL(req.url).pathname.split("/");
+      const event=op==="upload" && step==="publish"?"pending":
+        ["report","report-artist","copyright"].includes(op)?op:null;
+      if(event) await notify(bindings.AURA_MODERATION_WEBHOOK,event);
+    }
     return response;
   } catch (err) {
+    if(err instanceof Limited){
+      const res=json({error:err.message},429);
+      res.headers.set("Retry-After",String(err.seconds));
+      return res;
+    }
     if (err instanceof Failure) return json({ error: err.message }, err.status);
     console.error(
       "API error",

@@ -35,7 +35,7 @@ export function AccountCenter({deletion = false}: {deletion?:boolean}) {
     {me && !me.authenticated && <a className="btn mint" href={"/signin-with-chatgpt?return_to="+encodeURIComponent(back)}>Đăng nhập để tiếp tục</a>}
     {done ? <p role="status">Đã xóa tài khoản AURA. Tài khoản ChatGPT vẫn giữ nguyên.</p> : me?.authenticated && !me.profile && !me.deleting ? <p>Tài khoản đăng nhập này chưa có hồ sơ AURA.</p> : null}
     {deletion && !done && (me?.profile || me?.deleting) && <section>
-      <p>Thao tác này xóa hồ sơ AURA và dữ liệu liên quan. Không thể hoàn tác. Bạn vẫn giữ tài khoản ChatGPT.</p>
+      <p>Thao tác này xóa hồ sơ AURA và dữ liệu liên quan. Không thể hoàn tác. Bạn vẫn giữ tài khoản ChatGPT. Nhật ký quyền tối thiểu và bản ngoại tuyến trên thiết bị được mô tả trong <a href="/rieng-tu">Quyền riêng tư</a>.</p>
       <form onSubmit={async e => {e.preventDefault();setError("");setSaving(true);try {
         await call("account","DELETE",{confirm:confirmation});setDone(true);
       } catch(e) {setError((e as Error).message);await refresh();} finally {setSaving(false);}}}>
@@ -44,6 +44,7 @@ export function AccountCenter({deletion = false}: {deletion?:boolean}) {
       </form></section>}
     {!deletion && me?.profile && <>
       <section><h2>Nhạc đã gửi</h2>{me.suspended&&<p role="status">Hồ sơ và nhạc công khai đang được ẩn theo kiểm duyệt.</p>}{songs.length ? <ul>{songs.map(s=><li key={s.id}>{s.title} · {labels[s.moderation] || s.moderation}
+        {["hidden","rejected"].includes(s.moderation)&&<a href={"/ban-quyen?kind=appeal&track="+s.id}> · Khiếu nại quyết định</a>}
         {s.reason && <p>Lý do xử lý · {s.reason}</p>}
         {s.moderation==="rejected" && !me.suspended && <div>
           <button className="btn soft compact" onClick={()=>setRemoving(s)}>Xóa bản bị từ chối</button>{" "}

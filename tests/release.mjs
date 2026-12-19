@@ -12,6 +12,7 @@ const code = buildSync({
   write: false,
 }).outputFiles[0].text;
 const production = process.argv.includes("--built");
+const alerts=[];
 const mf = new Miniflare({
   modules: true,
   ...(production
@@ -25,7 +26,12 @@ const mf = new Miniflare({
         compatibilityFlags: ["nodejs_compat"],
       }
     : { script: code + "\nexport default {fetch(req,e){return api(req,e)}}" }),
-  bindings: { AURA_MODERATOR_IDS: "reviewer" },
+  bindings: { AURA_MODERATOR_IDS: "reviewer", AURA_MODERATION_WEBHOOK:"https://mock.invalid/events" },
+  outboundService:async request=>{
+    assert.equal(request.url,"https://mock.invalid/events");
+    const data=await request.json();alerts.push(data);
+    return new Response(null,{status:data.event==="report"?503:204});
+  },
   d1Databases: ["DB"],
   r2Buckets: ["BUCKET"],
   compatibilityDate: "2026-03-01",
@@ -118,7 +124,7 @@ try {
   const source = readFileSync("public/music/t0.flac");
   const form = {
     rights: true,
-    terms: "2026-12-18.1",
+    terms: "2026-12-20.1",
     basis: "original",
     title: "Chiều Đà Nẵng", mood:"Thư giãn",
     format: "FLAC",
@@ -155,6 +161,7 @@ try {
     parts: [part],
   });
   assert.equal(song.status, "pending");
+  assert.deepEqual(alerts[0],{event:"pending",queue:"/kiem-duyet"});
   assert.equal((await req("one","submissions"))[0].moderation, "pending");
   assert.equal((await req("two","submissions")).length, 0);
   assert.equal((await req(null,"catalog?q=chieu")).songs.length,0);
@@ -185,7 +192,7 @@ try {
     const profile=await page("/nghe-si/nghet");
     assert.ok(profile.includes('property="og:title"') && profile.includes(artist.name),"Artist OG missing");
     const titles=new Set();
-    for(const path of ["/","/tim/nhac","/thu-vien","/ca-nhan","/cai-dat","/tat-ca","/dieu-khoan","/rieng-tu","/xoa-tai-khoan","/tai-khoan","/thong-ke","/kiem-duyet"]){
+    for(const path of ["/","/tim/nhac","/thu-vien","/ca-nhan","/cai-dat","/tat-ca","/dieu-khoan","/rieng-tu","/xoa-tai-khoan","/tai-khoan","/thong-ke","/kiem-duyet","/ban-quyen"]){
       const doc=await page(path);
       const title=doc.match(/<title>([^<]+)<\/title>/)?.[1];
       assert.ok(title && !titles.has(title) && doc.includes('name="description"'),path+" needs distinct metadata, got "+title);
@@ -229,6 +236,20 @@ try {
   assert.deepEqual(await req("two","follows"),[]);
   await db.batch(Array.from({length:29},(_,i)=>db.prepare("INSERT INTO playlists(id,owner,name,created) VALUES(?,'two','Quota',0)").bind("test-"+i)));
   await req("two","playlists","POST",{name:"Thừa"},409);
+  const claim={track:id,kind:"takedown",confirm:true,claimant:"Nghệ sĩ thử",contact:"creator@example.org",evidence:"Tôi sở hữu bản ghi thử nghiệm và có căn cứ."};
+  await req(null,"copyright","POST",{...claim,confirm:false},400);
+  await req(null,"copyright","POST",claim,403,{"sec-fetch-site":"cross-site"});
+  const {reference}=await req(null,"copyright","POST",claim);
+  const claimPath="moderation/"+reference+"/copyright";
+  const decision={action:"resolve",reason:"Đã xem xét yêu cầu"};
+  await req("two",claimPath,"POST",decision,404);
+  const complaints=await req("reviewer","moderation");
+  assert.equal(complaints.cases[0].contact,claim.contact);
+  assert.equal(complaints.tracks.length,0);
+  assert.ok(!JSON.stringify(await req("one","submissions")).includes(claim.contact));
+  await req("reviewer",claimPath,"POST",decision);
+  await req("reviewer",claimPath,"POST",decision,409);
+  assert.deepEqual((await req("reviewer","moderation")).cases,[]);
   const log={session:crypto.randomUUID(),seconds:30};
   const playReq=(op,x=log,code=200)=>req(null,"plays/"+id+"/"+op,"POST",x,code,{"CF-Connecting-IP":"192.0.2.31"});
   await playReq("start");
@@ -297,6 +318,8 @@ try {
   await req("two","block/nghet","DELETE");
   assert.equal((await req("two",stream)).status,200);
   const review = await req("reviewer","moderation");
+  assert.ok(["pending","copyright","report","report-artist"].every(key=>alerts.some(x=>x.event===key)));
+  assert.ok(alerts.every(x=>Object.keys(x).length===2 && x.queue==="/kiem-duyet"));
   assert.equal(review.artists[0].handle,"nghet");
   assert.equal(review.tracks[0].track,id);
   await req("reviewer","moderation/nghet/artist","POST",{action:"suspend",reason:"Suspend synthetic profile"});
@@ -318,8 +341,9 @@ try {
   assert.equal(await (await mf.getR2Bucket("BUCKET")).head("opus/"+id),null);
   assert.deepEqual((await req("two",lp)).songs,[]);
   assert.deepEqual(await req(null,"trending"),[]);
+  assert.equal(await db.prepare("SELECT count(*) n FROM copyright_cases WHERE track=?").bind(id).first("n"),0);
   const audit = (await db.prepare("SELECT * FROM audit_log WHERE track=? ORDER BY id").bind(id).all()).results;
-  assert.deepEqual(audit.map(x=>x.action),["approve","hide","delete"]);
+  assert.deepEqual(audit.map(x=>x.action),["approve","resolve","hide","delete"]);
   assert.deepEqual(Object.keys(audit[0]).sort(),["action","created","id","rights_at","rights_basis","terms_version","track"]);
   assert.equal(audit[0].rights_basis,"original");
   assert.equal(audit[0].terms_version,form.terms);
@@ -396,8 +420,31 @@ try {
   // Miniflare treats a second abort as successful. Inject the rejection some R2 providers return.
   await req("expired","profile","POST",{name:"Kiểm thử",handle:"expired"});
   const old = await req("expired","upload","POST",form);
+  const rightsCase=await req("two","copyright","POST",{...claim,track:m.id});
+  await req("reviewer","moderation/"+rightsCase.reference+"/copyright","POST",{action:"hide",reason:"Chờ đối chiếu bản ghi"});
+  await req(null,"listen/"+m.id,"GET",null,404);
+  const appeal=await req("one","copyright","POST",{...claim,track:m.id,kind:"appeal"});
+  await req("reviewer","moderation/"+appeal.reference+"/copyright","POST",{action:"reopen",reason:"Cần xem lại chứng cứ"});
+  assert.ok((await req("reviewer","moderation")).pending.some(s=>s.id===m.id));
   const {api} = await import("data:text/javascript;base64,"+Buffer.from(code).toString("base64"));
   assert.equal((await api(new Request("https://test.local/api/catalog"),{DB:db,AURA_DEMO:"1"}).then(r=>r.json())).songs.filter(s=>s.id.startsWith("aura-")).length,9);
+  const cookie="aura_sid="+crypto.randomUUID();
+  const probe=(method,cookie)=>api(new Request("https://test.local/api/listen/"+wav.id,{method,headers:{Cookie:cookie,Range:"bytes=0-15"}}),
+    {DB:db,BUCKET:r2,AURA_LISTEN_BYTES_HOUR:"16"});
+  assert.equal((await probe("HEAD",cookie)).status,206);
+  assert.equal((await probe("GET",cookie)).status,206);
+  const over=await probe("GET",cookie);
+  assert.equal(over.status,429);assert.ok(Number(over.headers.get("retry-after"))>0);
+  assert.equal((await probe("GET","aura_sid="+crypto.randomUUID())).status,206);
+  const {createHash}=await import("node:crypto");
+  const salt=await db.prepare("SELECT salt FROM app_secret").first("salt");
+  const hashed=createHash("sha256").update(salt+":usage:uid:limited").digest("hex");
+  const windowEnd=(Math.floor(Date.now()/60000)+1)*60000;
+  for(const [bucket,path,method] of [["profile","profile","POST"],["report","report/x","POST"],["favorite","favorite/x","PUT"],["create","upload","POST"],["upload","upload/x/1","PUT"]]){
+    for(const expiry of [windowEnd,windowEnd+60000])await db.prepare("INSERT INTO usage_windows VALUES(?,?,?,999)").bind(bucket,hashed,expiry).run();
+    await req("limited",path,method,{},429);
+  }
+  console.log("PASS independent copyright, appeals, webhook payloads and failures, write quotas and session bandwidth");
   let removed = [], aborted = false;
   const gone = await api(new Request("https://test.local/api/account", {
     method:"DELETE", headers:{"x-aura":"1","oai-authenticated-user-id":"expired"},body:JSON.stringify({confirm:"XÓA AURA"})

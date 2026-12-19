@@ -181,6 +181,10 @@ export default function Home() {
       if (!p.startsWith("search/")) window.scrollTo(0, 0);
     };
     sync();
+    try{
+      if(!document.cookie.split("; ").some(v=>v.startsWith("aura_sid=")))
+        document.cookie="aura_sid="+crypto.randomUUID()+"; Path=/; Secure; SameSite=Lax";
+    }catch{}
     try {
       const saved = JSON.parse(localStorage.getItem(guestKey) ?? "[]");
       if (Array.isArray(saved)) setGuestLikes([...new Set<string>(
@@ -977,6 +981,7 @@ export default function Home() {
                     : "Phát ngay"}
                 </button>
                 {heart(result)}
+                {result.published>0&&<a className="btn soft compact" href={"/ban-quyen?track="+encodeURIComponent(result.id)}>Báo cáo bản quyền</a>}
                 {result.published>0&&<><button className="btn soft compact" onClick={()=>{if(!needProfile()){select(result);open("playlist")}}}>Thêm vào danh sách</button>
                 <button className="btn soft compact" disabled={pwa.saving} onClick={()=>pwa.save([result])}>Tải về</button></>}
                 <Icon name="Chia sẻ" click={() => sharing("song/" + result.id)}>

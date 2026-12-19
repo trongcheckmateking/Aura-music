@@ -6,7 +6,7 @@ type Track = {id:string;title:string;handle:string;format:string;duration:number
 type Report = {track:string;title:string;handle:string;reason:string;created:number;moderation:string};
 type ArtistReport = {handle:string;name:string;reason:string;created:number};
 type Audit = {track:string;title:string;action:string;reason:string;created:number};
-type Queue = {pending:Track[];tracks:Report[];artists:ArtistReport[];events:Audit[];suspended:Array<{handle:string;name:string}>;artistEvents:Array<{handle:string;name:string;action:string;reason:string;created:number}>};
+type Queue = {cases:Array<{id:string;track:string;title:string;kind:string;contact:string;claimant:string;evidence:string;moderation:string}>;pending:Track[];tracks:Report[];artists:ArtistReport[];events:Audit[];suspended:Array<{handle:string;name:string}>;artistEvents:Array<{handle:string;name:string;action:string;reason:string;created:number}>};
 export default function Page(){
   const [queue,setQueue]=useState<Queue|null>(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),
     [notice,setNotice]=useState("");
@@ -34,6 +34,14 @@ export default function Page(){
           <label>Bản tiết kiệm Opus 96 kbps (tùy chọn)<input name="opus" type="file" accept=".ogg,.opus,audio/ogg"/></label>
           {["FLAC","WAV"].includes(t.format)&&<label><input type="checkbox" name="verified"/> Đã xác minh nguồn lossless</label>}
           <label>Lý do gửi cho nghệ sĩ nếu từ chối hoặc ẩn<textarea name="reason" minLength={5} maxLength={300} required rows={2}/></label>{button("approve","Duyệt và công khai")}{button("reject","Từ chối")}</form></section>)}
+      <h2>Bản quyền và khiếu nại</h2>
+      {queue.cases.map(c=><section key={c.id}><h3>{c.kind==="appeal"?"Khiếu nại":"Yêu cầu gỡ"} · {c.title}</h3>
+        <p>Mã {c.id} · {c.claimant} · {c.contact}</p><p>{c.evidence}</p>
+        <p>Phản hồi người gửi qua email. Giữ kín thông tin liên hệ trong ghi chú gửi nghệ sĩ.</p>
+        <form onSubmit={e=>act(e,"moderation/"+c.id+"/copyright")}>{reason}
+          {["legacy","approved"].includes(c.moderation)&&button("hide","Ẩn bài")}
+          {["hidden","rejected"].includes(c.moderation)&&button("reopen","Chuyển lại hàng chờ")}
+          {button("resolve","Đóng yêu cầu")}</form></section>)}
       <h2>Báo cáo bài hát</h2>{!queue.tracks.length&&<p>Không có báo cáo đang mở.</p>}
       {queue.tracks.map((t,i)=><section key={t.track+":"+i}><h3>{t.title}</h3><p>@{t.handle} · {t.reason}</p>
         <form onSubmit={e=>act(e,"moderation/"+t.track)}>{reason}{["legacy","approved"].includes(t.moderation)&&button("hide","Ẩn bài và xử lý báo cáo")}{button("resolve","Đóng báo cáo")}</form></section>)}
