@@ -74,7 +74,7 @@ node --import ./scripts/sites-env.mjs tests/release.mjs --built
 
 Workflow `.github/workflows/ci.yml` chạy các lệnh trên và một job so SHA-256 của WASM với bản biên dịch riêng từ `dsp/lib.rs`. Dùng Rust 1.100.1 với đích wasm32-unknown-unknown và `RUSTUP_TOOLCHAIN=1.100.1 bash dsp/check.sh` để kiểm lại. Kiểm tra tín hiệu chạy trên bản đã lưu trong Git.
 
-Kiểm thử giao diện tùy chọn dùng Python với Playwright và Chromium đã cài, chạy `python3 tests/mobile.py` sau khi build. Biến `CHROME` có thể trỏ tới tệp thực thi Chromium. Máy chủ kiểm thử chỉ lắng nghe loopback, dùng tài khoản và bản thu giả lập, không dùng làm máy chủ phát hành.
+Trên pull request, CI còn dùng Playwright trong môi trường Python tạm với Chrome của runner để kiểm tra thao tác chạm và phát ngoại tuyến. Khi thử trên máy có Playwright và Chromium, chạy `python3 tests/mobile.py` sau khi build. Biến `CHROME` có thể trỏ tới tệp thực thi Chromium. Máy chủ kiểm thử chỉ lắng nghe loopback, dùng tài khoản và bản thu giả lập, không dùng làm máy chủ phát hành.
 
 Đọc [hướng dẫn vận hành](docs/STORE-READINESS.md) trước khi nâng cấp. Chủ dự án chưa xác nhận giấy phép cho mã ứng dụng. Quyền đối với nhạc, ảnh và giấy phép thành phần bên thứ ba được quản lý riêng.
 
