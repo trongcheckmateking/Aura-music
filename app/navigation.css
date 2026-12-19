@@ -1,0 +1,274 @@
+/* Three equal stops. Width is stable during the entire gesture. */
+.glassNav {
+  --edge-light: #ffffff55;
+  --tab-halo: #ffffff2e;
+  --tab-ink: #dcffec;
+  --tab-tint: #acffda24;
+  --shine: #ffffffa6;
+  --edge-ambient: 0 -4px 17px #ffffff12, 0 0 5px #ffffff1f;
+  touch-action: pan-y pinch-zoom;
+  user-select:none;
+  -webkit-user-select:none;
+  -webkit-tap-highlight-color:transparent;
+}
+:root[data-theme="light"] .glassNav {
+  --edge-light:#ffffffdc;
+  --tab-halo:#ffffffec;
+  --tab-ink:#064331;
+  --tab-tint:#6edaad47;
+  --shine:#fff;
+  --edge-ambient:0 -2px 12px #fff9, 0 4px 16px #122e2514;
+}
+header nav.desktopGlass {
+  width:clamp(350px,28.4vw,385px);
+  flex:none;
+  box-shadow:var(--edge-ambient), inset 0 1px 1px var(--edge-light),inset 0 -2px 6px #fff1;
+}
+header .desktopGlass > a {
+  flex:1;
+  justify-content:center;
+  padding-inline:0;
+  gap:6px;
+  min-height:40px;
+  font-size:.9rem;
+}
+@media(min-width:1001px) and (max-width:1199px) {
+  header nav.desktopGlass {width:278px;gap:0;}
+  header .desktopGlass > a {font-size:.875rem;}
+}
+@media(min-width:1200px) and (max-width:1280px) {
+  header .topBar {gap:20px;}
+  header .actions {gap:12px;}
+}
+nav.mobileNav.glass {
+  height:var(--dock-nav);
+  gap:0;
+  padding:5px;
+  box-shadow:var(--glass-rim),var(--edge-ambient),var(--glass-shadow);
+}
+.mobileNav.glass > a[data-glass-tab] {
+  height:100%;
+  gap:2px;
+  line-height:1.2;
+  font-size:.813rem;
+}
+@media(min-width:701px) {
+  .mobileNav.glass > a[data-glass-tab] {gap:8px;font-size:.94rem;}
+}
+@media(max-width:350px) {
+  .mobileNav.glass > a[data-glass-tab] {font-size:.75rem;}
+}
+.glassNav > a[data-glass-tab]:active:not(:disabled) {transform:none;}
+.glassNav > a[data-glass-tab] svg {
+  transition:transform 250ms var(--glass-spring);
+}
+.glassNav:not([data-lens-drag]) > a[data-glass-tab]:active svg {transform:scale(.89);}
+.glassNav[data-lens-drag], .glassNav[data-lens-drag] > a {cursor:grabbing;}
+.glassNav[data-lens-drag] > a[aria-current] {color:var(--glass-secondary);}
+.glassNav:not([data-lens-drag]) > a[aria-current], .glassNav[data-lens-drag] > a[data-lens-target] {
+  color:var(--tab-ink);
+  text-shadow:0 0 11px var(--tab-halo);
+}
+.glassNav[data-lens-drag] > a[data-lens-target] svg {transform:scale(1.11);}
+.glassNav > a[data-glass-tab]:focus-visible {outline-offset:-2px;}
+.glassNav .glassSelection {
+  position:absolute;
+  display:block;
+  pointer-events:none;
+  z-index:0;
+  inset:0 auto auto 0;
+  height:var(--lens-h);
+  width:var(--lens-w);
+  border-radius:999px;
+  transform:translate3d(var(--lens-x,0px),var(--lens-y,0px),0) scale(var(--lens-stretch,1),var(--lens-height,1));
+  visibility:hidden;
+  opacity:0;
+  border:1px solid var(--edge-light);
+  background:
+    radial-gradient(ellipse 72% 78% at var(--lens-shine-x,50%) -33%, var(--shine),transparent),
+    linear-gradient(150deg,#ffffff26,transparent 46%,#ffffff07 74%,#ffffff30),
+    var(--tab-tint);
+  box-shadow:
+    inset 0 1px 2px #fffa,inset 1px 0 2px #ffffff57,inset -1px 0 2px #ffffff3b,
+    inset 0 -2px 6px #fff2,0 0 14px var(--tab-halo),0 2px 5px #06161030;
+}
+.glassNav[data-lens-visible="true"] .glassSelection {visibility:visible;opacity:1;}
+.glassNav[data-lens-ready="true"] .glassSelection {
+  transition:opacity 130ms;
+}
+.glassNav[data-lens-drag] .glassSelection {
+  border-color:var(--shine);
+}
+.glassSelection::before, .glassSelection::after {
+  content:"";
+  position:absolute;
+  border-radius:inherit;
+  pointer-events:none;
+}
+.glassSelection::before {
+  inset:-1px 10% auto;
+  height:3px;
+  background:radial-gradient(ellipse at var(--lens-shine-x,50%) 0%,white,transparent 65%);
+}
+.glassSelection::after {
+  inset:auto 8% -1px;
+  height:5px;
+  background:radial-gradient(ellipse at 50% 100%,var(--shine),transparent 68%);
+  opacity:.6;
+}
+:root[data-theme="light"] .glassNav .glassSelection {
+  box-shadow:inset 0 2px 3px white,inset 1px -2px 3px #fff9,0 0 9px #fff7,0 3px 8px #09453524;
+}
+:root[data-theme="black"] {
+  --mist:0 0 15px #ffffff14, 0 -2px 6px #ffffff0e;
+  --play-halo:0 0 14px #ffffff38,0 2px 19px #90ffbb17;
+}
+:root[data-theme="light"] {
+  --mist:0 0 13px #ffffffbf,0 3px 11px #122e2512;
+  --play-halo:0 0 12px #ffffffba,0 3px 11px #20342824;
+}
+@media not (prefers-reduced-transparency:reduce) {
+  .player.glass.glass-surface,.player.glass[data-over-content="true"] {
+    box-shadow:var(--glass-rim),var(--mist),var(--glass-shadow);
+  }
+  .heroActions .btn.mint,.personalActions .btn.mint,.controls .icon.playBig {
+    box-shadow:inset 0 1px 2px #fffc,inset 0 -2px 4px #007b5833,var(--play-halo);
+  }
+  .featurePane.optic, .filmstrip.optic, dialog.glass[open] {
+    box-shadow:var(--photo-rim),var(--mist),var(--photo-shadow);
+  }
+}
+
+/* A permanent personal destination keeps the glass rail usable without a login. */
+.personalPage {display:grid;gap:24px;}
+.personalBanner {
+  isolation:isolate;
+  position:relative;
+  border-radius:var(--radius-panel);
+  overflow:hidden;
+  min-height:clamp(270px,24vw,380px);
+  padding:clamp(32px,4.2vw,72px);
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+  gap:26px;
+  background:#071412;
+  color:#fff;
+  --accent:var(--mint);
+  box-shadow:var(--mist);
+}
+.personalArt, .personalBanner::after {position:absolute;inset:0;pointer-events:none;}
+.personalArt {
+  z-index:-1;
+  background:linear-gradient(90deg,#081714 4%,#0d221c 25%,#10251f 39%,#10251fbb 46%,transparent 67%),
+    url("/music/cover-7.webp") right 57% / 61% auto no-repeat;
+}
+.personalBanner::after {
+  content:"";border-radius:inherit;
+  box-shadow:inset 0 1px 1px #ffffff70,inset 0 0 0 1px #ffffff2b,inset 0 -2px 7px #ffffff12;
+}
+.identity {display:flex;align-items:center;gap:22px;max-width:60%;}
+.identity h1 {font-size:clamp(30px,3.5vw,54px);line-height:1.14;margin:8px 0;letter-spacing:-.045em;}
+.identity p {color:#e0ece6;overflow-wrap:anywhere;}
+.identityPhoto {
+  height:clamp(90px,8vw,120px);
+  aspect-ratio:1;
+  flex:none;
+  display:grid;
+  border-radius:50%;
+  place-items:center;
+  border:1px solid #ffffff42;
+  background:radial-gradient(ellipse at 30% 0%,#ffffff47,transparent 56%),
+    linear-gradient(145deg,#ddfff42b,#a6faca0d 62%,#ffffff2b);
+  box-shadow:var(--photo-rim),0 0 22px #ffffff21,inset 0 -4px 16px #ffffff14;
+  overflow:hidden;
+}
+.identityPhoto > svg {width:50%;height:50%;color:#dcfff0;stroke-width:1.45;}
+.identityPhoto .avatar {width:100%;height:100%;font-size:2rem;}
+.personalActions {display:flex;flex-wrap:wrap;gap:12px;}
+.personalActions .btn.soft {
+  color:white;
+  border-color:#fff5;
+  background:#ffffff14;
+  box-shadow:inset 0 1px 1px #fff6,0 0 9px #fff1;
+}
+.personalLinks {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  border-radius:24px;
+  background:linear-gradient(160deg,#ffffff09,transparent 62%),var(--surface);
+  border:1px solid var(--line);
+  box-shadow:inset 0 1px 1px var(--glint);
+  padding:10px;
+  gap:4px;
+}
+.personalLinks > :is(a,button) {
+  min-height:60px;
+  padding:12px clamp(14px,2vw,28px);
+  display:flex;
+  align-items:center;
+  gap:13px;
+  text-align:left;
+  justify-content:flex-start;
+  color:var(--fg);
+  font-size:.97rem;
+  font-weight:600;
+  border-radius:15px;
+}
+.personalLinks > :is(a,button):is(:hover,:focus-visible) {background:var(--hover);}
+.personalLinks svg {height:22px;width:22px;color:var(--accent);}
+.personalLinks span {margin-left:auto;color:var(--dim);font-variant-numeric:tabular-nums;}
+@media(max-width:900px) {
+  .personalLinks {padding:6px;}
+  .personalLinks > :is(a,button) {min-height:55px;}
+  .personalPage {gap:16px;}
+}
+@media(max-width:700px) {
+  .personalLinks {grid-template-columns:1fr;}
+  .personalBanner {gap:16px;padding:clamp(16px,4vw,24px);padding-top:130px;min-height:290px;}
+  .personalArt {
+    height:188px;
+    bottom:auto;
+    background:linear-gradient(180deg,transparent 37%,#071412 100%),
+      url("/music/cover-7.webp") center 65% / cover no-repeat;
+  }
+  .identity {max-width:100%;gap:14px;}
+  .identity h1 {font-size:clamp(22px,6vw,31px);margin:6px 0 4px;}
+  .identity p {font-size:.875rem;}
+  .identity .kicker {font-size:.75rem;}
+  .identityPhoto {height:62px;}
+  .personalActions {width:100%;gap:7px;}
+  .personalActions .btn {flex:1;padding-inline:9px;font-size:.91rem;height:44px;}
+}
+@media(max-width:374px) {
+  .identityPhoto {height:52px;}
+  .personalActions .btn {font-size:.84rem;gap:5px;}
+  .personalBanner {padding-inline:13px;}
+}
+@media(max-width:1000px) {
+  main.shell {min-height:calc(100svh - 80px);}
+  .aura-policy-links {padding-bottom:calc(var(--dock-stack) + 32px);}
+}
+@media(max-width:700px) and (max-height:760px) {
+  .personalBanner {padding-top:84px;min-height:0;gap:10px;padding-bottom:12px;}
+  .personalArt {height:133px;}
+  .identity h1 {margin:3px 0;}
+  .personalPage {gap:12px;}
+  .personalLinks {gap:2px;padding:4px;}
+  .personalLinks > :is(a,button) {min-height:47px;padding-block:8px;}
+}
+@media (prefers-reduced-motion:reduce) {
+  .glassNav .glassSelection {transform:translate3d(var(--lens-x,0px),var(--lens-y,0px),0);}
+  .glassNav > a[data-glass-tab] svg {transform:none!important;}
+}
+@media (prefers-reduced-transparency:reduce),(forced-colors:active) {
+  .glassNav .glassSelection, :root[data-theme="light"] .glassNav .glassSelection {
+    background:var(--hover);box-shadow:none;border:1px solid var(--accent);
+  }
+  .glassSelection::before,.glassSelection::after,.personalArt {display:none;}
+  header nav.desktopGlass,nav.mobileNav.glass,.identityPhoto,.personalBanner {box-shadow:none;background:var(--surface);color:var(--fg);}
+  .personalBanner {--accent:var(--aura-focus);padding-block:32px;min-height:auto;}
+  .personalBanner p,.personalActions .btn.soft,.identityPhoto svg {color:var(--fg);}
+  .glassNav > a[data-glass-tab] {text-shadow:none!important;}
+}

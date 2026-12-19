@@ -1,0 +1,21 @@
+:root{color-scheme:dark;font:16px/1.45 system-ui,sans-serif;background:black;color:#f5fff9;--mint:#98f5c0}
+*{box-sizing:border-box}
+main{max-width:540px;margin:auto;padding: max(env(safe-area-inset-top),14px) 14px calc(24px + env(safe-area-inset-bottom))}
+a{color:var(--mint);text-decoration:none;font-weight:600}
+header,header strong,.actions,button{display:flex;align-items:center;gap:10px}
+header,.actions{justify-content:space-between}
+strong{letter-spacing:.08em;font-size:1.3rem}
+p{color:#d2dfd9;margin:12px 0}
+section{position:relative;overflow:hidden;border-radius:28px;border:1px solid #fff4;background:#11221c}
+#sleeve{display:block;width:100%;height:clamp(330px,52svh,510px);object-fit:cover}
+.glass{position:absolute;inset:auto 10px 10px;padding:16px;border-radius:21px;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);background:#03120edb;box-shadow:inset 0 1px 1px #fffa,inset 0 -1px 5px #fff3}
+h1{font-size:1.6rem;margin:0}
+#artist{margin:2px 0 8px}
+audio{width:100%;height:44px;display:block;margin:10px 0}
+button{border:none;background:none;font:inherit;color:inherit;padding:10px;text-align:left;cursor:pointer;border-radius:15px}
+.actions button{flex:1;justify-content:center;background:#ffffff17;font-weight:650;border-radius:24px;min-height:44px}
+#tracks{margin-top:16px}
+#tracks button{width:100%;font-weight:600}
+#tracks img{width:46px;height:46px;border-radius:11px;object-fit:cover}
+[aria-current=true]{background:#98f5c01c;color:var(--mint)}
+small{display:block;color:#bdcec5;font-weight:400}

@@ -1,0 +1,89 @@
+export type Profile = {
+  handle: string;
+  name: string;
+  bio: string;
+  avatar: string | null;
+};
+export type Song = {
+  id: string;
+  title: string;
+  name: string;
+  handle: string;
+  avatar: string | null;
+  genre: string;
+  cover: string | null;
+  format: string;
+  detail: string;
+  duration: number;
+  source: string;
+  published: number;
+  credit?: string | null;
+  licenseUrl?: string | null;
+};
+export type Account = {
+  authenticated: boolean;
+  profile: Profile | null;
+  likes: string[];
+  deleting?: boolean;
+  suspended?: boolean;
+  moderator?: boolean;
+  blocked?: {handle: string; name: string}[];
+};
+export const normalize = (v: string) =>
+  v
+    .toLowerCase()
+    .replace(/đ/g, "d")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+export const genres = [
+  "Lo-fi",
+  "Indie",
+  "Pop",
+  "R&B",
+  "Electronic",
+  "Hip-hop",
+  "Rock",
+  "Jazz",
+  "Acoustic",
+  "Ambient",
+  "Khác",
+];
+export const originals: Song[] = [
+  ["Gió qua đồi", "Gác Mây", "gacmay", "Lo-fi", 38],
+  ["Sau cơn mưa", "Lâm An", "laman", "Lo-fi", 41],
+  ["Dưới làn nước", "Hạ Vy", "havy", "Ambient", 44],
+  ["Tần số tím", "Nami", "nami", "Electronic", 28],
+  ["Hoàng hôn xa", "Minh Vũ", "minhvu", "Indie", 35],
+  ["Ngày xanh", "Gác Mây", "gacmay", "Pop", 32],
+  ["Chuyển động", "Rin Đỗ", "rindo", "Hip-hop", 32],
+  ["Sương sớm", "Hạ Vy", "havy", "Ambient", 47],
+  ["Thành phố trên mây", "Nami", "nami", "Electronic", 30],
+].map(([title, name, handle, genre, duration], i) => {
+  const flac = [0, 2, 7].includes(i),
+    format = flac ? "FLAC" : "MP3";
+  return {
+    id: "aura-" + i,
+    title: String(title),
+    name: String(name),
+    handle: String(handle),
+    genre: String(genre),
+    duration: Number(duration),
+    format,
+    detail: flac ? "16 bit / 44,1 kHz" : "320 kbps",
+    source: "/music/t" + i + "." + format.toLowerCase(),
+    cover: "/music/cover-" + i + ".webp",
+    avatar: null,
+    published: 0,
+  };
+});
+export const PART = 5 * 1024 * 1024,
+  MAX = 300 * 1024 * 1024;
+export const blankAccount: Account = {
+  authenticated: false,
+  profile: null,
+  likes: [],
+};
+export const coverFor = (s: Song) =>
+  s.cover || "/music/cover-" + (parseInt(s.id.slice(0, 4), 16) % 9) + ".webp";

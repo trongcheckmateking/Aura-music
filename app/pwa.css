@@ -1,0 +1,69 @@
+.installGuide.glass {max-width:min(94vw,460px)}
+.installGuide .dialogInner {gap:16px}
+.installGuide h2 {font-size:1.24rem}
+.appIdentity,.pwaHint,.platforms,.offlineAlbum,.downloadBtns,.offlinePanel {display:flex;align-items:center;gap:13px}
+.appIdentity img {width:68px;height:68px;border-radius:18px;box-shadow:0 0 0 1px var(--line),0 5px 14px #0002}
+.appIdentity strong {font-size:1.25rem}
+.installGuide p,.offlinePanel p {margin:3px 0 0;font-size:.9rem;color:var(--glass-secondary);line-height:1.4}
+.platforms {padding:4px;gap:3px;background:var(--hover);border-radius:24px}
+.platforms button {flex:1;min-height:40px;font-weight:600;font-size:.9rem;border-radius:22px}
+.platforms button[aria-pressed=true] {background:var(--mint);color:#082115;box-shadow:inset 0 1px 1px white,0 1px 8px #0002}
+.installGuide ol {padding-left:23px;margin:0;line-height:1.5;font-size:.95rem}
+.installGuide li {padding-left:3px}
+.installGuide li+li {margin-top:7px}
+.installGuide li::marker {font-weight:700;color:var(--accent)}
+.installGuide li svg {display:inline;vertical-align:-2px;width:17px;height:17px}
+.pwaHint {align-items:flex-start;border-radius:18px;background:var(--hover);padding:14px}
+.pwaHint svg {color:var(--accent);margin-top:2px}
+.pwaHint b {font-size:.97rem}
+.installGuide .btn {font-size:.95rem;min-height:45px}
+.personalLinks .installLink {color:var(--accent)}
+.offlinePanel {
+  margin:4px 0 18px;padding:20px 22px;border-radius:24px;flex-wrap:wrap;
+  background:radial-gradient(ellipse at 0 0,#81ecc62b,transparent 63%),var(--surface);
+  border:1px solid var(--line);box-shadow:inset 0 1px 1px var(--glint);
+  justify-content:space-between;
+}
+.offlinePanel p {color:var(--dim)}
+.offlinePanel h2 {font-size:1.12rem}
+.sleeves {position:relative;width:84px;height:62px;flex:none}
+.sleeves img {position:absolute;left:2px;width:60px;height:60px;border-radius:14px;border:1px solid #fff4;box-shadow:0 3px 10px #0003}
+.sleeves img:first-child {transform:translateX(17px) rotate(11deg)}
+.sleeves img:nth-child(2) {transform:translateX(10px) rotate(3deg)}
+.sleeves img:last-child {transform:rotate(-6deg)}
+.downloadBtns .btn {height:44px}
+.downloadBtns svg {width:19px;height:19px}
+.downloadStatus,.offlinePanel details {width:100%;font-size:.9rem}
+.downloadStatus:empty {display:none}
+.offlinePanel summary {cursor:pointer;display:flex;gap:7px;align-items:center;color:var(--accent)}
+.offlinePanel summary svg {width:18px}
+.offlinePanel details a {display:inline-block;margin:12px 0 0;text-decoration:underline}
+@media(max-width:700px) {
+  .offlinePanel {padding:16px}
+  .offlineAlbum {gap:10px}
+  .sleeves {width:68px;height:48px}
+  .sleeves img {width:48px;height:48px;border-radius:11px}
+  .downloadBtns {width:100%}
+  .downloadBtns .btn {flex:1}
+  .offlinePanel h2 {font-size:1.04rem}
+  .installGuide.glass {max-width:none}
+  .installGuide .dialogInner {padding:18px;gap:14px}
+  .personalLinks > .installLink {grid-column:1/-1}
+}
+@media(max-width:510px){
+  .guestNote {align-items:flex-start;flex-direction:column;gap:8px}
+  .guestNote .btn {padding-inline:14px;min-height:38px}
+}
+@media(max-width:355px){
+  .installGuide .btn,.platforms button {font-size:.85rem}
+  .installGuide .btn {padding-inline:8px}
+}
+.offlinePanel details .list {margin-top:12px}
+.offlinePanel details summary::after {content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-left:4px}
+.offlinePanel details[open] summary::after {transform:rotate(225deg)}
+@media(min-width:701px){.personalLinks .installLink {grid-column:1/-1}}
+@media(max-width:700px) and (min-height:761px){
+  .personalLinks {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .personalLinks > :is(a,button) {font-size:.9rem;padding-inline:9px;gap:8px}
+  .personalLinks > .installLink {font-size:1rem}
+}

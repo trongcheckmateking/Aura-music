@@ -1,0 +1,473 @@
+"use client";
+import { useState, useEffect, useRef, type ReactNode } from "react";
+import {
+  AudioLines,
+  Camera,
+  Check,
+  ImagePlus,
+  LoaderCircle,
+  CloudUpload,
+  X,
+  UserRound,
+  FileAudio2,
+} from "lucide-react";
+import { type Profile, genres } from "@/lib/music";
+import { playerOrigin } from "./material";
+import { UPLOAD_TERMS_VERSION } from "@/lib/policy";
+import { call, inspect, imageFile, seconds, uploadSong } from "@/lib/client";
+
+export const signIn = "/signin-with-chatgpt?return_to=%2F%3Fjoin%3D1";
+export function Box({
+  children,
+  close,
+  label,
+  block = false,
+  variant,
+}: {
+  children: ReactNode;
+  close: () => void;
+  label: string;
+  block?: boolean;
+  variant?: string;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const transition = useRef<Animation | null>(null);
+  const dismissing = useRef(false);
+  useEffect(() => {
+    const d = ref.current!;
+    d.showModal();
+    const origin = variant === "listening" && playerOrigin(d);
+    if (origin) {
+      transition.current = d.animate([
+        {transform:origin, opacity:.3}, {transform:"none", opacity:1}
+      ], {duration:440, easing:"cubic-bezier(.19,.84,.27,1.055)"});
+    }
+    return () => {
+      transition.current?.cancel();
+      d.close();
+    };
+  }, [variant]);
+
+  function dismiss() {
+    const d = ref.current;
+    if (!d || dismissing.current || block) return;
+    if (variant !== "listening") return close();
+    const current = getComputedStyle(d).transform;
+    transition.current?.cancel();
+    const origin = playerOrigin(d);
+    if (!origin) return close();
+    dismissing.current = true;
+    const animation = d.animate([
+      {transform:current,opacity:1}, {transform:origin,opacity:.12}
+    ], {duration:240, easing:"cubic-bezier(.42,.04,.71,1)",fill:"forwards"});
+    animation.onfinish = () => { if (ref.current === d) close(); };
+    transition.current = animation;
+  }
+  return (
+    <dialog
+      ref={ref}
+      className={["glass", "glass-surface", variant].filter(Boolean).join(" ")}
+      onCancel={(e) => {
+        e.preventDefault();
+        dismiss();
+      }}
+      onClick={(e) => {
+        if (e.target === ref.current) dismiss();
+      }}
+      aria-label={label}
+    >
+      <section className="dialogInner">
+        <div className="between">
+          <h2>{label}</h2>
+          <button
+            className="icon"
+            onClick={dismiss}
+            disabled={block}
+            aria-label="Đóng"
+          >
+            <X />
+          </button>
+        </div>
+        {children}
+      </section>
+    </dialog>
+  );
+}
+export function ProfileBox({
+  me,
+  auth,
+  done,
+  close,
+}: {
+  me: Profile | null;
+  auth: boolean;
+  done: (p: Profile) => void;
+  close: () => void;
+}) {
+  const [name, setName] = useState(me?.name || ""),
+    [handle, setHandle] = useState(me?.handle || ""),
+    [bio, setBio] = useState(me?.bio || ""),
+    [pic, setPic] = useState<Blob | null>(null),
+    [busy, setBusy] = useState(false),
+    [error, err] = useState("");
+  const photo = usePreview(pic);
+  if (!auth)
+    return (
+      <Box close={close} label="Tham gia AURA">
+        <div className="authHero">
+          <AudioLines size={44} />
+          <h3>Tạo trang âm nhạc của riêng bạn</h3>
+          <p>
+            Đăng nhập bằng ChatGPT để tạo hồ sơ, đăng nhạc và đồng bộ bài hát
+            yêu thích.
+          </p>
+        </div>
+        <a className="btn mint wide" href={signIn} target="_top">
+          <UserRound />
+          Đăng ký hoặc đăng nhập
+        </a>
+      </Box>
+    );
+  return (
+    <Box
+      close={close}
+      label={me ? "Chỉnh sửa hồ sơ" : "Đăng ký AURA"}
+      block={busy}
+    >
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          setBusy(true);
+          err("");
+          try {
+            const p = await call<Profile>("profile", me ? "PATCH" : "POST", {
+              name,
+              handle,
+              bio,
+            });
+            if (pic) {
+              try {
+                p.avatar = (await call("avatar", "PUT", pic)).avatar;
+              } catch {
+                alert(
+                  "Đã lưu hồ sơ. Bạn có thể cập nhật ảnh lại ở mục chỉnh sửa.",
+                );
+              }
+            }
+            done(p);
+          } catch (ex) {
+            err((ex as Error).message);
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        <div className="photoRow">
+          <label className="pick round">
+            {photo || me?.avatar ? (
+              <img src={photo || me?.avatar || ""} alt="Ảnh đại diện" />
+            ) : (
+              <Camera />
+            )}
+            <input
+              type="file"
+              aria-label="Chọn ảnh đại diện"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={async (e) => {
+                if (e.target.files?.[0])
+                  try {
+                    setPic(await imageFile(e.target.files[0]));
+                    err("");
+                  } catch (x) {
+                    err((x as Error).message);
+                  }
+              }}
+            />
+          </label>
+          <div>
+            <b>Ảnh đại diện</b>
+            <p className="muted">JPG, PNG hoặc WebP · Tối đa 12 MB</p>
+          </div>
+        </div>
+        <label>
+          Tên hiển thị
+          <input
+            placeholder="Tên bạn hoặc nghệ danh"
+            required
+            maxLength={48}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </label>
+        <label>
+          Tên người dùng
+          <input
+            required
+            placeholder="ten_cua_ban"
+            pattern="[a-z0-9_]{3,26}"
+            disabled={!!me}
+            minLength={3}
+            maxLength={26}
+            value={handle}
+            onChange={(e) => setHandle(e.target.value.toLowerCase())}
+          />
+          <small>
+            {me
+              ? "Địa chỉ cố định của bạn"
+              : "3–26 ký tự, chữ thường không dấu, số và dấu _"}{" "}
+            · @{handle || "ten_cua_ban"}
+          </small>
+        </label>
+        <label>
+          Tiểu sử
+          <textarea
+            maxLength={400}
+            rows={3}
+            placeholder="Chia sẻ đôi điều về bạn và âm nhạc…"
+            value={bio}
+            onChange={(e) => setBio(e.target.value)}
+          />
+        </label>
+        {error && <div role="alert">{error}</div>}
+        <button className="btn mint wide" disabled={busy}>
+          {busy ? <LoaderCircle className="spin" /> : <Check />}
+          {me ? "Lưu thay đổi" : "Tạo trang cá nhân"}
+        </button>
+      </form>
+    </Box>
+  );
+}
+function usePreview(pic: Blob | null) {
+  const [src, set] = useState("");
+  useEffect(() => {
+    if (!pic) {
+      set("");
+      return;
+    }
+    const url = URL.createObjectURL(pic);
+    set(url);
+    return () => URL.revokeObjectURL(url);
+  }, [pic]);
+  return src;
+}
+export function UploadBox({
+  me,
+  done,
+  close,
+}: {
+  me: Profile;
+  done: (s: {id:string; status:"pending"}) => void;
+  close: () => void;
+}) {
+  const [file, setFile] = useState<File | null>(null),
+    [meta, setMeta] = useState<{ duration: number; format: string } | null>(
+      null,
+    ),
+    [title, setTitle] = useState(""),
+    [pic, setPic] = useState<Blob | null>(null),
+    [genre, setGenre] = useState(genres[0]),
+    [pct, progress] = useState(-1),
+    [error, err] = useState(""),
+    [checked, setChecked] = useState(false),
+    [basis, setBasis] = useState(""),
+    [credit, setCredit] = useState(""),
+    [licenseUrl, setLicenseUrl] = useState(""),
+    [converting, convert] = useState(false);
+  const locked = pct >= 0,
+    controller = useRef<AbortController | null>(null),
+    photo = usePreview(pic),
+    seq = useRef(0);
+  async function choose(f: File) {
+    if (locked) return;
+    const n = ++seq.current;
+    setFile(f);
+    setMeta(null);
+    err("");
+    setChecked(false);
+    try {
+      const m = await inspect(f);
+      if (n === seq.current) {
+        setMeta(m);
+        setTitle(f.name.replace(/\.[^.]*$/, "").slice(0, 120));
+      }
+    } catch (e) {
+      if (n === seq.current) {
+        setFile(null);
+        err((e as Error).message);
+      }
+    }
+  }
+  return (
+    <Box close={close} label="Đăng nhạc" block={locked}>
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!file || !checked || !meta || !basis || locked) return;
+          const c = new AbortController();
+          controller.current = c;
+          err("");
+          progress(0);
+          try {
+            const track = await uploadSong(
+              file,
+              pic,
+              { title, genre, rights: checked, terms: UPLOAD_TERMS_VERSION, basis, credit, licenseUrl, ...meta },
+              progress,
+              c.signal,
+            );
+            done(track);
+          } catch (e) {
+            err(c.signal.aborted ? "Đã hủy tải lên." : (e as Error).message);
+            progress(-1);
+          }
+        }}
+      >
+        <p className="muted">
+          Phát hành dưới tên <b>{me.name}</b>. AURA giữ nguyên chất lượng file
+          gốc.
+        </p>
+        <label
+          className="drop"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            if (e.dataTransfer.files[0]) choose(e.dataTransfer.files[0]);
+          }}
+        >
+          {file ? <FileAudio2 size={32} /> : <CloudUpload size={32} />}
+          <b>{file ? file.name : "Chọn hoặc kéo thả file nhạc"}</b>
+          <small>
+            {meta && file
+              ? [
+                  meta.format,
+                  seconds(meta.duration),
+                  (file.size / 1048576).toFixed(1) + " MB",
+                  "Chọn lại",
+                ].join(" · ")
+              : file
+                ? "Đang kiểm tra…"
+                : "FLAC, WAV PCM, MP3 · Tối đa 300 MB"}
+          </small>
+          <input
+            type="file"
+            aria-label="Tệp âm thanh"
+            disabled={locked}
+            accept=".flac,.wav,.mp3"
+            onChange={(e) => {
+              if (e.target.files?.[0]) choose(e.target.files[0]);
+              e.target.value = "";
+            }}
+          />
+        </label>
+        <div className="formGrid">
+          <label className="pick artPick">
+            {photo ? (
+              <img src={photo} alt="Ảnh bìa" />
+            ) : (
+              <>
+                <ImagePlus />
+                <small>Ảnh bìa</small>
+              </>
+            )}
+            <input
+              type="file"
+              aria-label="Chọn ảnh bìa"
+              accept="image/png,image/jpeg,image/webp"
+              disabled={locked || converting}
+              onChange={async (e) => {
+                const img = e.target.files?.[0];
+                if (!img) return;
+                convert(true);
+                try {
+                  setPic(await imageFile(img));
+                  err("");
+                } catch (x) {
+                  err((x as Error).message);
+                } finally {
+                  convert(false);
+                }
+              }}
+            />
+          </label>
+          <div>
+            <label>
+              Tên bài hát
+              <input
+                required
+                disabled={locked}
+                maxLength={120}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="Nhập tên bài hát"
+              />
+            </label>
+            <label>
+              Thể loại
+              <select
+                disabled={locked}
+                value={genre}
+                onChange={(e) => setGenre(e.target.value)}
+              >
+                {genres.map((g) => (
+                  <option key={g}>{g}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </div>
+        <label>Nguồn quyền phát
+          <select required value={basis} disabled={locked} onChange={e=>setBasis(e.target.value)}>
+            <option value="">Chọn nguồn quyền phát</option>
+            <option value="original">Tôi nắm quyền với tác phẩm và bản ghi</option>
+            <option value="permission">Tôi được chủ quyền cho phép phát trực tuyến</option>
+            <option value="open">Giấy phép mở cho phép hình thức phát này</option>
+          </select>
+        </label>
+        {basis && <label>Ghi công tác giả / nghệ sĩ
+          <input value={credit} onChange={e=>setCredit(e.target.value)} maxLength={240} required={basis==="open"} disabled={locked}/>
+        </label>}
+        {basis==="open" && <label>Link HTTPS đến giấy phép hoặc trang nguồn
+          <input type="url" value={licenseUrl} onChange={e=>setLicenseUrl(e.target.value)} maxLength={500} required disabled={locked}/>
+        </label>}
+        <label className="confirm">
+          <input
+            type="checkbox"
+            required
+            disabled={locked}
+            checked={checked}
+            onChange={(e) => setChecked(e.target.checked)}
+          />
+          <span>Tôi có quyền đăng và cho phép phát trực tuyến tác phẩm, bản ghi và ảnh bìa này. Tôi đồng ý với <a href="/dieu-khoan" target="_blank" rel="noopener">điều khoản đăng nhạc</a>. Bài chỉ công khai sau khi được duyệt.</span>
+        </label>
+        {error && <div role="alert">{error}</div>}
+        {locked ? (
+          <>
+            <progress max={100} value={pct} />
+            <div className="between">
+              <span>
+                {pct >= 96 ? "Đang gửi duyệt…" : "Đang tải lên · " + pct + "%"}
+              </span>
+              {pct < 96 && (
+                <button
+                  type="button"
+                  className="btn soft"
+                  onClick={() => controller.current?.abort()}
+                >
+                  Hủy tải
+                </button>
+              )}
+            </div>
+          </>
+        ) : (
+          <button
+            className="btn mint wide"
+            disabled={!meta || !title.trim() || !checked || !basis || converting}
+          >
+            <CloudUpload />
+            Gửi bài để duyệt
+          </button>
+        )}
+      </form>
+    </Box>
+  );
+}

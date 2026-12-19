@@ -1,0 +1,83 @@
+[
+  {
+    "id": "aura-0",
+    "title": "Gió qua đồi",
+    "name": "Gác Mây",
+    "source": "/music/t0.flac",
+    "cover": "/music/cover-0.webp",
+    "duration": 38,
+    "format": "FLAC"
+  },
+  {
+    "id": "aura-1",
+    "title": "Sau cơn mưa",
+    "name": "Lâm An",
+    "source": "/music/t1.mp3",
+    "cover": "/music/cover-1.webp",
+    "duration": 41,
+    "format": "MP3"
+  },
+  {
+    "id": "aura-2",
+    "title": "Dưới làn nước",
+    "name": "Hạ Vy",
+    "source": "/music/t2.flac",
+    "cover": "/music/cover-2.webp",
+    "duration": 44,
+    "format": "FLAC"
+  },
+  {
+    "id": "aura-3",
+    "title": "Tần số tím",
+    "name": "Nami",
+    "source": "/music/t3.mp3",
+    "cover": "/music/cover-3.webp",
+    "duration": 28,
+    "format": "MP3"
+  },
+  {
+    "id": "aura-4",
+    "title": "Hoàng hôn xa",
+    "name": "Minh Vũ",
+    "source": "/music/t4.mp3",
+    "cover": "/music/cover-4.webp",
+    "duration": 35,
+    "format": "MP3"
+  },
+  {
+    "id": "aura-5",
+    "title": "Ngày xanh",
+    "name": "Gác Mây",
+    "source": "/music/t5.mp3",
+    "cover": "/music/cover-5.webp",
+    "duration": 32,
+    "format": "MP3"
+  },
+  {
+    "id": "aura-6",
+    "title": "Chuyển động",
+    "name": "Rin Đỗ",
+    "source": "/music/t6.mp3",
+    "cover": "/music/cover-6.webp",
+    "duration": 32,
+    "format": "MP3"
+  },
+  {
+    "id": "aura-7",
+    "title": "Sương sớm",
+    "name": "Hạ Vy",
+    "source": "/music/t7.flac",
+    "cover": "/music/cover-7.webp",
+    "duration": 47,
+    "format": "FLAC"
+  },
+  {
+    "id": "aura-8",
+    "title": "Thành phố trên mây",
+    "name": "Nami",
+    "source": "/music/t8.mp3",
+    "cover": "/music/cover-8.webp",
+    "duration": 30,
+    "format": "MP3"
+  }
+]
