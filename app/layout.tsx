@@ -31,9 +31,11 @@ export default function Root({ children }: { children: React.ReactNode }) {
               window.addEventListener('appinstalled',function(){delete window.auraPrompt;window.auraInstalled=true;});
               try{if(localStorage.getItem('aura:theme')==='light'){document.documentElement.dataset.theme='light';document.querySelector('meta[name="theme-color"]').content='#ffffff'}}catch{}
               try {
-                const [level, reduced]=JSON.parse(localStorage.getItem('aura:material')||'[]');
+                const [level, reduced, bounce]=JSON.parse(localStorage.getItem('aura:material')||'[]');
                 if(Number.isFinite(level) && level>=0 && level<=100)
                   document.documentElement.style.setProperty('--clarity', String(level/100));
+                if(Number.isFinite(bounce) && bounce>=0 && bounce<=100)
+                  document.documentElement.style.setProperty('--bounce-level',String(bounce/100));
                 if(reduced===true) document.documentElement.dataset.motion='reduce';
               }catch{}`,
           }}

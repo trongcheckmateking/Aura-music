@@ -55,6 +55,61 @@ try:
             for width in [320,390,430,1024]:
                 page.set_viewport_size({"width":width,"height":844})
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),width
+            # Use the real rail in both motion modes and after a viewport change.
+            page.set_viewport_size({"width":390,"height":844})
+            rail=page.locator(".mobileNav")
+            def settled(index):
+                current=rail.locator("a[data-glass-tab]").nth(index)
+                expect(current).to_have_attribute("aria-current","page")
+                page.wait_for_function("""() => {
+                  const rail=document.querySelector('.mobileNav');
+                  const lens=rail.querySelector('.glassSelection');
+                  const item=rail.querySelector('[aria-current]');
+                  const a=lens.getBoundingClientRect(), b=item.getBoundingClientRect();
+                  return a.width>0 && Math.abs(a.x+a.width/2-b.x-b.width/2)<.5 &&
+                    lens.style.getPropertyValue('--lens-energy')==='0.000' &&
+                    lens.style.getPropertyValue('--lens-stretch')==='1.0000';
+                }""")
+            settled(0)
+            rail.locator("a").last.tap()
+            settled(2)
+            button("Kính và chuyển động").click()
+            setting=page.get_by_role("slider",name="Độ nảy")
+            expect(setting).to_be_disabled()
+            page.emulate_media(reduced_motion="no-preference")
+            expect(setting).to_be_enabled()
+            setting.press("End")
+            expect(setting).to_have_value("100")
+            button("Đóng").click()
+            page.reload()
+            settled(2)
+            button("Kính và chuyển động").click()
+            expect(setting).to_have_value("100")
+            button("Khôi phục mặc định").click()
+            expect(setting).to_have_value("65")
+            button("Đóng").click()
+            # Pointer capture, a mid-drag turn, and release on the middle stop.
+            boxes=[rail.locator("a").nth(i).bounding_box() for i in range(3)]
+            def center(i):
+                b=boxes[i]
+                return b["x"]+b["width"]/2,b["y"]+b["height"]/2
+            page.mouse.move(*center(2))
+            page.mouse.down()
+            page.mouse.move(*center(0),steps=6)
+            expect(rail.locator("a").first).to_have_attribute("data-lens-target","true")
+            page.mouse.move(*center(1),steps=4)
+            expect(rail.locator("a").nth(1)).to_have_attribute("data-lens-target","true")
+            page.mouse.up()
+            settled(1)
+            rail.locator("a").nth(1).press("Home")
+            settled(0)
+            button("Chuyển sang nền trắng").tap()
+            expect(page.locator("html")).to_have_attribute("data-theme","light")
+            button("Mở trình phát").tap()
+            expect(dialog).to_be_visible()
+            page.keyboard.press("Escape")
+            expect(dialog).not_to_be_visible()
+            print("PASS spring settings, both motion modes, drag reversal, keyboard, light theme and player")
             assert not errors,errors
             ctx.set_offline(True)
             page.goto(origin+"/thu-vien")

@@ -2,8 +2,8 @@
 
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 
-import { follow } from "./optics";
-import { motionOff } from "./material";
+import { follow, lensShape, rebound, releaseFrames } from "./optics";
+import { bounceLevel, motionOff } from "./material";
 
 export function GlassNav({ children, current, mobile = false }: {
   children: ReactNode;
@@ -28,10 +28,10 @@ export function GlassNav({ children, current, mobile = false }: {
     let drag: Drag | null = null;
     let marked: HTMLAnchorElement | undefined;
 
-    // Measure only on resize or pointer-down. During a drag only a transform moves.
+    // Measure only on resize or pointer-down. Animated frames never need a layout read.
     let stops: number[] = [];
     const measure = () => {
-      if (!root.clientWidth) return;
+      if (!root.clientWidth) { stops = []; return; }
       const rail = root.getBoundingClientRect();
       const boxes = links.map(link => link.getBoundingClientRect());
       const inset = 1;
@@ -40,54 +40,68 @@ export function GlassNav({ children, current, mobile = false }: {
       indicator.style.setProperty("--lens-w", boxes[0].width - 2 * inset + "px");
       indicator.style.setProperty("--lens-h", boxes[0].height - 2 * inset + "px");
     };
-    let lead = 0, trail = 0, vLead = 0, vTrail = 0, previous = 0;
-    let fresh = true;
+    let slide = {x:0, speed:0}, tail = {...slide}, pressure = {...slide};
+    let fresh = true, previous = 0;
     const paint = (now:number) => {
       frame = 0;
       const active = drag?.active ? drag : null;
-      const target = active?.target ?? links.findIndex(link => link.hasAttribute("aria-current"));
-      if (target < 0 || !stops.length) {
-        root.dataset.lensVisible = "false";
-        return;
-      }
+      const selected = links.findIndex(link => link.hasAttribute("aria-current"));
+      const target = active?.target ?? selected;
       const preview = active ? links[target] : undefined;
       if (marked !== preview) {
         marked?.removeAttribute("data-lens-target");
         marked = preview;
         if (marked) marked.dataset.lensTarget = "true";
       }
-      const start = stops[0], end = stops[stops.length-1];
-      const reduced = motionOff();
-      const goal = active && !reduced
-        ? Math.max(start, Math.min(end, stops[active.origin] + active.offset))
-        : stops[target];
-      const dt = previous ? Math.min(.09, Math.max(.001, (now-previous)/1000)) : 1/120;
+      if (target < 0 || stops.length<2) {
+        root.dataset.lensVisible = "false";
+        return;
+      }
+
+      const start = stops[0], last = stops.length-1;
+      const gap = Math.max(1, (stops[last]-start)/last);
+      const reduced = motionOff() || document.hidden;
+      const pressed = drag && (active || selected===drag.origin) ? 1 : 0;
+      const dt = previous ? Math.max(0,(now-previous)/1000) : 1/120;
       previous = now;
-      const gap = Math.max(1,stops[1]-start);
-      if (fresh || reduced || document.hidden) {
-        lead = trail = goal;
-        vLead = vTrail = 0;
+      if (fresh || reduced) {
+        slide = tail = {x:target,speed:0};
+        pressure = {x:0,speed:0};
         fresh = false;
       } else {
-        // The front of the capsule accelerates first. The back follows and
-        // catches it on release. A finger controls the front directly.
-        const front = active ? {x:goal, speed:0} : follow(lead,vLead,goal,27,dt);
-        const back = follow(trail,vTrail,goal,active ? 32 : 18,dt);
-        lead = front.x; vLead = front.speed;
-        trail = back.x; vTrail = back.speed;
+        const bounce = bounceLevel();
+        pressure = rebound(pressure.x,pressure.speed,pressed,dt,bounce,34);
+        if (active) {
+          // Follow the finger with a short trailing edge. Release inherits
+          // a bounded velocity, even when the last sample was a long swipe.
+          const raw = active.origin + active.offset/gap;
+          const edge = Math.max(0,Math.min(last,raw));
+          const finger = edge + .13*Math.tanh((raw-edge)*4);
+          tail = follow(tail.x,tail.speed,finger,43,dt);
+          slide = {x:.83*finger+.17*tail.x, speed:Math.max(-7,Math.min(7,tail.speed))};
+        } else {
+          slide = rebound(slide.x,slide.speed,target,dt,bounce);
+          tail = slide;
+        }
       }
-      const moving = Math.abs(lead-goal)+Math.abs(trail-goal)>.09 ||
-        Math.abs(vLead)+Math.abs(vTrail)>1;
-      if (!moving) { lead=trail=goal; vLead=vTrail=0; previous=0; }
-      const lag = (lead-trail)/gap;
-      const x = lead*.55 + trail*.45;
-      const stretch = Math.min(.31,Math.abs(lag)*.96,Math.max(0,2*Math.min(x-start,end-x)/gap));
-      indicator.style.setProperty("--lens-x",x.toFixed(2)+"px");
-      indicator.style.setProperty("--lens-stretch",(1+stretch).toFixed(3));
-      indicator.style.setProperty("--lens-height",(1-stretch*.32+(active && !reduced ? .044 : 0)).toFixed(3));
-      indicator.style.setProperty("--lens-shine-x",Math.round(50+34*Math.tanh(lag*5))+"%");
+      const moving = !reduced && (
+        Math.abs(slide.x-(active?tail.x:target))>.0004 || Math.abs(slide.speed)>.008 ||
+        Math.abs(pressure.x-pressed)>.001 || Math.abs(pressure.speed)>.02
+      );
+      if (!moving) {
+        if (!active) slide = tail = {x:target,speed:0};
+        pressure = {x:reduced?0:pressed,speed:0};
+        previous=0;
+      }
+      const shape = lensShape(slide.x,slide.speed,pressure.x,last);
+      indicator.style.setProperty("--lens-x",(start+shape.x*gap).toFixed(2)+"px");
+      indicator.style.setProperty("--lens-lift",shape.lift.toFixed(2)+"px");
+      indicator.style.setProperty("--lens-stretch",shape.width.toFixed(4));
+      indicator.style.setProperty("--lens-height",shape.height.toFixed(4));
+      indicator.style.setProperty("--lens-shift",(shape.shine*39).toFixed(2)+"%");
+      indicator.style.setProperty("--lens-energy",shape.energy.toFixed(3));
       if (moving) frame = requestAnimationFrame(paint);
-      root.dataset.lensVisible = "true";
+      if (root.dataset.lensVisible!=="true") root.dataset.lensVisible = "true";
       if (!ready) ready = requestAnimationFrame(() => { root.dataset.lensReady = "true"; });
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(paint); };
@@ -122,6 +136,7 @@ export function GlassNav({ children, current, mobile = false }: {
           return box.left + box.width/2;
         })
       };
+      schedule();
     };
     const move = (e:PointerEvent) => {
       const g = drag;
@@ -143,6 +158,11 @@ export function GlassNav({ children, current, mobile = false }: {
     const end = (e: PointerEvent) => {
       const g = drag;
       if (!g || g.pointer !== e.pointerId) return;
+      if (e.type==="pointerup" && !motionOff()) {
+        // A very short tap can finish between frames. Seed the release so
+        // it still feels tactile, without waiting to process navigation.
+        pressure = {x:Math.max(.62,pressure.x),speed:-1.5};
+      }
       if (g.active && e.type === "pointerup") {
         move(e);
         suppressClick = true;
@@ -176,6 +196,7 @@ export function GlassNav({ children, current, mobile = false }: {
     window.addEventListener("pointerup", end);
     window.addEventListener("pointercancel", end);
     window.addEventListener("blur", cancel);
+    document.addEventListener("visibilitychange",cancel);
     return () => {
       cancelAnimationFrame(frame);
       cancelAnimationFrame(ready);
@@ -188,6 +209,7 @@ export function GlassNav({ children, current, mobile = false }: {
       window.removeEventListener("pointerup", end);
       window.removeEventListener("pointercancel", end);
       window.removeEventListener("blur", cancel);
+      document.removeEventListener("visibilitychange",cancel);
       update.current = () => {};
     };
   }, []);
@@ -195,7 +217,7 @@ export function GlassNav({ children, current, mobile = false }: {
   useLayoutEffect(() => { update.current(); }, [current]);
 
   return <nav ref={nav} className={mobile ? "mobileNav glassNav glass glass-surface pill" : "glassNav desktopGlass"} aria-label={mobile ? "Điều hướng dưới" : "Điều hướng chính"}>
-    <span aria-hidden className="glassSelection" ref={beam} />
+    <span aria-hidden className="glassSelection" ref={beam}><span className="lensGlint" /></span>
     {children}
   </nav>;
 }
@@ -212,15 +234,26 @@ export function CoverLens({ src }: { src: string }) {
       </defs>
     </svg>
     <img src={src} alt="" decoding="async" draggable={false} />
+    <span key={src} className="playbackGlint" />
   </div>;
 }
 
-const lensSelector = ".slidePreview, .caption .icon, .songRow .icon, .filmstrip .icon, .personalActions button, .player button, .actions button, .actions a, .heroActions button, .dialogInner button";
+const lensSelector = ".filterStrip button, .slidePreview, .caption .icon, .songRow .icon, .filmstrip .icon, .personalActions button, .player button, .actions button, .actions a, .heroActions button, .dialogInner button";
 
 /** Mutate only decorational transforms; no React re-render or blur updates on pointer move. */
 export function LiquidInteractions() {
   useEffect(() => {
 
+    const releases = new Map<HTMLElement, Animation>();
+    const springBack = (hit:HTMLElement) => {
+      if (!hit.animate || motionOff() || !hit.isConnected || hit.matches(":disabled")) return;
+      // Use individual scale so hover transforms and keyboard focus stay intact.
+      const animation = hit.animate(releaseFrames(bounceLevel()),{duration:390,easing:"ease-out"});
+      releases.set(hit,animation);
+      animation.onfinish=animation.oncancel=()=>{
+        if (releases.get(hit)===animation) releases.delete(hit);
+      };
+    };
     let active: HTMLElement | null = null;
     let captured = 0;
     let frame = 0, scrollFrame = 0;
@@ -252,6 +285,7 @@ export function LiquidInteractions() {
     const down = (e:PointerEvent) => {
       const hit = locate(e.target);
       if (!hit || hit.matches(":disabled") || !e.isPrimary || e.button!==0 || motionOff()) return;
+      releases.get(hit)?.cancel();
       // Local pulse expands from the contact point. No moving blur, no timer.
       if (hit.matches(".btn, .icon, .slidePreview, .miniCover, .eqTrigger, .quality")) {
         const box=hit.getBoundingClientRect();
@@ -267,7 +301,7 @@ export function LiquidInteractions() {
           {transform:"scale(.06)",opacity:.97},
           {transform:"scale(.65)",opacity:.56,offset:.38},
           {transform:"scale(1)",opacity:0}
-        ],{duration:490,easing:"cubic-bezier(.2,.65,.35,1)"});
+        ],{duration:410,easing:"cubic-bezier(.2,.65,.35,1)"});
         pulse.oncancel=pulse.onfinish=() => glow.remove();
       }
       if (active!==hit) clear();
@@ -278,7 +312,7 @@ export function LiquidInteractions() {
       setLight(e,hit);
     };
     const move = (e:PointerEvent) => {
-      if (motionOff()) return;
+      if (motionOff() || !e.isPrimary) return;
       if (captured && active && e.pointerId===captured) { setLight(e,active); return; }
       if (e.pointerType!=="mouse") return;
       const hit=locate(e.target);
@@ -288,7 +322,23 @@ export function LiquidInteractions() {
       }
       if (active) setLight(e,active);
     };
-    const up = () => clear();
+    const up = (e:PointerEvent) => {
+      if (e.pointerId!==captured) return;
+      const hit = active, box = hitBounds;
+      clear();
+      if (hit && box && e.clientX>=box.left && e.clientX<=box.right &&
+          e.clientY>=box.top && e.clientY<=box.bottom) springBack(hit);
+    };
+    const stop = () => {
+      clear();
+      for (const effect of releases.values()) effect.cancel();
+      releases.clear();
+    };
+    const preference = matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => { if (motionOff()) stop(); };
+    const settings = new MutationObserver(sync);
+    settings.observe(document.documentElement,{attributes:true,attributeFilter:["data-motion"]});
+    preference.addEventListener("change",sync);
     const header = document.querySelector("header");
     const scroll = () => {
       hitBounds = null;
@@ -308,16 +358,18 @@ export function LiquidInteractions() {
     document.addEventListener("pointerdown",down,{passive:true});
     document.addEventListener("pointermove",move,{passive:true});
     window.addEventListener("pointerup",up);
-    window.addEventListener("pointercancel",up);
-    window.addEventListener("blur",up);
+    window.addEventListener("pointercancel",clear);
+    window.addEventListener("blur",stop);
     window.addEventListener("scroll",scroll,{passive:true});
     return () => {
-      clear(); cancelAnimationFrame(scrollFrame);
+      stop(); cancelAnimationFrame(scrollFrame);
+      settings.disconnect();
+      preference.removeEventListener("change",sync);
       document.removeEventListener("pointerdown",down);
       document.removeEventListener("pointermove",move);
       window.removeEventListener("pointerup",up);
-      window.removeEventListener("pointercancel",up);
-      window.removeEventListener("blur",up);
+      window.removeEventListener("pointercancel",clear);
+      window.removeEventListener("blur",stop);
       window.removeEventListener("scroll",scroll);
     };
   },[]);
@@ -338,7 +390,7 @@ export function Spotlight({children, previous, next}: {
     const gleam = host?.querySelector<HTMLElement>(".featurePane");
     if (!host || !gleam) return;
     const enabled = matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
-    let pending = 0, x = 0;
+    let pending = 0, x = 0, y = 0;
     let bounds: DOMRect | undefined;
     function shine(e: PointerEvent) {
       const touch = start.current;
@@ -348,38 +400,50 @@ export function Spotlight({children, previous, next}: {
         if (Math.abs(dx) > Math.max(6, Math.abs(e.clientY-touch.y))) {
           const pull = Math.tanh(dx / 85);
           host!.dataset.pulling = "true";
-          host!.style.setProperty("--parallax", (pull * 11).toFixed(1)+"px");
-          gleam!.style.setProperty("--drift", Math.round(9+38*pull)+"%");
+          host!.style.setProperty("--parallax", (pull * 14).toFixed(1)+"px");
+          gleam!.style.setProperty("--pane-x", (pull*6).toFixed(2)+"px");
+          gleam!.style.setProperty("--pane-y", "-2px");
+          gleam!.style.setProperty("--yaw", (pull*2.8).toFixed(2)+"deg");
+          gleam!.style.setProperty("--drift", Math.round(9+53*pull)+"%");
         }
         return;
       }
       if (e.pointerType !== "mouse" || !enabled.matches) return;
       x = e.clientX;
+      y = e.clientY;
       if (pending) return;
       pending = requestAnimationFrame(() => {
         pending = 0;
         const box = bounds ??= host!.getBoundingClientRect();
         const offset = Math.max(0, Math.min(1, (x-box.left)/box.width));
-        host!.style.setProperty("--parallax", (10*(offset-.5)).toFixed(2)+"px");
-        gleam!.style.setProperty("--drift", Math.round(80*offset-30)+"%");
+        const vertical = Math.max(-.5, Math.min(.5, (y-box.top)/box.height-.5));
+        host!.style.setProperty("--parallax", (-12*(offset-.5)).toFixed(2)+"px");
+        gleam!.style.setProperty("--pane-x", (6*(offset-.5)).toFixed(2)+"px");
+        gleam!.style.setProperty("--pane-y", (3*vertical-1.5).toFixed(2)+"px");
+        gleam!.style.setProperty("--yaw", (4*(offset-.5)).toFixed(2)+"deg");
+        gleam!.style.setProperty("--pitch", (-3.5*vertical).toFixed(2)+"deg");
+        gleam!.style.setProperty("--drift", Math.round(103*offset-40)+"%");
       });
     }
     function reset() {
+      if (!pending && !bounds && !host!.dataset.pulling) return;
       cancelAnimationFrame(pending);
       pending = 0;
       bounds = undefined;
       delete host!.dataset.pulling;
       host!.style.removeProperty("--parallax");
-      gleam!.style.removeProperty("--drift");
+      for(const name of ["--drift","--pane-x","--pane-y","--pitch","--yaw"]) gleam!.style.removeProperty(name);
     }
     host.addEventListener("pointermove",shine,{passive:true});
     host.addEventListener("pointerleave",reset);
+    window.addEventListener("scroll",reset,{passive:true});
     host.addEventListener("pointerup",reset);
     host.addEventListener("pointercancel",reset);
     window.addEventListener("resize",reset);
     return () => {
       host.removeEventListener("pointermove",shine);
       host.removeEventListener("pointerleave",reset);
+      window.removeEventListener("scroll",reset);
       host.removeEventListener("pointerup",reset);
       host.removeEventListener("pointercancel",reset);
       window.removeEventListener("resize",reset);

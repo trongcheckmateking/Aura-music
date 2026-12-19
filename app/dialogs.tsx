@@ -12,7 +12,7 @@ import {
   FileAudio2,
 } from "lucide-react";
 import { type Profile, genres, moods } from "@/lib/music";
-import { playerOrigin } from "./material";
+import { bounceLevel, playerOrigin } from "./material";
 import { UPLOAD_TERMS_VERSION } from "@/lib/policy";
 import { call, inspect, imageFile, seconds, uploadSong } from "@/lib/client";
 
@@ -38,9 +38,13 @@ export function Box({
     d.showModal();
     const origin = variant === "listening" && playerOrigin(d);
     if (origin) {
+      const amount=bounceLevel();
       transition.current = d.animate([
-        {transform:origin, opacity:.3}, {transform:"none", opacity:1}
-      ], {duration:440, easing:"cubic-bezier(.19,.84,.27,1.055)"});
+        {transform:origin,opacity:.3,easing:"cubic-bezier(.21,.69,.22,1)"},
+        {transform:"translate3d(0,"+(-4*amount)+"px,0) scale("+(1+.028*amount)+")",opacity:1,offset:.54,easing:"ease-in-out"},
+        {transform:"translate3d(0,"+(1.5*amount)+"px,0) scale("+(1-.012*amount)+")",opacity:1,offset:.75,easing:"ease-in-out"},
+        {transform:"none",opacity:1}
+      ], {duration:510});
     }
     return () => {
       transition.current?.cancel();

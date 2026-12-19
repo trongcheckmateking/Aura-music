@@ -16,14 +16,15 @@
   --glass-base:rgb(5 9 15 / calc(.97 - .31 * var(--clarity)));
   --glass-bg:linear-gradient(141deg,#ffffff10,transparent 40%,#ffffff07 72%,#ffffff13);
   --glass-filter:blur(calc(27px - 17px * var(--clarity))) saturate(172%);
-  --glass-rim:inset 0 1px 1.5px #ffffffba,inset 1px 0 1px #ffffff6b,
-    inset -1px -1px 1px #fff4,inset 0 -3px 10px #ffffff12;
+  --glass-rim:inset 0 1px 1px #ffffffc9,inset 1px 0 1.4px #ffffff6e,
+    inset -1px -1px 1px #ffffff57,inset 0 -4px 8px #c4fff51c,
+    inset 0 3px 7px #ffffff12, 0 5px 9px -4px #0009;
   --glass-secondary:#e3efe8;
   --lens-art-opacity:calc(.78 * var(--clarity));
 }
 :root[data-theme="light"] :is(.player,.mobileNav).glass {
   --glass-base:rgb(255 255 255 / calc(.99 - .27 * var(--clarity)));
-  --glass-rim:var(--photo-rim);
+  --glass-rim:var(--photo-rim),inset 0 -5px 8px #426f6521,0 5px 10px -5px #132f2745;
   --glass-secondary:#273e34;
   --lens-art-opacity:calc(.58 * var(--clarity));
 }
@@ -31,8 +32,8 @@
 .glassAmbient img {width:min(92vw,830px);height:183px;bottom:-57px;left:1%;}
 .player.glass::before, .mobileNav.glass::before {
   background:
-    radial-gradient(ellipse 22% 5px at 24% 0,#fffd,transparent),
-    radial-gradient(ellipse 23% 6px at 75% 100%,#ffffff6b,transparent),
+    radial-gradient(ellipse 24% 5px at 24% 0,#fffe,transparent),
+    radial-gradient(ellipse 22% 6px at 75% 100%,#ffffffa6,transparent),
     radial-gradient(ellipse at 23% -68%,#ffffff48,transparent 54%),
     radial-gradient(ellipse at 85% 172%,#bcffee3d,transparent 54%);
 }
@@ -40,10 +41,6 @@
   box-shadow:inset 0 2px 4px #fff9,inset 0 -2px 4px #fff5,
     0 0 14px var(--tab-halo),0 4px 12px #06161047;
 }
-.glassNav .glassSelection::after {
-  background:radial-gradient(ellipse at calc(100% - var(--lens-shine-x,50%)) 100%,var(--shine),transparent 65%);
-}
-
 /* The bevel is a narrow cut-out. Keep the SVG off the control itself and
    match the same crop used by the artwork behind it. */
 .glassEdge {display:none;}
@@ -56,12 +53,12 @@
     pointer-events:none;
     overflow:hidden;
     border-radius:inherit;
-    padding:6px;
+    padding:7px;
     mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
     mask-composite:exclude;
-    opacity:calc(.73 * var(--clarity));
+    opacity:calc(.86 * var(--clarity));
   }
-  .featurePane .glassEdge {padding:10px;}
+  .featurePane .glassEdge {padding:12px;}
 }
 .glassEdge .edgeDef {position:absolute;width:0;height:0;}
 .edgeImage {position:absolute;inset:0;overflow:hidden;border-radius:inherit;}
@@ -118,20 +115,24 @@
   aspect-ratio:1;
   translate:-50% -50%;
   border-radius:50%;
-  background:radial-gradient(closest-side, #ffffffe0, #ffffff4a 43%, #fff1 68%,transparent);
+  background:radial-gradient(closest-side,#ffffff59, #ffffff26 42%, #fff1 55%, #ffffff45 59%,transparent 66%);
   opacity:0;
 }
 @keyframes surfaceIn {
-  from {opacity:.56;transform:translate3d(0,12px,0);}
+  from {opacity:.58;transform:translate3d(0,13px,0);}
+  62% {opacity:1;transform:translate3d(0,-1.6px,0);}
+  82% {transform:translate3d(0,.5px,0);}
   to {opacity:1;transform:none;}
 }
 @keyframes sleeveIn {
-  from {opacity:.54;transform:scale(.955);}
+  from {opacity:.55;transform:scale(.9);}
+  54% {opacity:1;transform:scale(1.036);}
+  76% {transform:scale(.986);}
   to {opacity:1;transform:none;}
 }
 dialog.listening[open] {animation:none;transform-origin:center;}
-.sectionMotion {animation:surfaceIn .34s cubic-bezier(.2,.74,.28,1);}
-.listening .bigArt {animation:sleeveIn .36s var(--glass-spring);}
+.sectionMotion {animation:surfaceIn .4s ease-out;}
+.listening .bigArt {animation:sleeveIn .46s ease-out;}
 .panorama > div {
   transform:scale(1.065);
   transition:opacity .48s ease,transform .93s cubic-bezier(.19,.78,.25,1);
@@ -150,6 +151,85 @@ dialog.listening[open] {animation:none;transform-origin:center;}
   .release:has(.cover:active) {transform:scale(.98);}
 }
 .release .cover:active:not(:disabled) {transform:none;}
+
+/* Two narrow reflections move in opposite directions. The artwork and
+   backdrop stay cached, and the player does no idle work when paused. */
+@keyframes lightPass {
+  0%  {transform:translate3d(-110%,0,0);opacity:0;}
+  22% {opacity:.94;}
+  63% {opacity:.54;}
+  100% {transform:translate3d(375%,0,0);opacity:0;}
+}
+@keyframes coverPop {
+  0% {opacity:.6;transform:scale(.8) rotate(-5deg);}
+  49% {opacity:1;transform:scale(1.085) rotate(1deg);}
+  75% {transform:scale(.975) rotate(-.3deg);}
+  100% {transform:none;}
+}
+@media not (prefers-reduced-transparency:reduce) {
+  :root {
+    --photo-shadow:0 15px 33px -9px #01090da3,0 3px 7px #02121a36;
+    --photo-rim:inset 0 1px 1px #ffffffc9,inset 1px 0 1px #ffffff54,
+      inset -1px -1px 1px #ffffff47,inset 0 -5px 8px #defff719;
+  }
+  :root[data-theme="light"] {
+    --photo-shadow:0 15px 28px -10px #152b395c,0 2px 5px #0e190e1f;
+  }
+  .caption.optic,.samplePlate.optic {
+    box-shadow:var(--photo-rim),0 5px 10px -3px #0004;
+  }
+  .featurePane::after {
+    background:radial-gradient(ellipse 48% 4px at 50% 0%,#fff,transparent),
+      radial-gradient(ellipse 46% 34% at 50% 0%,#ffffff30,transparent);
+    opacity:.92;
+  }
+  .featurePane::before,.filmstrip::before,.caption::before {
+    background:linear-gradient(129deg,#fff 1%,#fff4 19%,transparent 30% 60%,#edfffdbd 89%,#fff);
+  }
+  .playbackGlint {position:absolute;inset:0;pointer-events:none;}
+  .playbackGlint::before,.playbackGlint::after {
+    content:"";position:absolute;inset:0 auto auto 0;
+    opacity:0;width:29%;height:12px;
+    background:radial-gradient(ellipse 50% 27% at 50% 0%,#fff,#fff9 35%,transparent),
+      radial-gradient(ellipse at 50% 0%,#cefff995,transparent 69%);
+  }
+  .playbackGlint::after {
+    inset:auto auto 0 0;
+    background:radial-gradient(ellipse 48% 38% at 50% 100%,#fff,#cbffdfa1 25%,transparent);
+  }
+}
+@media(prefers-reduced-motion:no-preference) {
+  :root:not([data-motion="reduce"]) {
+    --bounce:cubic-bezier(.19,calc(1 + .7 * var(--bounce-level,.65)),.39,1);
+  }
+  :root:not([data-motion="reduce"]) .spotlight .featurePane {
+    transform:perspective(880px) translate3d(var(--pane-x,0px),var(--pane-y,0px),0)
+      rotateY(var(--yaw,0deg)) rotateX(var(--pitch,0deg));
+    transition:transform .52s var(--bounce);
+  }
+  :root:not([data-motion="reduce"]) .spotlight[data-pulling] .featurePane {
+    transition:transform 85ms ease-out;
+  }
+  :root:not([data-motion="reduce"]) .spotlight:not([data-pulling]) .featurePane::after {
+    transition:transform .58s var(--bounce);
+  }
+  .miniCover img {animation:coverPop .46s ease-out;}
+  .player.playing .playbackGlint::before {animation:lightPass 1.6s ease-in-out;}
+  .player.playing .playbackGlint::after {animation:lightPass 1.85s .13s ease-in-out reverse;}
+  .release, .release .caption {transition:transform .45s var(--bounce,ease);}
+  .eqKnob {transition:transform .34s var(--bounce,ease);}
+  .filterStrip button,.studio .presets button {transition:background-color .2s,color .18s,transform .16s ease;}
+  :root:not([data-motion="reduce"]) .release:has(.cover:active) .caption {transform:translateY(-3px);}
+}
+:root[data-motion="reduce"] .spotlight .featurePane::after {transform:translateX(-21%);}
+@media(prefers-reduced-motion:reduce) {
+  .spotlight .featurePane::after {transform:translateX(-21%);}
+  .playbackGlint {display:none;}
+}
+@media (prefers-reduced-transparency:reduce),(forced-colors:active) {
+  .playbackGlint,.lensGlint {display:none;}
+  .caption.optic,.samplePlate.optic {box-shadow:none;}
+}
 
 /* Live material preview in the personal page. */
 .glassSample {
@@ -224,7 +304,7 @@ dialog.listening[open] {animation:none;transform-origin:center;}
   height:23px;
   border-radius:50%;
   box-shadow:0 1px 5px #0004;
-  transition:transform .29s var(--glass-spring);
+  transition:transform .38s cubic-bezier(.27,1.68,.39,.93);
 }
 .motionChoice input:checked::before {transform:translateX(21px);}
 .resetMaterial {margin-top:5px;}
