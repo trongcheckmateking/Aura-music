@@ -1,4 +1,5 @@
 // Run in an isolated local Workers runtime with disposable D1 and R2 bindings.
+import {execFileSync} from "node:child_process";
 import { Miniflare } from "miniflare";
 import { readFileSync, globSync } from "node:fs";
 import { strict as assert } from "node:assert";
@@ -53,6 +54,7 @@ try {
       headers: {
         ...(user ? { "oai-authenticated-user-id": user } : {}),
         "x-aura": "1",
+        ...(Buffer.isBuffer(stuff)?{"x-aura-size":String(stuff.length)}:{}),
         ...headers,
       },
       body: stuff
@@ -118,7 +120,7 @@ try {
     rights: true,
     terms: "2026-12-18.1",
     basis: "original",
-    title: "Chiều Đà Nẵng",
+    title: "Chiều Đà Nẵng", mood:"Thư giãn",
     format: "FLAC",
     duration: 38,
     genre: "Lo-fi",
@@ -144,6 +146,10 @@ try {
     400,
   );
   const part = await req("one", "upload/" + id + "/1", "PUT", source);
+  await req("two","upload/"+id,"GET",null,404);
+  const resumed=await req("one","upload/"+id);
+  assert.ok(resumed.uploadId);
+  assert.deepEqual(resumed.parts,[part]);
   await req("one", "upload/" + id + "/cover", "PUT", pic);
   const song = await req("one", "upload/" + id + "/publish", "POST", {
     parts: [part],
@@ -160,10 +166,64 @@ try {
   await req("two","moderation/"+id,"POST",{action:"approve",reason:"Approved in a local test"},404);
   assert.equal((await req("reviewer","moderation")).pending[0].id,id);
   const approve = issue => req("reviewer","moderation/"+issue,"POST",{action:"approve",reason:"Approved in a local test"});
+  const opus=execFileSync("ffmpeg",["-v","error","-i","public/music/t0.flac","-c:a","libopus","-b:a","96k","-f","ogg","-"]);
+  await req("one","moderation/"+id+"/opus","PUT",opus,404);
+  await req("reviewer","moderation/"+id+"/opus","PUT",Buffer.alloc(128),400);
+  await req("reviewer","moderation/"+id+"/opus","PUT",opus);
+  await req(null,"listen/"+id+"/opus","GET",null,404);
   await req("reviewer","moderation/"+id,"POST",{action:"approve",reason:"Đã kiểm tra nguồn",lossless_verified:true});
   const approved = (await req(null,"catalog?song="+id)).songs[0];
   assert.deepEqual((await req(null, "catalog?saved=" + id)).songs.map(x=>x.id), [id]);
   assert.equal(approved.lossless_verified,1);
+  assert.equal(approved.opus_bytes,opus.length);
+  const low=await req(null,"listen/"+id+"/opus","GET",null,206,{range:"bytes=0-99"});
+  assert.deepEqual(Buffer.from(await low.arrayBuffer()),opus.subarray(0,100));
+  assert.equal((await req(null,"catalog?genre=Lo-fi&mood="+encodeURIComponent("Thư giãn"))).songs[0].id,id);
+  assert.equal((await req(null,"catalog?genre=Bolero")).songs.length,0);
+  await req("one","upload","POST",{...form,mood:"bad"},400);
+  await req(null,"playlists","GET",null,401);
+  const list=await req("two","playlists","POST",{name:"Đi học"});
+  const lp="playlists/"+list.id;
+  await req("one",lp,"GET",null,404);
+  await req("one",lp+"/"+id,"PUT",null,404);
+  await req("one",lp,"PATCH",{name:"Tấn công"},404);
+  await req("two",lp,"PATCH",{name:"Trên xe"});
+  await req("two",lp+"/missing","PUT",null,409);
+  await req("two",lp+"/"+id,"PUT");
+  await req("two",lp+"/"+id,"PUT",null,409);
+  await req("two",lp+"/legacy-track","PUT");
+  const d=await req("two",lp);
+  assert.equal(d.name,"Trên xe");
+  assert.deepEqual(d.songs.map(s=>s.id),[id,"legacy-track"]);
+  await req("two",lp,"PATCH",{order:[id,id],revision:d.revision},400);
+  await req("two",lp,"PATCH",{order:["legacy-track",id],revision:d.revision});
+  await req("two",lp,"PATCH",{order:[id,"legacy-track"],revision:d.revision},409);
+  assert.deepEqual((await req("two",lp)).songs.map(s=>s.id),["legacy-track",id]);
+  await req("two",lp+"/legacy-track","DELETE");
+  await req("two","follows/nghet","PUT");
+  assert.equal((await req("two","follows"))[0].handle,"nghet");
+  await req("one","follows/nghet","PUT",null,409);
+  await req("two","follows/nghet","DELETE");
+  assert.deepEqual(await req("two","follows"),[]);
+  await db.batch(Array.from({length:29},(_,i)=>db.prepare("INSERT INTO playlists(id,owner,name,created) VALUES(?,'two','Quota',0)").bind("test-"+i)));
+  await req("two","playlists","POST",{name:"Thừa"},409);
+  const log={session:crypto.randomUUID(),seconds:30};
+  const playReq=(op,x=log,code=200)=>req(null,"plays/"+id+"/"+op,"POST",x,code,{"CF-Connecting-IP":"192.0.2.31"});
+  await playReq("start");
+  await playReq("count",{...log,seconds:29},400);
+  assert.equal((await playReq("count")).counted,false);
+  await db.prepare("UPDATE play_sessions SET started=started-31000").run();
+  assert.equal((await playReq("count")).counted,true);
+  assert.equal((await playReq("count")).counted,false);
+  await playReq("start",{...log,session:crypto.randomUUID()});
+  const sessions=(await db.prepare("SELECT * FROM play_sessions").all()).results;
+  assert.equal(sessions.length,1);
+  assert.ok(!JSON.stringify(sessions).includes("192.0.2.31"));
+  assert.equal((await req("one","stats")).tracks[0].plays,1);
+  assert.equal((await req("one","stats")).days[0].plays,1);
+  assert.deepEqual((await req("two","stats")).days,[]);
+  assert.equal((await req(null,"trending"))[0].id,id);
+  console.log("PASS playlists, follows, quota, genres, moods, Opus, deduplicated 30-second plays and stats");
   assert.match(await cache("listen/"+id),/public, max-age=/);
   assert.match(await cache(approved.cover.slice(5)),/public, max-age=/);
   assert.match(await cache("listen/"+id,"one"),/private/);
@@ -207,6 +267,8 @@ try {
   await req("two", "report-artist/nghet", "POST", {reason:"Synthetic artist complaint"});
   await req("two","block/nghet","PUT");
   assert.equal((await req("two","me")).blocked[0].handle,"nghet");
+  assert.deepEqual((await req("two",lp)).songs,[]);
+  assert.deepEqual(await req("two","trending"),[]);
   assert.equal((await req("two","catalog?artist=nghet")).person,null);
   await req("two",stream,"GET",null,404);
   assert.equal((await req(null,stream)).status,200);
@@ -227,6 +289,9 @@ try {
   assert.equal((await req("reviewer","moderation")).tracks.length,0);
   assert.equal((await req("one","submissions"))[0].reason,"Hidden in local test");
   await req("one", "upload/" + id, "DELETE");
+  assert.equal(await (await mf.getR2Bucket("BUCKET")).head("opus/"+id),null);
+  assert.deepEqual((await req("two",lp)).songs,[]);
+  assert.deepEqual(await req(null,"trending"),[]);
   const audit = (await db.prepare("SELECT * FROM audit_log WHERE track=? ORDER BY id").bind(id).all()).results;
   assert.deepEqual(audit.map(x=>x.action),["approve","hide","delete"]);
   assert.deepEqual(Object.keys(audit[0]).sort(),["action","created","id","rights_at","rights_basis","terms_version","track"]);
@@ -316,7 +381,7 @@ try {
   }});
   assert.ok(aborted);
   assert.equal(gone.status,200,"NoSuchUpload must not block account deletion");
-  assert.deepEqual(removed,["audio/"+old.id]);
+  assert.deepEqual(removed,["audio/"+old.id,"opus/"+old.id]);
   assert.equal((await req("expired","me")).profile,null);
   const unfinished = await req("one","upload","POST",form);
   const staleId = await db.prepare("SELECT upload FROM songs WHERE id=?").bind(unfinished.id).first("upload");

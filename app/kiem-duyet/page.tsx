@@ -15,7 +15,10 @@ export default function Page(){
   async function act(e:FormEvent<HTMLFormElement>,path:string){
     e.preventDefault();setBusy(true);setError("");setNotice("");
     const data=new FormData(e.currentTarget,(e.nativeEvent as SubmitEvent).submitter);
-    try{await call(path,"POST",{action:data.get("action"),reason:data.get("reason"),lossless_verified:data.get("verified")==="on"});setNotice("Đã xử lý.");await load();}
+    try{
+      const file=data.get("opus");
+      if(data.get("action")==="approve" && file instanceof File && file.size) await call(path+"/opus","PUT",file);
+      await call(path,"POST",{action:data.get("action"),reason:data.get("reason"),lossless_verified:data.get("verified")==="on"});setNotice("Đã xử lý.");await load();}
     catch(e){setError((e as Error).message);}finally{setBusy(false);}
   }
   const reason=<label>Ghi chú xử lý (nghệ sĩ sẽ thấy lý do ẩn bài)<textarea name="reason" minLength={5} maxLength={300} required rows={2}/></label>;
@@ -27,7 +30,9 @@ export default function Page(){
       {queue.pending.map(t=><section key={t.id}><h3>{t.title}</h3><p>@{t.handle} · {t.format} · {t.rights_basis}</p>
         {t.credit&&<p>Ghi công: {t.credit}</p>}{t.license_url&&<p><a href={t.license_url} rel="noopener noreferrer" target="_blank">Xem nguồn giấy phép</a></p>}
         <Spectrum id={t.id} title={t.title}/>
-        <form onSubmit={e=>act(e,"moderation/"+t.id)}>{["FLAC","WAV"].includes(t.format)&&<label><input type="checkbox" name="verified"/> Đã xác minh nguồn lossless</label>}
+        <form onSubmit={e=>act(e,"moderation/"+t.id)}><a href={"/api/review-audio/"+t.id} download={t.id+"."+t.format.toLowerCase()}>Tải bản gốc</a>
+          <label>Bản tiết kiệm Opus 96 kbps (tùy chọn)<input name="opus" type="file" accept=".ogg,.opus,audio/ogg"/></label>
+          {["FLAC","WAV"].includes(t.format)&&<label><input type="checkbox" name="verified"/> Đã xác minh nguồn lossless</label>}
           <label>Lý do gửi cho nghệ sĩ nếu từ chối hoặc ẩn<textarea name="reason" minLength={5} maxLength={300} required rows={2}/></label>{button("approve","Duyệt và công khai")}{button("reject","Từ chối")}</form></section>)}
       <h2>Báo cáo bài hát</h2>{!queue.tracks.length&&<p>Không có báo cáo đang mở.</p>}
       {queue.tracks.map((t,i)=><section key={t.track+":"+i}><h3>{t.title}</h3><p>@{t.handle} · {t.reason}</p>

@@ -3,10 +3,11 @@ import {
   originals,
   MAX,
   PART,
-  genres,
+  genres, moods,
   type Profile,
   type Song,
 } from "../lib/music";
+import { library } from "./library";
 import { metadata, invalidateAssets, assetCache, vary } from "./metadata";
 import { types, info, tag, byteRange, ensure, Failure } from "./audio";
 import { isAllowedWrite } from "./request-policy";
@@ -23,6 +24,7 @@ type Entry = {
   created: number;
   format: string;
   bytes: number;
+  opus_bytes?:number;
   duration: number;
   moderation: string;
 };
@@ -34,7 +36,7 @@ const json = (value: unknown, status = 200) =>
       "X-Content-Type-Options": "nosniff",
     },
   });
-const songSQL = `SELECT s.id,s.title,s.genre,s.cover,s.format,s.lossless_verified,s.detail,s.duration,s.published,a.handle,a.name,a.avatar,s.credit,s.license_url licenseUrl,
+const songSQL = `SELECT s.id,s.title,s.genre,s.mood,s.bytes,s.opus_bytes,s.cover,s.format,s.lossless_verified,s.detail,s.duration,s.published,a.handle,a.name,a.avatar,s.credit,s.license_url licenseUrl,
  '/api/listen/'||s.id source FROM songs s JOIN artists a ON a.uid=s.owner WHERE s.published IS NOT NULL AND s.moderation IN ('legacy','approved') AND a.deleting IS NULL AND a.suspended IS NULL `;
 const clean = (x: unknown, n: number, min = 0) => {
   ensure(typeof x === "string", "Hãy kiểm tra lại thông tin đã nhập.");
@@ -104,6 +106,15 @@ async function handle(req: Request, { DB: db, BUCKET: r2, AURA_DEMO, AURA_MODERA
       "SELECT handle,name,bio,avatar,deleting,suspended FROM artists WHERE uid=?",
       uid,
     ).first<Profile & { deleting: number | null; suspended: number | null }>();
+  if(["trending","playlists","follows","stats","plays"].includes(op))
+    return json(await library(req,db,uid,songSQL,body,clean));
+  if (get && op==="upload" && id){
+    ensure(uid,"Cần đăng nhập.",401);
+    const draft=await sql("SELECT id,upload AS uploadId,moderation,created,cover FROM songs WHERE id=? AND owner=?",id,uid).first();
+    ensure(draft,nf,404);
+    const parts=(await sql("SELECT partNumber,etag FROM upload_parts WHERE track=? ORDER BY partNumber",id).all()).results;
+    return json({...draft,parts});
+  }
   if (get && op === "me") {
     const person = uid ? await profile() : null;
     const likes = person
@@ -151,6 +162,9 @@ async function handle(req: Request, { DB: db, BUCKET: r2, AURA_DEMO, AURA_MODERA
       filters.push("s.rowid IN (SELECT rowid FROM song_search WHERE song_search MATCH ?)");
       args.push(q.split(" ").map(token=>'"'+token+'"*').join(" AND "));
     }
+    const genre=url.searchParams.get("genre"),mood=url.searchParams.get("mood");
+    if(genre){filters.push("s.genre=?");args.push(genre)}
+    if(mood){filters.push("s.mood=?");args.push(mood)}
     if(cursor!==null){
       const match=/^([0-9]{1,15}):([a-zA-Z0-9_-]{1,64})$/.exec(cursor);
       ensure(match,"Mốc phân trang không hợp lệ.");
@@ -196,6 +210,7 @@ async function handle(req: Request, { DB: db, BUCKET: r2, AURA_DEMO, AURA_MODERA
       ? []
       : originals.filter(
           (s) =>
+            (!genre || s.genre===genre) && (!mood || s.mood===mood) &&
             (!item || s.id === item) &&
             (!artist || s.handle === artist) &&
             (!liked || likes.includes(s.id)) &&
@@ -241,7 +256,7 @@ async function handle(req: Request, { DB: db, BUCKET: r2, AURA_DEMO, AURA_MODERA
     ensure(asset, nf, 404);
     return new Response(method === "HEAD" ? null : asset.body, {
       headers: {
-        "Content-Type": "image/webp",
+        "Content-Type": "image/webp", "Content-Length":String(asset.size),
         "X-Content-Type-Options": "nosniff",
         "cache-control": assetCache(art.until,!!uid), "Vary":vary,
       },
@@ -250,33 +265,36 @@ async function handle(req: Request, { DB: db, BUCKET: r2, AURA_DEMO, AURA_MODERA
   if (get && (op === "listen" || op === "review-audio")) {
     if (op === "review-audio") ensure(moderator, nf, 404);
     const select = () => (op === "review-audio"
-      ? sql("SELECT s.bytes,s.format FROM songs s JOIN artists a ON a.uid=s.owner WHERE s.id=? AND s.upload IS NULL AND s.moderation IN ('pending','approved','legacy','hidden') AND a.deleting IS NULL", id)
-      : sql("SELECT s.bytes,s.format FROM songs s JOIN artists a ON a.uid=s.owner WHERE s.id=? AND s.published IS NOT NULL AND s.moderation IN ('legacy','approved') AND a.deleting IS NULL AND a.suspended IS NULL AND NOT EXISTS(SELECT 1 FROM blocked_artists b WHERE b.listener=? AND b.artist=s.owner)", id, uid)
+      ? sql("SELECT s.bytes,s.opus_bytes,s.format FROM songs s JOIN artists a ON a.uid=s.owner WHERE s.id=? AND s.upload IS NULL AND s.moderation IN ('pending','approved','legacy','hidden') AND a.deleting IS NULL", id)
+      : sql("SELECT s.bytes,s.opus_bytes,s.format FROM songs s JOIN artists a ON a.uid=s.owner WHERE s.id=? AND s.published IS NOT NULL AND s.moderation IN ('legacy','approved') AND a.deleting IS NULL AND a.suspended IS NULL AND NOT EXISTS(SELECT 1 FROM blocked_artists b WHERE b.listener=? AND b.artist=s.owner)", id, uid)
     ).first<Entry>();
     const {value:t,until}=op==="review-audio"?{value:await select(),until:0}:
       await metadata(JSON.stringify([id,uid]),select);
     ensure(t, nf, 404);
+    const opus=param==="opus";
+    ensure(!param || (opus && t.opus_bytes),nf,404);
+    const size=opus?t.opus_bytes!:t.bytes;
     const h = req.headers.get("range"),
-      range = byteRange(h, t.bytes);
+      range = byteRange(h, size);
     if (!range)
       return new Response(null, {
         status: 416,
-        headers: { "Content-Range": "bytes */" + t.bytes },
+        headers: { "Content-Range": "bytes */" + size },
       });
     const { start, end } = range,
       length = end - start + 1;
     const headers = new Headers({
-      "Content-Type": types[t.format],
+      "Content-Type": opus?"audio/ogg":types[t.format],
       "Cache-Control": assetCache(until,!!uid || op!=="listen"),"Vary":vary,
       "Accept-Ranges": "bytes",
       "Content-Length": String(length),
       "X-Content-Type-Options": "nosniff",
     });
-    if (h) headers.set("Content-Range", `bytes ${start}-${end}/${t.bytes}`);
+    if (h) headers.set("Content-Range", `bytes ${start}-${end}/${size}`);
     const obj =
       method === "HEAD"
         ? null
-        : await r2.get(key(id), { range: { offset: start, length } });
+        : await r2.get(opus?"opus/"+id:key(id), { range: { offset: start, length } });
     ensure(obj || method === "HEAD", nf, 404);
     return new Response(obj?.body ?? null, { status: h ? 206 : 200, headers });
   }
@@ -313,6 +331,28 @@ async function handle(req: Request, { DB: db, BUCKET: r2, AURA_DEMO, AURA_MODERA
     "Yêu cầu bị từ chối.",
     403,
   );
+  if(op==="moderation" && id && method==="PUT" && param==="opus"){
+    ensure(moderator,nf,404);
+    const s=await sql("SELECT bytes FROM songs WHERE id=? AND moderation='pending'",id).first<Entry>();
+    ensure(s,nf,404);
+    const size=Number(req.headers.get("content-length")||req.headers.get("x-aura-size"));
+    ensure(Number.isSafeInteger(size) && size>=64 && size<=96*1024*1024 && req.body,"Chọn tệp Opus Ogg dưới 96 MiB.");
+    const k="opus/"+id;
+    const stream=new FixedLengthStream(size);
+    const [obj]=await Promise.all([
+      r2.put(k,stream.readable,{httpMetadata:{contentType:"audio/ogg"},onlyIf:{etagDoesNotMatch:"*"}}),
+      req.body.pipeTo(stream.writable)
+    ]);
+    ensure(obj,"Đã có bản nén.",409);
+    try {
+      const head=await r2.get(k,{range:{offset:0,length:64}});
+      const b=new Uint8Array(await head!.arrayBuffer());
+      ensure(tag(b)==="OggS" && tag(b,28)==="Opus" && tag(b,32)==="Head" && obj.size===size,"Tệp Opus Ogg không hợp lệ.");
+      const linked=await sql("UPDATE songs SET opus_bytes=? WHERE id=? AND moderation='pending'",size,id).run();
+      ensure(linked.meta.changes,"Bài đã được xử lý.",409);
+    }catch(e){await r2.delete(k);throw e}
+    return json({ok:true});
+  }
   if (op === "moderation" && id && method === "POST") {
     ensure(moderator, nf, 404);
     const data = await body(req);
@@ -359,7 +399,7 @@ async function handle(req: Request, { DB: db, BUCKET: r2, AURA_DEMO, AURA_MODERA
         try { await r2.resumeMultipartUpload(key(track.id), track.upload).abort(); }
         catch { /* Expired multipart sessions must not prevent object and DB cleanup. */ }
       }
-      keys.push(key(track.id));
+      keys.push(key(track.id),"opus/"+track.id);
       if (track.cover) keys.push(artKey(track.cover));
     }
     if (keys.length) await r2.delete(keys);
@@ -508,7 +548,7 @@ async function handle(req: Request, { DB: db, BUCKET: r2, AURA_DEMO, AURA_MODERA
         .resumeMultipartUpload(key(s.id), s.upload)
         .abort()
         .catch(() => {});
-    await r2.delete(s.cover ? [key(s.id), artKey(s.cover)] : [key(s.id)]);
+    await r2.delete([key(s.id),"opus/"+s.id,...(s.cover ? [artKey(s.cover)] : [])]);
     await sql("DELETE FROM favorites WHERE track=?", s.id).run();
   };
   if (op === "upload" && !id && method === "POST") {
@@ -516,6 +556,7 @@ async function handle(req: Request, { DB: db, BUCKET: r2, AURA_DEMO, AURA_MODERA
     const data = await body(req),
       title = clean(data.title, 120, 1),
       genre = clean(data.genre, 32),
+      mood = clean(data.mood||"Khác",32),
       bytes = Number(data.bytes),
       format = clean(data.format, 8),
       duration = Number(data.duration);
@@ -534,7 +575,7 @@ async function handle(req: Request, { DB: db, BUCKET: r2, AURA_DEMO, AURA_MODERA
       ensure(licenseUrl, "Cần link HTTPS đến giấy phép hoặc trang nguồn có ghi giấy phép.");
     }
     ensure(
-      genres.includes(genre) && Object.hasOwn(types, format),
+      genres.includes(genre) && moods.includes(mood) && Object.hasOwn(types, format),
       "Thể loại hoặc định dạng không được hỗ trợ.",
     );
     ensure(
@@ -555,14 +596,15 @@ async function handle(req: Request, { DB: db, BUCKET: r2, AURA_DEMO, AURA_MODERA
     for (const s of stale) await discard(s);
     const next = crypto.randomUUID();
     const res = await sql(
-      `INSERT INTO songs(id,owner,title,keywords,genre,bytes,duration,format,created,rights_at,terms_version,moderation,rights_basis,license_url,credit)
-    SELECT ?,?,?,?,?,?,?,?,?,?,?,'draft',?,?,? WHERE EXISTS(SELECT 1 FROM artists WHERE uid=? AND deleting IS NULL) AND (SELECT coalesce(sum(bytes),0) FROM songs WHERE owner=?)+?<=1073741824
+      `INSERT INTO songs(id,owner,title,keywords,genre,mood,bytes,duration,format,created,rights_at,terms_version,moderation,rights_basis,license_url,credit)
+    SELECT ?,?,?,?,?,?,?,?,?,?,?,?,'draft',?,?,? WHERE EXISTS(SELECT 1 FROM artists WHERE uid=? AND deleting IS NULL) AND (SELECT coalesce(sum(bytes),0) FROM songs WHERE owner=?)+?<=1073741824
     AND (SELECT count(*) FROM songs WHERE owner=? AND moderation='draft')<4 AND (SELECT count(*) FROM songs WHERE owner=?)<100`,
       next,
       uid,
       title,
       normalize(title),
       genre,
+      mood,
       bytes,
       duration,
       format,
@@ -597,7 +639,7 @@ async function handle(req: Request, { DB: db, BUCKET: r2, AURA_DEMO, AURA_MODERA
       await sql("DELETE FROM songs WHERE id=?", next).run();
       throw e;
     }
-    return json({ id: next });
+    return json({ id: next, uploadId: (await sql("SELECT upload FROM songs WHERE id=?",next).first("upload")) });
   }
   if (op === "upload" && id) {
     const s = await sql(
@@ -637,7 +679,9 @@ async function handle(req: Request, { DB: db, BUCKET: r2, AURA_DEMO, AURA_MODERA
       const data = await read(req, need);
       ensure(data.length === need, "Dữ liệu tải lên chưa đủ.");
       if (n === 1) info(data, s.format, s.bytes, s.duration);
-      return json(await upload.uploadPart(n, data));
+      const part=await upload.uploadPart(n,data);
+      await sql("INSERT OR REPLACE INTO upload_parts(track,partNumber,etag) VALUES(?,?,?)",id,n,part.etag).run();
+      return json(part);
     }
     if (method === "POST" && param === "publish") {
       const { parts } = await body(req);
@@ -649,7 +693,8 @@ async function handle(req: Request, { DB: db, BUCKET: r2, AURA_DEMO, AURA_MODERA
           ),
         "Hãy tải đủ file trước khi đăng.",
       );
-      const obj = await upload.complete(parts);
+      // A disconnect after R2 completion must not require a second completion.
+      const obj = (await r2.head(key(id))) ?? await upload.complete(parts);
       ensure(obj.size === s.bytes, "File không đủ dữ liệu.");
       const header = await r2.get(key(id), {
         range: { offset: 0, length: Math.min(s.bytes, PART) },
@@ -674,6 +719,7 @@ async function handle(req: Request, { DB: db, BUCKET: r2, AURA_DEMO, AURA_MODERA
         await r2.delete(key(id));
         throw new Failure("Không thể gửi bài để duyệt.", 409);
       }
+      await sql("DELETE FROM upload_parts WHERE track=?",id).run();
       return json({ id, status: "pending" });
     }
   }

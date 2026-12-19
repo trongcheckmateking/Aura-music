@@ -36,7 +36,7 @@ import {
   Link2,
 } from "lucide-react";
 import {
-  originals, verified, formatLabel,
+  genres,moods,originals, verified, formatLabel,
   blankAccount,
   coverFor,
   type Account,
@@ -48,12 +48,15 @@ import { Box, UploadBox, ProfileBox, signIn } from "./dialogs";
 import { Studio, type SoundControl } from "./studio";
 import { GlassEdge, MaterialSettings } from "./material";
 import { usePlayback } from "./use-playback";
-import { usePwa, InstallGuide, InstallLink, OfflinePanel } from "./pwa";
+import {useListening} from "./use-listening";
+import {Playlists,Follow} from "./library";
+import { usePwa,LocalTracks, InstallGuide, InstallLink, OfflinePanel } from "./pwa";
 import { ThemeToggle } from "./theme-toggle";
 import { Timeline } from "./timeline";
 import { CoverLens, GlassNav, LiquidInteractions, Spotlight } from "./liquid-glass";
 
 type Modal =
+  | "playlist"
   | "profile"
   | "upload"
   | "queue"
@@ -237,9 +240,13 @@ export default function Home() {
     const t = setTimeout(() => say(""), 3600);
     return () => clearTimeout(t);
   }, [notice]);
+  const [genre,setGenre]=useState(""),[mood,setMood]=useState("");
+  const [trending,setTrending]=useState<Song[]>([]);
+  const filters=isHome || route==="all"?new URLSearchParams({genre,mood}).toString():"";
+  useEffect(()=>{if(isHome)void call<Song[]>("trending").then(setTrending).catch(()=>{})},[isHome,version]);
   const libraryParams = liked
     ? me ? "liked=1" : "saved=" + encodeURIComponent(guestLikes.join(","))
-    : "";
+    : filters;
   useEffect(() => {
     // The account and local likes already contain everything needed here.
     if (personal) {
@@ -349,10 +356,11 @@ export default function Home() {
     close();
     go("@" + s.handle);
   };
+  const qualityMode=useListening(audio,current,queue,playing,loop,shuffled);
   function start() {
     const a = audio.current;
     if (!a) return;
-    if (!a.src) a.src = current.source;
+    if (!a.src) a.src = qualityMode.url(current);
     window.auraMedia?.playbackMode();
     studio.current?.wake();
     a.play().catch((e) => {
@@ -374,7 +382,7 @@ export default function Home() {
     }
     now(s);
     length(s.duration);
-    a.src = s.source;
+    a.src = qualityMode.url(s);
     buffer(true);
     start();
   }
@@ -554,7 +562,7 @@ export default function Home() {
   const all = feed.songs;
   const result = isSong ? all[0] : null;
   const lossless = isHome ? all.filter(verified) : [];
-  const fresh = all.filter((t) => t.id !== main[0]?.id).slice(0, 6);
+  const fresh = all.slice(all.length>1?1:0,7);
   const control = (
     <div className="controls">
       <Icon
@@ -593,7 +601,7 @@ export default function Home() {
     <Timeline
       key={"time-" + current.id}
       audio={audio}
-      source={current.source}
+      source={qualityMode.url(current)}
       total={total}
     />
   );
@@ -604,7 +612,7 @@ export default function Home() {
       onClick={() => open("quality")}
     >
       <AudioLines />
-      {formatLabel(current)}
+      {qualityMode.url(current)===current.source?formatLabel(current):"Opus"}
     </button>
   );
   const nav = (
@@ -747,6 +755,7 @@ export default function Home() {
               <button onClick={() => open("material")}><Layers />Kính và chuyển động</button>
               {me && (
                 <>
+                  <a href="/thong-ke"><AudioLines/>Thống kê nghệ sĩ</a>
                   <a href="/tai-khoan"><ShieldCheck />Quyền riêng tư và nhạc đã gửi</a>
                   {account.moderator && <a href="/kiem-duyet"><Flag />Bảng kiểm duyệt</a>}
                 </>
@@ -757,6 +766,8 @@ export default function Home() {
             </div>
           </section>
         )}
+        {liked && me && <Playlists play={play} save={pwa.save}/>}
+        {liked && <LocalTracks pwa={pwa} play={play}/>}
         {liked && <OfflinePanel pwa={pwa} playing={playing && queue===originals}
           play={()=>play(queue===originals ? current : originals[0], originals)}>
           {pwa.downloaded && originals.map(s=>songRow(s,originals,true))}
@@ -765,6 +776,14 @@ export default function Home() {
           <div><strong>Thư viện trên thiết bị này</strong><br />Bài yêu thích không đồng bộ sang thiết bị khác khi dùng chế độ khách.</div>
           <button className="btn soft" onClick={() => needProfile("library")}>Dùng tài khoản</button>
         </aside>}
+        {(isHome || route==="all")&& <section aria-label="Lọc nhạc">
+          {([["Thể loại",genres,genre,setGenre],["Tâm trạng",moods,mood,setMood]] as const).map(([label,values,value,change])=>
+            <div className="filterStrip" role="group" aria-label={label} key={label}>
+              {["",...values].map(v=><button key={v} aria-pressed={v===value} onClick={()=>change(v)}>{v||"Mọi "+label.toLowerCase()}</button>)}
+            </div>)}
+        </section>}
+        {isHome && !genre && !mood && trending.length>0 && <section><h2 className="sectionTitle">Thịnh hành · 7 ngày</h2>
+          <div className="list">{trending.map(s=>songRow(s,trending))}</div></section>}
         {isHome && featured && (
           <>
             <Spotlight previous={() => setIndex(i => (i + main.length - 1) % main.length)}
@@ -891,6 +910,7 @@ export default function Home() {
                 ) : null}
                 {person.handle !== me?.handle && !originals.some((s) => s.handle === person.handle) && (
                   <>
+                    <Follow person={person} need={needProfile}/>
                     <button className="btn soft" onClick={() => {
                       if (needProfile()) return;
                       setReportedArtist(person);
@@ -956,6 +976,8 @@ export default function Home() {
                     : "Phát ngay"}
                 </button>
                 {heart(result)}
+                {result.published>0&&<><button className="btn soft compact" onClick={()=>{if(!needProfile()){select(result);open("playlist")}}}>Thêm vào danh sách</button>
+                <button className="btn soft compact" disabled={pwa.saving} onClick={()=>pwa.save([result])}>Tải về</button></>}
                 <Icon name="Chia sẻ" click={() => sharing("song/" + result.id)}>
                   <Share2 />
                 </Icon>
@@ -1069,6 +1091,9 @@ export default function Home() {
         onEnded={() => jump(1, true)}
         onError={() => {
           buffer(false);
+          if(audio.current?.getAttribute("src")?.endsWith("/opus")){
+            audio.current.src=current.source;start();return;
+          }
           if (audio.current?.getAttribute("src"))
             say("Không thể phát bản thu. Hãy thử lại.");
         }}
@@ -1135,6 +1160,8 @@ export default function Home() {
       <aside className="aura-policy-links" aria-label="Chính sách AURA">
         <a href="/rieng-tu">Quyền riêng tư</a><a href="/dieu-khoan">Điều khoản</a><a href="/xoa-tai-khoan">Xóa tài khoản AURA</a>
       </aside>
+      {modal==="playlist" && <Playlists add={selected} close={close} play={play} save={pwa.save}/>}
+      {pwa.message && !liked && !notice && <button className="toast" onClick={()=>go("library")} role="status">{pwa.message} · Thư viện</button>}
       {notice && (
         <div className="toast" role="status">
           {notice}
@@ -1205,10 +1232,12 @@ export default function Home() {
               </p>
             </div>
           </div>
-          <p className="muted">
-            AURA phát trực tiếp file gốc. Chất lượng đầu ra còn tùy vào thiết bị
-            và kết nối tai nghe.
-          </p>
+          <label>Chất lượng phát<select value={qualityMode.economy?"opus":"original"} onChange={e=>qualityMode.change(e.target.value==="opus")}>
+            <option value="original">Gốc</option><option value="opus">Tiết kiệm dữ liệu · Opus</option>
+          </select></label>
+          <p className="muted">{qualityMode.url(current)===current.source?"Phát bản gốc":"Phát Opus"}. AURA dùng bản gốc nếu chưa có Opus hoặc thiết bị chưa hỗ trợ.</p>
+          {current.published>0&&<><button className="btn soft" onClick={()=>{select(current);if(!needProfile())open("playlist")}}>Thêm vào danh sách</button>
+          <button className="btn soft" disabled={pwa.saving} onClick={()=>{close();void pwa.save([current])}}>Tải về máy</button></>}
         </Box>
       )}
       {modal === "install" && (

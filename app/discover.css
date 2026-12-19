@@ -506,3 +506,20 @@ dialog.glass.listening .dialogInner {
   .optic::before,.featurePane::after,.coverGlow,.glassAmbient {display:none;}
   dialog::backdrop {backdrop-filter:none;}
 }
+
+.filterStrip {display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin;padding:5px 2px;overscroll-behavior-inline:contain}
+.filterStrip button,.collectionRow button:not(.songTitle) {flex:none;min-height:40px;min-width:42px;border:1px solid color-mix(in srgb,currentColor 14%,transparent);border-radius:24px;padding:8px 14px;background:color-mix(in srgb,currentColor 5%,transparent);color:inherit;white-space:nowrap}
+.filterStrip button[aria-pressed=true]{background:#98f5c0;color:#05140c;font-weight:700}
+.filterStrip:last-child{margin-bottom:20px}
+.collection {display:grid;gap:14px;margin-block:18px;max-width:100%;min-width:0}
+.collection .group,.trackPage .group {display:flex;flex-wrap:wrap;gap:8px;min-width:0}
+.collection .group input{max-width:100%;min-width:0;width:min(250px,100%);background:transparent;color:inherit;border:1px solid currentColor;border-radius:16px;padding:10px}
+.collection .btn{white-space:normal;overflow-wrap:anywhere;height:auto;min-height:42px}
+.collectionRow{display:flex;align-items:center;gap:6px;min-width:0}
+.collectionRow .songTitle {margin-right:auto;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.collectionRow button:disabled {opacity:.5}
+.collection h2{font-size:1.15rem}
+.aura-policy section canvas {background:#080e0f}
+.aura-policy input[type=checkbox]{width:18px;height:18px;vertical-align:middle}
+.aura-policy audio {max-width:100%}
+.mark,.quality {white-space:normal;line-height:1.2;overflow-wrap:anywhere}

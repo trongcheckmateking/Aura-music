@@ -11,6 +11,9 @@ export type Song = {
   handle: string;
   avatar: string | null;
   genre: string;
+  mood?: string;
+  opus_bytes?: number;
+  bytes?: number;
   cover: string | null;
   lossless_verified?: number;
   format: string;
@@ -38,7 +41,9 @@ export const normalize = (v: string) =>
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
+export const moods=["Thư giãn","Vui vẻ","Tập trung","Buồn","Năng lượng","Khác"];
 export const genres = [
+  "V-pop", "Rap Việt", "Trữ tình", "Bolero", "Dân gian",
   "Lo-fi",
   "Indie",
   "Pop",
@@ -70,6 +75,7 @@ export const originals: Song[] = [
     name: String(name),
     handle: String(handle),
     genre: String(genre),
+    mood:moods[[0,3,2,4,0,1,4,2,1][i]],
     duration: Number(duration),
     format,
     detail: flac ? "16 bit / 44,1 kHz" : "320 kbps",

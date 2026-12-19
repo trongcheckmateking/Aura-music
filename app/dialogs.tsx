@@ -11,7 +11,7 @@ import {
   UserRound,
   FileAudio2,
 } from "lucide-react";
-import { type Profile, genres } from "@/lib/music";
+import { type Profile, genres, moods } from "@/lib/music";
 import { playerOrigin } from "./material";
 import { UPLOAD_TERMS_VERSION } from "@/lib/policy";
 import { call, inspect, imageFile, seconds, uploadSong } from "@/lib/client";
@@ -265,6 +265,7 @@ export function UploadBox({
     ),
     [title, setTitle] = useState(""),
     [pic, setPic] = useState<Blob | null>(null),
+    [mood,setMood]=useState("Khác"),
     [genre, setGenre] = useState(genres[0]),
     [pct, progress] = useState(-1),
     [error, err] = useState(""),
@@ -311,13 +312,13 @@ export function UploadBox({
             const track = await uploadSong(
               file,
               pic,
-              { title, genre, rights: checked, terms: UPLOAD_TERMS_VERSION, basis, credit, licenseUrl, ...meta },
+              { owner:me.handle,title, genre, mood, rights: checked, terms: UPLOAD_TERMS_VERSION, basis, credit, licenseUrl, ...meta },
               progress,
               c.signal,
             );
             done(track);
           } catch (e) {
-            err(c.signal.aborted ? "Đã hủy tải lên." : (e as Error).message);
+            err(c.signal.aborted ? "Đã tạm dừng. Chọn lại cùng tệp và thông tin để tiếp tục." : (e as Error).message);
             progress(-1);
           }
         }}
@@ -415,6 +416,9 @@ export function UploadBox({
             </label>
           </div>
         </div>
+        <label>Tâm trạng<select disabled={locked} value={mood} onChange={e=>setMood(e.target.value)}>
+          {moods.map(m=><option key={m}>{m}</option>)}</select></label>
+        <p className="muted">Tải gián đoạn? Chọn lại cùng tệp và thông tin trong 24 giờ để gửi tiếp trên máy này.</p>
         <label>Nguồn quyền phát
           <select required value={basis} disabled={locked} onChange={e=>setBasis(e.target.value)}>
             <option value="">Chọn nguồn quyền phát</option>
@@ -453,7 +457,7 @@ export function UploadBox({
                   className="btn soft"
                   onClick={() => controller.current?.abort()}
                 >
-                  Hủy tải
+                  Tạm dừng
                 </button>
               )}
             </div>

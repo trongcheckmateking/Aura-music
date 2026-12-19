@@ -2,7 +2,8 @@
 
 import {useEffect, useRef, useState, type ReactNode} from "react";
 import {Check, Download, Headphones, LoaderCircle, Smartphone, Trash2, Play, Pause, WifiOff, Share, EllipsisVertical} from "lucide-react";
-import {originals} from "@/lib/music";
+import {downloaded as localSongs,removeTrack,storeTrack} from "../public/pwa/collection.js";
+import {originals,type Song} from "@/lib/music";
 
 interface InstallEvent extends Event {
   prompt:()=>Promise<void>;
@@ -19,6 +20,8 @@ const files = originals.flatMap(song=>[song.cover!,song.source]);
 const display = "(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)";
 
 export function usePwa() {
+  const [tracks,setTracks]=useState<Array<Song & {coverBytes?:number}>>([]);
+  const [saving,setSaving]=useState(false);
   const [app,setApp]=useState(false);
   const [canPrompt,setPrompt]=useState(false);
   const [worker,setWorker]=useState<"preparing"|"ready"|"unavailable">("preparing");
@@ -45,6 +48,7 @@ export function usePwa() {
       window.addEventListener(name,sync,options);
     let timer=0;
     async function check() {
+      if(active && !task.current)try{const list=await localSongs(navigator.onLine);if(active)setTracks(list)}catch{}
       if (!active || task.current) return;
       try {
         const keys = new Set((await (await caches.open(musicCache)).keys()).map(req=>new URL(req.url).pathname));
@@ -63,6 +67,7 @@ export function usePwa() {
         };
         sw.addEventListener("controllerchange",ready,options);
         window.addEventListener("focus",check,options);
+        window.addEventListener("online",check,options);
         timer=window.setTimeout(()=>{ if(active) setWorker("unavailable"); },18000);
         await sw.register("/sw.js",{scope:"/",updateViaCache:"none"});
         await sw.ready;
@@ -110,10 +115,39 @@ export function usePwa() {
       setDownloaded(false); report("");
     } catch { report("Không thể gỡ bộ nhạc. Hãy thử lại."); }
   }
-  return {app,canPrompt,worker,downloaded,progress,message,online,download,remove};
+  async function save(songs:Song[]){
+    if(saving)return;
+    if(worker!=="ready"){report("Hãy đợi bộ nhớ sẵn sàng rồi tải lại.");return}
+    setSaving(true);
+    try{
+      for(const [i,s] of songs.entries()){
+        report("Đang tải "+(i+1)+"/"+songs.length+" · "+s.title);
+        await storeTrack(s);
+        setTracks(await localSongs());
+      }
+      report("Đã lưu trên thiết bị này.");
+    }catch{report("Tải chưa xong. Kiểm tra mạng, dung lượng và thử lại.")}
+    finally{setSaving(false)}
+  }
+  async function erase(song:Song){
+    try{await removeTrack(song);setTracks(await localSongs());report("Đã gỡ bản tải về.")}
+    catch{report("Không thể gỡ bản tải về.")}
+  }
+  return {tracks,save,erase,saving,app,canPrompt,worker,downloaded,progress,message,online,download,remove};
 }
 
 type Pwa=ReturnType<typeof usePwa>;
+export function LocalTracks({pwa,play}:{pwa:Pwa;play:(s:Song,q:Song[])=>void}){
+  const bytes=pwa.tracks.reduce((n,t)=>n+(t.bytes||0)+(t.coverBytes||0),0);
+  return <section className="collection"><h2>Bản thu trên máy</h2>
+    <p>{pwa.tracks.length} bài · {(bytes/1048576).toLocaleString("vi-VN",{maximumFractionDigits:2})} MiB · Dùng chung trong trình duyệt này</p>
+    {pwa.tracks.map(s=><div className="collectionRow" key={s.id}>
+      <button className="songTitle" onClick={()=>play(s,pwa.tracks)}>{s.title} · {s.name}</button>
+      <button aria-label={"Gỡ bản tải "+s.title} disabled={pwa.saving} onClick={()=>pwa.erase(s)}>Gỡ</button>
+    </div>)}
+    {!!pwa.tracks.length && <a href="/pwa/offline.html">Mở trình phát ngoại tuyến</a>}
+  </section>
+}
 export function InstallGuide({pwa}:{pwa:Pwa}) {
   const [platform,setPlatform]=useState(()=>{
     const ua=navigator.userAgent;
@@ -178,7 +212,7 @@ export function OfflinePanel({pwa,play,playing,children}:{pwa:Pwa;play:()=>void;
   return <section className="offlinePanel" aria-label="Nhạc ngoại tuyến">
     <div className="offlineAlbum">
       <div className="sleeves" aria-hidden="true">{[2,1,0].map(i=><img key={i} alt="" src={originals[i].cover!}/>)}</div>
-      <div><h2>Nghe ngoại tuyến</h2><p>{pwa.downloaded?"Đã lưu 9 bài AURA trên thiết bị":"9 bài AURA · khoảng 15 MB"}</p></div>
+      <div><h2>Nghe ngoại tuyến</h2><p>{pwa.downloaded?"Đã lưu 9 bài mẫu AURA trên thiết bị":"9 bài mẫu AURA · khoảng 15 MB"}</p></div>
     </div>
     <div className="downloadBtns">
       {pwa.downloaded ? <>

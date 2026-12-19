@@ -1,3 +1,4 @@
+import {downloaded} from "./collection.js";
 import { connectMedia, playbackMode } from "/pwa/media.js";
 const get=s=>document.querySelector(s), audio=get("audio");
 const state=get("#state");
@@ -6,7 +7,8 @@ async function init(){
   const songs=await (await fetch("/pwa/playlist.json")).json();
   const cache=await caches.open("aura-originals-1");
   const stored=new Set((await cache.keys()).map(r=>new URL(r.url).pathname));
-  const list=songs.filter(s=>stored.has(s.source) && stored.has(s.cover));
+  const list=[...await downloaded(navigator.onLine),...songs.filter(s=>stored.has(s.source) && stored.has(s.cover))];
+  window.addEventListener("online",async()=>{await downloaded(true);location.reload()},{once:true});
   if(!list.length){state.textContent=empty;return;}
   state.textContent="Ngoại tuyến · "+list.length+" bài trên thiết bị";
   let index=0;
