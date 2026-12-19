@@ -200,7 +200,7 @@ export function InstallGuide({pwa}:{pwa:Pwa}) {
       <Headphones aria-hidden="true"/><div><b>Nghe khi khóa màn hình</b>
       <p>Chạm phát một bài rồi khóa máy. Giữ AURA mở ở nền. Các nút điều khiển tùy thiết bị.</p></div>
     </div>
-    <a className="btn soft" href="#library"><WifiOff/>Mở Thư viện để nghe offline</a>
+    <a className="btn soft" href="/thu-vien"><WifiOff/>Mở Thư viện để nghe offline</a>
   </>;
 }
 

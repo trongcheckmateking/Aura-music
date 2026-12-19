@@ -1,5 +1,5 @@
 // Cache only explicit downloads, static assets and the public offline player.
-const SHELL = "aura-shell-3";
+const SHELL = "aura-shell-4";
 const MUSIC = "aura-originals-1";
 const ASSETS = ["/pwa/offline.html","/pwa/offline.css","/pwa/offline.js","/pwa/media.js",
   "/pwa/collection.js","/pwa/playlist.json","/pwa/icon-180.png","/pwa/icon-192.png","/pwa/icon-512.png",
@@ -69,7 +69,7 @@ self.addEventListener("fetch",event => {
   if (request.method!=="GET") return;
   const url=new URL(request.url);
   if (url.origin!==self.location.origin || url.search) return;
-  if (url.pathname==="/" && request.mode==="navigate") {
+  if (/^\/(?:(?:thu-vien|tat-ca|ca-nhan|cai-dat)|(?:bai|nghe-si|tim)\/[^/]+)?$/.test(url.pathname) && request.mode==="navigate") {
     event.respondWith(fetch(request).catch(async () =>
       (await caches.match("/pwa/offline.html",{cacheName:SHELL})) || Response.error()));
   } else if (shared.test(url.pathname)) {

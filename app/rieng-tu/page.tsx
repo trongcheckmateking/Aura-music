@@ -1,4 +1,4 @@
-export const metadata = {title:"Quyền riêng tư | AURA Music"};
+export const metadata = {description:"Cách AURA xử lý dữ liệu và các lựa chọn của người dùng.",title:"Quyền riêng tư | AURA Music"};
 export default function Privacy() {
   return <main className="aura-policy"><a href="/">← AURA Music</a><h1>Quyền riêng tư</h1>
     <p>AURA Music cho phép nghe các bài công khai mà không cần tài khoản AURA. Để tạo hồ sơ, tải nhạc, đồng bộ bài yêu thích, chặn hoặc báo cáo, AURA nhận mã định danh từ dịch vụ đăng nhập ChatGPT. AURA không lưu mật khẩu ChatGPT.</p>

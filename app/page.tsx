@@ -1,4 +1,5 @@
 "use client";
+import {linkFor,go,path,navigate} from "@/lib/routes";
 import { useState, useRef, useEffect, type ReactNode } from "react";
 import {
   AudioLines,
@@ -75,16 +76,6 @@ type Modal =
 const guestKey = "aura:guest-library";
 const guestLimit = 40;
 const homeFeed: Feed = { songs: [], person: null, more: false };
-const path = () => {
-  try {
-    return decodeURIComponent(location.hash.substring(1)) || "home";
-  } catch {
-    return "home";
-  }
-};
-const go = (route: string) => {
-  location.hash = encodeURI(route);
-};
 const img = (s: Song) => coverFor(s);
 
 function Icon({
@@ -182,7 +173,7 @@ export default function Home() {
     const sync = () => {
       const install = path() === "install";
       const p = install ? "personal" : path();
-      if (install) history.replaceState(null,"",location.pathname+location.search+"#personal");
+      if (location.hash || install) history.replaceState(null,"",linkFor(p)+location.search);
       setRoute(p);
       setQuery(p.startsWith("search/") ? p.slice(7) : "");
       close();
@@ -196,7 +187,9 @@ export default function Home() {
         saved.filter((id): id is string => typeof id === "string" && /^[a-z0-9-]{1,64}$/.test(id))
       )].slice(0, guestLimit));
     } catch {}
-    window.addEventListener("hashchange", sync);
+    const events=["hashchange","popstate","aura-navigate"];
+    for(const name of events) window.addEventListener(name,sync);
+    document.addEventListener("click",navigate);
     const join = location.search.includes("join=1");
     if (join) history.replaceState(null, "", location.pathname + location.hash);
     call<Account>("me")
@@ -233,7 +226,10 @@ export default function Home() {
       .catch((e) => { if (navigator.onLine) say(e.message); })
       .finally(() => setLoaded(true));
     if (audio.current) audio.current.volume = 0.8;
-    return () => window.removeEventListener("hashchange", sync);
+    return () => {
+      for(const name of events)window.removeEventListener(name,sync);
+      document.removeEventListener("click",navigate);
+    };
   }, []);
   useEffect(() => {
     if (!notice) return;
@@ -461,7 +457,7 @@ export default function Home() {
     );
   };
   const sharing = (url: string) => {
-    setShare(location.origin + location.pathname + "#" + url);
+    setShare(location.origin + linkFor(url));
     open("share");
   };
   const playIcon = (s: Song) =>
@@ -555,12 +551,17 @@ export default function Home() {
     history.replaceState(
       null,
       "",
-      location.pathname + "#" + encodeURIComponent(slug),
+      linkFor(slug),
     );
     setRoute(slug);
   };
   const all = feed.songs;
   const result = isSong ? all[0] : null;
+  useEffect(()=>{
+    const title=artist?person?.name:isSong?result?.title:isSearch?"Tìm “"+query+"”":
+      liked?"Thư viện":personal?"Cá nhân":isHome?"Khám phá âm nhạc":"Tất cả bài hát";
+    if(title)document.title=title+" · AURA Music";
+  },[route,person,result,query]);
   const lossless = isHome ? all.filter(verified) : [];
   const fresh = all.slice(all.length>1?1:0,7);
   const control = (
@@ -618,7 +619,7 @@ export default function Home() {
   const nav = (
     <>
       <a
-        href="#home"
+        href="/"
         data-glass-tab
         draggable={false}
         aria-current={section === "home" ? "page" : undefined}
@@ -630,11 +631,11 @@ export default function Home() {
         <Compass />
         Khám phá
       </a>
-      <a href="#library" data-glass-tab draggable={false} aria-current={liked ? "page" : undefined}>
+      <a href="/thu-vien" data-glass-tab draggable={false} aria-current={liked ? "page" : undefined}>
         <Library />
         Thư viện
       </a>
-      <a href="#personal" data-glass-tab draggable={false} aria-current={section === "personal" ? "page" : undefined}>
+      <a href="/ca-nhan" data-glass-tab draggable={false} aria-current={section === "personal" ? "page" : undefined}>
         <UserRound />
         Cá nhân
       </a>
@@ -644,7 +645,7 @@ export default function Home() {
     <>
       <header>
         <div className="shell topBar">
-          <a href="#home" className="logo" aria-label="Trang chủ AURA">
+          <a href="/" className="logo" aria-label="Trang chủ AURA">
             <AudioLines strokeWidth={2.9} />
             AURA
           </a>
@@ -689,7 +690,7 @@ export default function Home() {
           <div className="actions">
             <ThemeToggle />
             {me ? (
-              <a href="#personal" className="userButton" aria-label="Tài khoản">
+              <a href="/ca-nhan" className="userButton" aria-label="Tài khoản">
                 <Portrait person={me} />
               </a>
             ) : (
@@ -744,13 +745,13 @@ export default function Home() {
             <div className="personalLinks">
               <InstallLink pwa={pwa} show={()=>open("install")}/>
               {me ? (
-                <a href={"#@" + me.handle}><CircleUserRound />Trang công khai</a>
+                <a href={"/nghe-si/" + me.handle}><CircleUserRound />Trang công khai</a>
               ) : (
                 <button onClick={() => needProfile("personal")} disabled={!loaded}>
                   <CircleUserRound />{account.authenticated ? "Hoàn tất hồ sơ" : "Tạo trang cá nhân"}
                 </button>
               )}
-              <a href="#library"><Heart />Bài hát yêu thích <span>{likes.length}</span></a>
+              <a href="/thu-vien"><Heart />Bài hát yêu thích <span>{likes.length}</span></a>
               <button onClick={() => open("studio")}><SlidersHorizontal />Bộ chỉnh âm</button>
               <button onClick={() => open("material")}><Layers />Kính và chuyển động</button>
               {me && (
@@ -838,7 +839,7 @@ export default function Home() {
             </Spotlight>
             <div className="between sectionTitle">
               <h2>{fresh.length?"Mới phát hành":"Danh mục"}</h2>
-              <a href="#all">Xem tất cả <ChevronRight size={16} /></a>
+              <a href="/tat-ca">Xem tất cả <ChevronRight size={16} /></a>
             </div>
             <div className="cards">
               {fresh.map((s) => (
@@ -1065,7 +1066,7 @@ export default function Home() {
                     : isSearch
                       ? "Chưa tìm thấy bài hát. Thử tên khác hoặc tên nghệ sĩ."
                       : "Không tìm thấy trang này."}
-              <a className="btn soft" href="#home">Khám phá nhạc</a>
+              <a className="btn soft" href="/">Khám phá nhạc</a>
             </div>
           ))}
       </main>

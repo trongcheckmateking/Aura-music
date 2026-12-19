@@ -1,5 +1,5 @@
 import { UPLOAD_TERMS_VERSION } from "@/lib/policy";
-export const metadata = {title:"Điều khoản đăng nhạc | AURA Music"};
+export const metadata = {description:"Điều kiện đăng tải bản thu và xử lý báo cáo trên AURA.",title:"Điều khoản đăng nhạc | AURA Music"};
 export default function Terms() {
   return <main className="aura-policy"><a href="/">← AURA Music</a><h1>Điều khoản đăng nhạc</h1>
     <p>Phiên bản {UPLOAD_TERMS_VERSION}</p>

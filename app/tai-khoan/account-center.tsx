@@ -47,7 +47,7 @@ export function AccountCenter({deletion = false}: {deletion?:boolean}) {
         {s.reason && <p>Lý do xử lý · {s.reason}</p>}
         {s.moderation==="rejected" && !me.suspended && <div>
           <button className="btn soft compact" onClick={()=>setRemoving(s)}>Xóa bản bị từ chối</button>{" "}
-          <a href="/?resubmit=1#personal">Gửi lại bản đã sửa</a>
+          <a href="/ca-nhan?resubmit=1">Gửi lại bản đã sửa</a>
         </div>}</li>)}</ul> : <p>Chưa có bài đã gửi.</p>}</section>
       <section><h2>Nghệ sĩ đã chặn</h2>{me.blocked?.length ? <ul>{me.blocked.map(a=><li key={a.handle}>{a.name} <button className="btn soft compact" disabled={saving} onClick={async()=>{setError("");setSaving(true);try{await call("block/"+a.handle,"DELETE");await refresh();}catch(e){setError((e as Error).message);}finally{setSaving(false);}}}>Bỏ chặn</button></li>)}</ul>:<p>Chưa chặn nghệ sĩ nào.</p>}</section>
       <p><a href="/xoa-tai-khoan">Xóa tài khoản AURA</a> · <a href="/rieng-tu">Quyền riêng tư</a></p>

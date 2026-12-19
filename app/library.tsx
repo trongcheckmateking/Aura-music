@@ -61,7 +61,7 @@ export function Playlists({add,close,play,save}:{add?:Song;close?:()=>void;play:
         <button aria-label={"Bỏ "+s.title} disabled={busy} onClick={()=>task(async()=>{await call("playlists/"+list.id+"/"+s.id,"DELETE");await load(list.id)})}>Bỏ</button>
       </div>)}
       {!list.songs.length&&<p>Chọn một bài đã phát hành rồi nhấn “Thêm vào danh sách”.</p>}</>}
-    {!add&&<><h2>Đang theo dõi</h2><div className="group">{artists.length?artists.map(a=><a key={a.handle} className="btn soft compact" href={"#@"+a.handle}>{a.name}</a>):<p>Chọn Theo dõi trên trang nghệ sĩ.</p>}</div></>}
+    {!add&&<><h2>Đang theo dõi</h2><div className="group">{artists.length?artists.map(a=><a key={a.handle} className="btn soft compact" href={"/nghe-si/"+a.handle}>{a.name}</a>):<p>Chọn Theo dõi trên trang nghệ sĩ.</p>}</div></>}
   </section>;
   return add && close?<Box label={"Thêm “"+add.title+"”"} close={close}>{panel}</Box>:panel;
 }

@@ -174,6 +174,28 @@ try {
   await req("reviewer","moderation/"+id,"POST",{action:"approve",reason:"Đã kiểm tra nguồn",lossless_verified:true});
   const approved = (await req(null,"catalog?song="+id)).songs[0];
   assert.deepEqual((await req(null, "catalog?saved=" + id)).songs.map(x=>x.id), [id]);
+  const page=async pathname=>{
+    const r=await mf.dispatchFetch("https://test.local"+pathname,{headers:{accept:"text/html","user-agent":"Twitterbot"}});
+    assert.equal(r.status,200,"Page "+pathname);
+    return r.text()
+  };
+  if(production){
+    const og=await page("/bai/"+id);
+    assert.ok(og.includes('property="og:image"') && og.includes(approved.cover) && og.includes(form.title),"Published song OG missing");
+    const profile=await page("/nghe-si/nghet");
+    assert.ok(profile.includes('property="og:title"') && profile.includes(artist.name),"Artist OG missing");
+    const titles=new Set();
+    for(const path of ["/","/tim/nhac","/thu-vien","/ca-nhan","/cai-dat","/tat-ca","/dieu-khoan","/rieng-tu","/xoa-tai-khoan","/tai-khoan","/thong-ke","/kiem-duyet"]){
+      const doc=await page(path);
+      const title=doc.match(/<title>([^<]+)<\/title>/)?.[1];
+      assert.ok(title && !titles.has(title) && doc.includes('name="description"'),path+" needs distinct metadata, got "+title);
+      titles.add(title);
+    }
+    const sitemap=await page("/sitemap.xml");
+    assert.ok(sitemap.includes("/bai/"+id) && sitemap.includes("/nghe-si/nghet"));
+    assert.ok((await page("/robots.txt")).includes("/sitemap.xml"));
+    console.log("PASS canonical routes, dynamic title, Open Graph, robots and sitemap");
+  }
   assert.equal(approved.lossless_verified,1);
   assert.equal(approved.opus_bytes,opus.length);
   const low=await req(null,"listen/"+id+"/opus","GET",null,206,{range:"bytes=0-99"});
@@ -287,6 +309,10 @@ try {
   await req("reviewer","moderation/"+id,"POST",{action:"hide",reason:"Hidden in local test"});
   await req(null,stream,"GET",null,404);
   assert.equal((await req("reviewer","moderation")).tracks.length,0);
+  if(production){
+    assert.ok(!(await page("/sitemap.xml")).includes("/bai/"+id));
+    assert.ok(!(await page("/bai/"+id)).includes(form.title));
+  }
   assert.equal((await req("one","submissions"))[0].reason,"Hidden in local test");
   await req("one", "upload/" + id, "DELETE");
   assert.equal(await (await mf.getR2Bucket("BUCKET")).head("opus/"+id),null);
