@@ -25,12 +25,14 @@ export function Box({
   label,
   block = false,
   variant,
+  tools,
 }: {
   children: ReactNode;
   close: () => void;
   label: string;
   block?: boolean;
   variant?: string;
+  tools?: ReactNode;
 }) {
   const t=useText();
   const ref = useRef<HTMLDialogElement>(null);
@@ -86,6 +88,7 @@ export function Box({
       <section className="dialogInner">
         <div className="between">
           <h2>{label}</h2>
+          {tools}
           <button
             className="icon"
             onClick={dismiss}

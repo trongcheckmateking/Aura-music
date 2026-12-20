@@ -1,6 +1,10 @@
 "use client";
 import {useText} from "@/app/preferences";
 
+import {useState,type SyntheticEvent} from "react";
+import {Clock3,Disc3,MicVocal} from "lucide-react";
+import {Lyrics} from "./lyrics";
+import {TransitionPanel} from "./transition-panel";
 import type {HomeProps} from "./use-aura";
 import { go } from "@/lib/routes";
 import { AudioLines, SkipBack, SkipForward, Shuffle, Repeat, Repeat1, Volume2, VolumeX, ListMusic, Share2, LoaderCircle, Headphones } from "lucide-react";
@@ -18,6 +22,10 @@ export function Player({view}:HomeProps){
   const { needProfile, heart } = view.account;
   const { songRow } = view.tracks;
   const pwa = view.pwa;
+  const [lyrics,showLyrics]=useState(false);
+  const [pinned,pin]=useState(false);
+  const mix=view.player.mix;
+  const lyricProps={audio,id:current.id,source:qualityMode.url(current),pinned,pin};
   const control = (
     <div className="controls">
       <Icon
@@ -72,32 +80,35 @@ export function Player({view}:HomeProps){
   );
   return (<>
       <div className="glassAmbient" aria-hidden="true"><img key={current.id} src={img(current)} alt="" decoding="async" /></div>
-      <audio
-        ref={audio}
+      {[view.player.first,view.player.second].map((deck,index)=><audio
+        key={index}
+        ref={deck}
+        data-current={deck===audio?"true":undefined}
         playsInline
         preload="none"
-        onPlay={() => {
+        {...(deck!==audio?{}:{
+        onPlay:() => {
           setPlaying(true);
           studio.current?.wake();
-        }}
-        onPause={() => setPlaying(false)}
-        onPlaying={() => buffer(false)}
-        onCanPlay={() => buffer(false)}
-        onWaiting={() => buffer(true)}
-        onLoadedMetadata={(e) => {
+        },
+        onPause:() => {if(!deck.current?.ended)setPlaying(false)},
+        onPlaying:() => buffer(false),
+        onCanPlay:() => buffer(false),
+        onWaiting:() => buffer(true),
+        onLoadedMetadata:(e:SyntheticEvent<HTMLAudioElement>) => {
           if (Number.isFinite(e.currentTarget.duration))
             length(e.currentTarget.duration);
-        }}
-        onEnded={() => jump(1, true)}
-        onError={() => {
+        },
+        onEnded:() => jump(1, true),
+        onError:() => {
           buffer(false);
           if(audio.current?.getAttribute("src")?.endsWith("/opus")){
             audio.current.src=current.source;start();return;
           }
           if (audio.current?.getAttribute("src"))
             say(t("Không thể phát bản thu. Hãy thử lại."));
-        }}
-      />
+        }})}
+      />)}
       <footer style={ready?undefined:{display:"none"}} className={"player glass glass-surface" + (playing ? " playing" : "")}>
         <CoverLens src={img(current)} />
         <div className="playerInside">
@@ -127,6 +138,7 @@ export function Player({view}:HomeProps){
             {quality}
             <Studio
               ref={studio}
+              decks={[view.player.first,view.player.second]}
               audio={audio}
               song={current}
               playing={playing}
@@ -157,6 +169,8 @@ export function Player({view}:HomeProps){
           </div>
         </div>
       </footer>
+      {pinned&&modal!=="player"&&<Lyrics key={current.id} {...lyricProps} expand={()=>{showLyrics(true);open("player")}}/>}
+      {modal==="transitions"&&<TransitionPanel mix={mix} close={()=>open("player")}/>}
       {modal === "queue" && (
         <Box label={t("Hàng chờ phát")} close={close}>
           <div className="list queue">
@@ -184,9 +198,14 @@ export function Player({view}:HomeProps){
         </Box>
       )}
       {modal === "player" && (
-        <Box label={t("Đang phát")} close={close} variant="listening">
+        <Box label={t("Đang phát")} close={close} variant="listening" tools={<div className="playerActions">
+          <Icon active={lyrics} name={lyrics?t("Ảnh bìa"):t("Lời bài hát")} click={()=>showLyrics(!lyrics)}>
+            {lyrics?<Disc3/>:<MicVocal/>}
+          </Icon>
+          <Icon active={!!(mix.fade||mix.sleep)} name={t("Chuyển bài và hẹn giờ")} click={()=>open("transitions")}><Clock3/></Icon>
+        </div>}>
           <div aria-hidden="true" className="coverGlow"><img src={img(current)} alt="" /></div>
-          <img key={"art-" + current.id} className="bigArt" src={img(current)} alt="" />
+          {lyrics?<Lyrics key={current.id} {...lyricProps}/>:<img key={"art-" + current.id} className="bigArt" src={img(current)} alt="" />}
           <div className="between">
             <div className="songText">
               <button

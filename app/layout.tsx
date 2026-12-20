@@ -6,6 +6,7 @@ import "./navigation.css";
 import "./material.css";
 import "./pwa.css";
 import "./preferences.css";
+import "./music-tools.css";
 import { LiquidInteractions } from "./liquid-glass";
 import { Preferences } from "./preferences";
 export const metadata: Metadata = {

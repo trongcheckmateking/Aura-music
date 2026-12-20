@@ -70,11 +70,30 @@ export async function library(req:Request,db:D1Database,uid:string,songSQL:strin
   if(!id){
     if(get)return (await sql("SELECT id,name,revision FROM playlists WHERE owner=? ORDER BY created DESC",uid).all()).results;
     ensure(method==="POST",missing,404);
-    const name=clean((await body(req)).name,60,1);
+    const data=await body(req);
+    const name=clean(data.name,60,1);
     const next=crypto.randomUUID();
-    const added=await sql(`INSERT INTO playlists(id,owner,name,created) SELECT ?,?,?,?
-      WHERE (SELECT count(*) FROM playlists WHERE owner=?)<30`,next,uid,name,now,uid).run();
-    ensure(added.meta.changes,"Tối đa 30 danh sách.",409);
+    const tracks:unknown=data.tracks;
+    if(tracks!==undefined){
+      ensure(Array.isArray(tracks) && tracks.length>=1 && tracks.length<=100 &&
+        tracks.every(id=>typeof id==="string" && /^[a-zA-Z0-9_-]{1,64}$/.test(id)) &&
+        new Set(tracks).size===tracks.length,"Cần từ 1 đến 100 bài khác nhau.");
+      const ids=JSON.stringify(tracks);
+      // Check visibility again at commit time. Neither insert may survive a failed import.
+      const [added]=await db.batch([
+        sql(`INSERT INTO playlists(id,owner,name,created) SELECT ?,?,?,?
+          WHERE (SELECT count(*) FROM playlists WHERE owner=?)<30
+          AND (SELECT count(*) FROM (`+songSQL+visible+` AND s.id IN (SELECT value FROM json_each(?))))=?`,
+          next,uid,name,now,uid,uid,ids,tracks.length),
+        sql(`INSERT INTO playlist_items(playlist,track,position)
+          SELECT ?,value,key FROM json_each(?) WHERE EXISTS(SELECT 1 FROM playlists WHERE id=? AND owner=?)`,next,ids,next,uid)
+      ]);
+      ensure(added.meta.changes,"Có bài không còn khả dụng hoặc đã đủ 30 danh sách.",409);
+    }else{
+      const added=await sql(`INSERT INTO playlists(id,owner,name,created) SELECT ?,?,?,?
+        WHERE (SELECT count(*) FROM playlists WHERE owner=?)<30`,next,uid,name,now,uid).run();
+      ensure(added.meta.changes,"Tối đa 30 danh sách.",409);
+    }
     return {id:next,name};
   }
   const list=await sql("SELECT id,name,revision FROM playlists WHERE id=? AND owner=?",id,uid).first();

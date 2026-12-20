@@ -31,7 +31,11 @@ export function Playlists({add,close,play,save}:{add?:Song;close?:()=>void;play:
     lock(true);fail("");
     try{await fn()}catch(e){fail((e as Error).message)}finally{lock(false)}
   }
-  useEffect(()=>{void task(async()=>{await load();if(!add)follow(await call("follows"))})},[]);
+  // A slow initial list request must not clear a name already typed into the form.
+  useEffect(()=>{void task(async()=>{
+    set(await call<List[]>("playlists"));
+    if(!add)follow(await call("follows"));
+  })},[]);
   const choose=async(id:string)=>{
     if(!add)return load(id);
     await call("playlists/"+id+"/"+add.id,"PUT");close?.()

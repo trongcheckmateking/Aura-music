@@ -50,6 +50,14 @@ Giới hạn mỗi phút theo thao tác gồm sửa hồ sơ 12, ảnh 12, yêu 
 - Chốt vòng đời hồ sơ, nhạc, thống kê, báo cáo, khiếu nại, nhật ký, bản sao lưu và lịch dọn tự động. Xác nhận analytics và dữ liệu của các nhà cung cấp hạ tầng. Cập nhật `/dieu-khoan` và `/rieng-tu`, tăng phiên bản nếu điều khoản thay đổi.
 - Chọn người duyệt, đích webhook, hạn mức và giấy phép mã nguồn. Kiểm tra lại văn bản hiện hành với người có chuyên môn cho thị trường dự định phục vụ.
 
+## Kiểm tra trình phát web
+
+- Thử CSV và TSV từ các ứng dụng khác, tên tiếng Việt có dấu, nhiều bản cùng tên, bài bị gỡ khi đang xem trước và danh sách thứ 31. Kiểm tra bằng tài khoản khách rằng nội dung nhập và lời LRC không được gửi lên mạng.
+- Với LRC theo từ, thử tua, ghim, đổi bài và chỉnh độ trễ ở cả hai nền và khi giảm chuyển động. Xóa lời trên máy trước khi bàn giao thiết bị dùng chung.
+- Bật EQ, kiểm tra âm lượng khi chồng âm, hủy giữa chừng, tua khi đang trộn và đổi bài từ màn hình khóa. Thử cả khi trình duyệt chặn tự phát bài thứ hai, không hỗ trợ chỉnh âm lượng hoặc chuyển sang tiết kiệm dữ liệu.
+- Hẹn dừng khi hết bài và sau 15 phút trên điện thoại thật. Kiểm tra lại khi khóa màn hình và bật tiết kiệm pin. Trang dự phòng khi mở lại ngoại tuyến tiếp tục dùng trình phát đơn giản.
+- Đợt nâng cấp trình phát không cần đổi schema. Môi trường đích vẫn cần đầy đủ migration cho bản web.
+
 ## Trước khi gửi lên store
 
 | Hạng mục | Trạng thái cần kiểm tra |

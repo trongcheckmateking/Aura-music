@@ -34,7 +34,8 @@ const server=createServer(async(req,res)=>{
     for await(const part of req)data.push(part);
     const headers=new Headers(req.headers);
     for(const name of ["connection","content-length","accept-encoding","host"])headers.delete(name);
-    headers.set("oai-authenticated-user-id","fixture");
+    if(headers.get("x-test-guest")==="1")headers.delete("oai-authenticated-user-id");
+    else headers.set("oai-authenticated-user-id","fixture");
     const r=await mf.dispatchFetch(origin+req.url,{method:req.method,headers,body:data.length?Buffer.concat(data):undefined});
     const out=new Headers(r.headers);
     for(const name of ["content-encoding","transfer-encoding"])out.delete(name);

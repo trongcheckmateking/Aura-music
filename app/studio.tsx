@@ -64,13 +64,13 @@ function stored(): Settings {
 // media element. Connect it only once the requested audio processor is ready.
 class Rack {
   context?: AudioContext;
-  source?: MediaElementAudioSourceNode;
+  sources: MediaElementAudioSourceNode[]=[];
   node?: AudioWorkletNode;
   meter?: AnalyserNode;
   pending?: Promise<void>;
   stopped = false;
   constructor(
-    private player: HTMLAudioElement,
+    private players: HTMLAudioElement[],
     private settings: () => Settings,
     private report: (message: string) => void,
     private failed: () => void,
@@ -78,7 +78,7 @@ class Rack {
   async start() {
     if (
       this.context?.state !== "running" &&
-      (this.source || this.settings().on)
+      (this.sources.length || this.settings().on)
     ) {
       this.context ??= new AudioContext({ latencyHint: "playback" });
       await this.context.resume();
@@ -132,9 +132,12 @@ class Rack {
     this.node = node;
     this.meter = meter;
     node.connect(meter).connect(ctx.destination);
-    if (this.source) this.source.disconnect();
-    else this.source = ctx.createMediaElementSource(this.player);
-    this.source.connect(node);
+    // Both decks share a single DSP graph, including during overlap.
+    for(const [i,player] of this.players.entries()) {
+      const source=this.sources[i]??=ctx.createMediaElementSource(player);
+      source.disconnect();
+      source.connect(node);
+    }
     this.apply();
   }
   apply() {
@@ -146,15 +149,15 @@ class Rack {
     this.meter?.disconnect();
     this.node = undefined;
     this.meter = undefined;
-    if (this.source && this.context) {
-      this.source.disconnect();
-      this.source.connect(this.context.destination);
+    if(this.context)for(const source of this.sources){
+      source.disconnect();
+      source.connect(this.context.destination);
     }
   }
   dispose() {
     this.stopped = true;
     this.node?.port.close();
-    this.source?.disconnect();
+    for(const source of this.sources)source.disconnect();
     void this.context?.close().catch(() => {});
   }
 }
@@ -229,6 +232,7 @@ function Spectrum({
 export type SoundControl = { wake: () => void };
 type Props = {
   audio: RefObject<HTMLAudioElement | null>;
+  decks: RefObject<HTMLAudioElement | null>[];
   ref: Ref<SoundControl>;
   song: Song;
   playing: boolean;
@@ -239,6 +243,7 @@ type Props = {
 };
 export function Studio({
   audio,
+  decks,
   ref,
   song,
   playing,
@@ -291,7 +296,7 @@ export function Studio({
   function wake() {
     if (!audio.current || (!cfg.current.on && !rack.current)) return;
     const r = (rack.current ??= new Rack(
-      audio.current,
+      decks.flatMap(deck=>deck.current?[deck.current]:[]),
       () => cfg.current,
       report,
       fail,

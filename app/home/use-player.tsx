@@ -1,12 +1,14 @@
 "use client";
 import {useText} from "@/app/preferences";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import { Play, Pause } from "lucide-react";
 import { originals, type Song } from "@/lib/music";
 import { type SoundControl } from "@/app/studio";
 import { usePlayback } from "@/app/use-playback";
-import { useListening } from "@/app/use-listening";
+import { upcoming } from "@/lib/playback";
+import { useTransition } from "@/app/use-transition";
+import { useCount, useListening } from "@/app/use-listening";
 
 export function usePlayer(say:(message:string)=>void) {
   const t=useText();
@@ -20,11 +22,14 @@ export function usePlayer(say:(message:string)=>void) {
     [loop, repeat] = useState(0),
     [loading, buffer] = useState(false);
   const studio = useRef<SoundControl>(null);
-  const audio = useRef<HTMLAudioElement>(null);
-  useEffect(()=>{
-      if (audio.current) audio.current.volume = 0.8;
-  },[]);
-  const qualityMode=useListening(audio,current,queue,playing,loop,shuffled);
+  const first=useRef<HTMLAudioElement>(null), second=useRef<HTMLAudioElement>(null);
+  const [swapped,swap]=useState(false);
+  const audio=swapped?second:first, standby=swapped?first:second;
+  const qualityMode=useListening(audio,current);
+  const next=upcoming(queue,current.id,loop,shuffled);
+  const mix=useTransition(audio,standby,next?qualityMode.url(next):"",playing,volume);
+  useCount(first,swapped?next:current);
+  useCount(second,swapped?current:next);
   function start() {
     const a = audio.current;
     if (!a) return;
@@ -58,6 +63,21 @@ export function usePlayer(say:(message:string)=>void) {
   function jump(delta: number, ended = false, remote = false) {
     const a = audio.current;
     if (!a || !queue.length) return;
+    if (ended && (mix.sleep===-1 || (mix.sleep>0 && Date.now()>=mix.sleep))) {
+      mix.timer(0);
+      a.currentTime=0;
+      setPlaying(false);
+      buffer(false);
+      return;
+    }
+    if (ended && next && mix.promote.current?.()) {
+      now(next);
+      length(standby.current!.duration);
+      swap(!swapped);
+      buffer(false);
+      setPlaying(true);
+      return;
+    }
     if (!remote && !ended && delta < 0 && a.currentTime > 3) {
       a.currentTime = 0;
       return;
@@ -79,7 +99,6 @@ export function usePlayer(say:(message:string)=>void) {
     play(queue[(i + queue.length) % queue.length], undefined, true);
   }
   function sound(v: number) {
-    if (audio.current) audio.current.volume = v;
     setVolume(v);
   }
   const playIcon = (s: Song) =>
@@ -88,6 +107,6 @@ export function usePlayer(say:(message:string)=>void) {
     ) : (
       <Play fill="currentColor" />
     );
-  return { current, now, queue, lineup, playing, setPlaying, total, length, volume, shuffled, shuffle, loop, repeat, loading, buffer, studio, audio, qualityMode, start, play, jump, sound, ready, setReady, playIcon };
+  return { current, now, queue, lineup, playing, setPlaying, total, length, volume, shuffled, shuffle, loop, repeat, loading, buffer, studio, audio, first, second, mix, qualityMode, start, play, jump, sound, ready, setReady, playIcon };
 }
 export type Player = ReturnType<typeof usePlayer>;

@@ -236,6 +236,21 @@ try {
   assert.equal((await req(null,"catalog?genre=Bolero")).songs.length,0);
   await req("one","upload","POST",{...form,mood:"bad"},400);
   await req(null,"playlists","GET",null,401);
+  const imported={name:"Từ CSV",tracks:["legacy-track",id]};
+  await req(null,"playlists","POST",imported,401);
+  for (const tracks of [[],[id,id],null,"invalid",["a".repeat(65)],Array.from({length:101},(_,i)=>String(i))])
+    await req("two","playlists","POST",{...imported,tracks},400);
+  await req("two","playlists","POST",{...imported,tracks:[id,"missing"]},409);
+  await req("two","block/nghet","PUT");
+  await req("two","playlists","POST",imported,409);
+  await req("two","block/nghet","DELETE");
+  assert.deepEqual(await req("two","playlists"),[],"failed imports leave no playlist behind");
+  const batch=await req("two","playlists","POST",imported);
+  const savedPath="playlists/"+batch.id;
+  await req("one",savedPath,"GET",null,404);
+  assert.deepEqual((await req("two",savedPath)).songs.map(s=>s.id),imported.tracks);
+  await req("two",savedPath,"DELETE");
+  console.log("PASS playlist import, validation, rechecking blocked artists, ownership and order");
   const list=await req("two","playlists","POST",{name:"Đi học"});
   const lp="playlists/"+list.id;
   await req("one",lp,"GET",null,404);
@@ -261,6 +276,8 @@ try {
   assert.deepEqual(await req("two","follows"),[]);
   await db.batch(Array.from({length:29},(_,i)=>db.prepare("INSERT INTO playlists(id,owner,name,created) VALUES(?,'two','Quota',0)").bind("test-"+i)));
   await req("two","playlists","POST",{name:"Thừa"},409);
+  await req("two","playlists","POST",imported,409);
+  assert.equal((await req("two","playlists")).length,30);
   const claim={track:id,kind:"takedown",confirm:true,claimant:"Nghệ sĩ thử",contact:"creator@example.org",evidence:"Tôi sở hữu bản ghi thử nghiệm và có căn cứ."};
   await req(null,"copyright","POST",{...claim,confirm:false},400);
   await req(null,"copyright","POST",claim,403,{"sec-fetch-site":"cross-site"});

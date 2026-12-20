@@ -1,8 +1,10 @@
 "use client";
+import {useState} from "react";
+import {ImportList} from "./import-list";
 import {useText} from "@/app/preferences";
 
 import type {HomeProps} from "./use-aura";
-import { AudioLines, CloudUpload, Heart, UserRound, LogOut, SlidersHorizontal, Layers, ShieldCheck, CircleUserRound, Pencil, Flag, Settings2, Gauge } from "lucide-react";
+import { FileInput, AudioLines, CloudUpload, Heart, UserRound, LogOut, SlidersHorizontal, Layers, ShieldCheck, CircleUserRound, Pencil, Flag, Settings2, Gauge } from "lucide-react";
 import { originals } from "@/lib/music";
 import { Playlists } from "@/app/library";
 import { LocalTracks, InstallLink, OfflinePanel } from "@/app/pwa";
@@ -17,6 +19,8 @@ export function AccountPage({view}:HomeProps){
   const { songRow } = view.tracks;
 
   const pwa = view.pwa;
+  const [importing,showImport]=useState(false);
+  const [revision,refresh]=useState(0);
   return (<>
         {personal && (
           <section className="personalPage" aria-labelledby="personal-title">
@@ -74,7 +78,12 @@ export function AccountPage({view}:HomeProps){
             </div>
           </section>
         )}
-        {liked && me && <Playlists play={play} save={pwa.save}/>}
+        {liked&&<div className="importEntry">
+          <button className="btn soft" onClick={()=>showImport(true)}><FileInput/>{t("Nhập danh sách")}</button>
+          {importing&&<ImportList play={play} member={!!me} close={()=>showImport(false)}
+            saved={()=>{refresh(v=>v+1);view.navigation.say(t("Đã lưu danh sách."))}}/>}
+        </div>}
+        {liked && me && <Playlists key={revision} play={play} save={pwa.save}/>}
         {liked && <LocalTracks pwa={pwa} play={play}/>}
         {liked && <OfflinePanel pwa={pwa} playing={playing && queue===originals}
           play={()=>play(queue===originals ? current : originals[0], originals)}>
