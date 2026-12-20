@@ -3,7 +3,7 @@ import {digest} from "./library";
 
 const quotas:Record<string,number>={
   profile:12,avatar:12,favorite:60,report:8,"report-artist":8,copyright:4,
-  upload:120,create:12,plays:60,playlists:90,follows:60,block:60,moderation:90
+  admin:12,upload:120,create:12,plays:60,playlists:90,follows:60,block:60,moderation:90
 };
 const leases=new Map<string,number>();
 const salts=new WeakMap<D1Database,string>();

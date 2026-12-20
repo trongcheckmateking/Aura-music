@@ -5,7 +5,7 @@ import {createServer} from "node:http";
 import {randomUUID} from "node:crypto";
 const modules=["dist/server/index.js",...globSync("dist/server/**/*.js").filter(x=>x!=="dist/server/index.js")];
 const mf=new Miniflare({modules:modules.map(path=>({type:"ESModule",path})),compatibilityFlags:["nodejs_compat"],
-  d1Databases:["DB"],r2Buckets:["BUCKET"],compatibilityDate:"2026-03-01", bindings:{AURA_MODERATOR_IDS:"fixture"}});
+  d1Databases:["DB"],r2Buckets:["BUCKET"],compatibilityDate:"2026-03-01", bindings:{AURA_MODERATOR_IDS:"fixture",AURA_ADMIN_IDS:"fixture"}});
 const db=await mf.getD1Database("DB"),r2=await mf.getR2Bucket("BUCKET");
 for(const f of globSync("drizzle/*.sql").sort())for(const s of readFileSync(f,"utf8").split("--> statement-breakpoint")){
   if(s.trim())await db.prepare(s.trim()).run();

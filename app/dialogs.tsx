@@ -1,5 +1,6 @@
 "use client";
-import {useText} from "@/app/preferences";
+import {useText,useLook} from "@/app/preferences";
+import {ACCOUNT_BYTES,prettyBytes,type Quota} from "@/lib/capacity";
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import {
   AudioLines,
@@ -265,7 +266,12 @@ export function UploadBox({
   done: (s: {id:string; status:"pending"}) => void;
   close: () => void;
 }) {
-  const t=useText();
+  const {t,look}=useLook();
+  const [quota,setQuota]=useState<Quota>();
+  function refreshQuota(){
+    void call<Quota>("quota").then(setQuota).catch(()=>setQuota(undefined));
+  }
+  useEffect(refreshQuota,[]);
   const [file, setFile] = useState<File | null>(null),
     [meta, setMeta] = useState<{ duration: number; format: string } | null>(
       null,
@@ -325,6 +331,7 @@ export function UploadBox({
             );
             done(track);
           } catch (e) {
+            refreshQuota();
             err(c.signal.aborted ? t("Đã tạm dừng. Chọn lại cùng tệp và thông tin để tiếp tục.") : (e as Error).message);
             progress(-1);
           }
@@ -333,6 +340,13 @@ export function UploadBox({
         <p className="muted">
           {t("Phát hành dưới tên")} <b>{me.name}</b>{t(". AURA giữ nguyên chất lượng file gốc.")}
         </p>
+        {quota&&<div className="uploadQuota">
+          <b>{t("Kho nhạc của bạn")} · {prettyBytes(quota.used,look.language)} / 300 MB</b>
+          <progress aria-label={t("Dung lượng nhạc gốc")} value={Math.min(quota.used,ACCOUNT_BYTES)} max={ACCOUNT_BYTES}/>
+          <small>{t("Còn trống")} {prettyBytes(quota.remaining,look.language)} · {t("Bản nháp")} {quota.drafts}</small>
+          {quota.paused&&<p role="status">{t("Đang ngưng nhận bài mới. Bản nháp đã giữ chỗ vẫn có thể tiếp tục.")}</p>}
+          {!quota.paused && file && quota.remaining<file.size&&<p role="status">{t("Không đủ chỗ cho bài mới. Nếu đây là bản nháp, hãy chọn lại đúng tệp và thông tin.")}</p>}
+        </div>}
         <label
           className="drop"
           onDragOver={(e) => e.preventDefault()}
@@ -348,7 +362,7 @@ export function UploadBox({
               ? [
                   meta.format,
                   seconds(meta.duration),
-                  (file.size / 1048576).toFixed(1) + " MB",
+                  prettyBytes(file.size,look.language),
                   t("Chọn lại"),
                 ].join(" · ")
               : file

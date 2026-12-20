@@ -144,3 +144,7 @@ dialog.lookSettings .dialogInner {gap:15px;padding:clamp(16px,4vw,26px);}
   .swatches button,.wheel {forced-color-adjust:none;}
   .swatches button[aria-pressed=true] {outline-color:Highlight;}
 }
+
+.uploadQuota {padding:14px 16px;border-radius:18px;background:var(--haze);font-size:.925rem;}
+.uploadQuota progress {display:block;width:100%;height:10px;margin:7px 0;accent-color:var(--accent);}
+.uploadQuota [role=status] {color:var(--error);margin:8px 0 0;}

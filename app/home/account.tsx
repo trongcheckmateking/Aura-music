@@ -2,7 +2,7 @@
 import {useText} from "@/app/preferences";
 
 import type {HomeProps} from "./use-aura";
-import { AudioLines, CloudUpload, Heart, UserRound, LogOut, SlidersHorizontal, Layers, ShieldCheck, CircleUserRound, Pencil, Flag, Settings2 } from "lucide-react";
+import { AudioLines, CloudUpload, Heart, UserRound, LogOut, SlidersHorizontal, Layers, ShieldCheck, CircleUserRound, Pencil, Flag, Settings2, Gauge } from "lucide-react";
 import { originals } from "@/lib/music";
 import { Playlists } from "@/app/library";
 import { LocalTracks, InstallLink, OfflinePanel } from "@/app/pwa";
@@ -67,6 +67,7 @@ export function AccountPage({view}:HomeProps){
                   {account.moderator && <a href="/kiem-duyet"><Flag />{t("Bảng kiểm duyệt")}</a>}
                 </>
               )}
+              {account.admin && <a href="/quan-tri"><Gauge/>{t("Quản trị dung lượng")}</a>}
               {account.authenticated && (
                 <a href="/signout-with-chatgpt?return_to=%2F" target="_top"><LogOut />{t("Đăng xuất")}</a>
               )}

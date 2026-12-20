@@ -133,7 +133,7 @@ export async function uploadSong(
   const persist=()=>{try{localStorage.setItem(key,JSON.stringify(draft))}catch{}};
   persist();
   const root="upload/"+draft.id;
-  if(cover)await call(root+"/cover","PUT",cover,signal);
+  if(cover && !draft.cover)await call(root+"/cover","PUT",cover,signal);
   const parts:Part[]=[];
   for(let pos=0;pos<file.size;pos+=PART){
     const n=parts.length+1,chunk=file.slice(pos,pos+PART);

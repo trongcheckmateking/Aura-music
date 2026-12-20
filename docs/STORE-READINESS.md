@@ -13,6 +13,7 @@ Sao lưu và kiểm tra khả năng khôi phục trước khi chạy trên dữ 
 | 0005_library.sql | Tâm trạng, kích thước Opus, playlists, playlist_items, follows, upload_parts | Chủ khác không thể xem hoặc sửa playlist. Chọn lại đúng tệp sau mất mạng. |
 | 0006_plays.sql | Bộ đếm ngày, phiên chống đếm lặp và muối riêng của D1 | Kiểm tra mốc 30 giây, lượt lặp, ngày UTC+7. Không xuất bảng app_secret. |
 | 0007_operations.sql | Hồ sơ bản quyền và hạn mức | Kiểm tra hạn mức và quyền truy cập hàng chờ. |
+| 0008_storage.sql | Dung lượng giữ chỗ, khóa nộp bài và thống kê ngày | So sánh `storage_state.used` với `sum(bytes)` từ `storage_objects`. Kiểm kê R2 trước khi mở lại đăng bài. |
 
 Kiểm tra số bản thu, trạng thái và liên kết R2 trước và sau. Khi lỗi, dừng chuyển lưu lượng và sửa tiến bằng migration mới, hoặc quay về Worker tương thích. Không xóa dữ liệu để chạy lại. Dùng [hướng dẫn kiểm thử](../README.md) cho từng lần phát hành.
 
@@ -21,6 +22,9 @@ Kiểm tra số bản thu, trạng thái và liên kết R2 trước và sau. Kh
 | Biến | Công dụng |
 | --- | --- |
 | `DB`, `BUCKET` | Binding D1 và R2. Không dùng cấu hình local-only cho production. |
+| `AURA_ADMIN_IDS` | Danh sách ID đã xác thực, phân tách bằng dấu phẩy. Để trống sẽ khóa API quản trị dung lượng. |
+| `AURA_RESERVED_BYTES` | Số byte dành cho kho R2 khác trong cùng tài khoản. Mặc định 0. Giá trị sai định dạng số nguyên không âm khiến hệ thống ngừng nhận tệp. |
+| `AURA_CF_ACCOUNT_ID`, `AURA_CF_ANALYTICS_TOKEN` | Tùy chọn. ID tài khoản và secret chỉ đọc Account Analytics, giới hạn vào đúng tài khoản. Xem [hướng dẫn vận hành](DEPLOYMENT.md). |
 | `AURA_MODERATOR_IDS`, `AURA_MODERATOR_EMAILS` | Danh sách ID riêng của Site hoặc email được cổng xác thực, phân tách bằng dấu phẩy. Nếu thiếu cả hai, dừng tiếp nhận nhạc. Không đưa danh sách vào Git. |
 | `AURA_MODERATION_WEBHOOK` | Bí mật chứa URL HTTPS nhận POST JSON, ví dụ `{"event":"pending","queue":"/kiem-duyet"}`. Các loại khác gồm report, report-artist, copyright. Không gửi tên, email, lý do. Không theo chuyển hướng. Sau 2 giây hoặc khi đích lỗi, kiểm tra cảnh báo và hàng chờ thủ công. Chưa có cơ chế thử lại bền vững. |
 | `AURA_ORIGIN` | Nguồn HTTPS cho canonical, Open Graph, robots và sitemap. Mặc định dùng tên miền AURA Music hiện tại. Sitemap giới hạn 50.000 URL, cần chia tệp khi vượt. |
@@ -29,7 +33,7 @@ Kiểm tra số bản thu, trạng thái và liên kết R2 trước và sau. Kh
 
 Cổng xác thực phải loại bỏ header khách tự nhận danh tính. Đường đọc mã người dùng duy nhất là `identity(req)`. Kiểm tra tài khoản người duyệt bằng đăng nhập thật ở staging. Không bật Worker riêng với header chưa xác thực.
 
-Giới hạn mỗi phút theo thao tác gồm sửa hồ sơ 12, ảnh 12, yêu thích 60, từng loại báo cáo thường 8, bản quyền 4, tạo lượt tải 12, thao tác upload 120, playlist 90, theo dõi và chặn 60 mỗi loại, lượt nghe 60 và kiểm duyệt 90. Tài khoản dùng mã băm định danh, khách dùng giá trị băm địa chỉ từ Cloudflare. Hạn mức nghe xét tài khoản hoặc cookie phiên khách, dự phòng bằng băm IP. HTTP 429 có Retry-After. Tính theo byte đã yêu cầu, gồm cả Range. Có thể tính dư do yêu cầu bị hủy, cấp trước tối đa 4 MiB cho khoảng nhỏ và thay isolate. Tệp có sẵn trong cache trình duyệt không đi qua Worker. Giới hạn ứng dụng không thay thế kiểm soát lưu lượng ở biên.
+Giới hạn mỗi phút theo thao tác gồm sửa hồ sơ 12, ảnh 12, yêu thích 60, từng loại báo cáo thường 8, bản quyền 4, tạo lượt tải 12, thao tác upload 120, playlist 90, theo dõi và chặn 60 mỗi loại, lượt nghe 60, kiểm duyệt 90 và thao tác ghi của quản trị dung lượng 12. Tài khoản dùng mã băm định danh, khách dùng giá trị băm địa chỉ từ Cloudflare. Hạn mức nghe xét tài khoản hoặc cookie phiên khách, dự phòng bằng băm IP. HTTP 429 có Retry-After. Tính theo byte đã yêu cầu, gồm cả Range. Có thể tính dư do yêu cầu bị hủy, cấp trước tối đa 4 MiB cho khoảng nhỏ và thay isolate. Tệp có sẵn trong cache trình duyệt không đi qua Worker. Giới hạn ứng dụng không thay thế kiểm soát lưu lượng ở biên.
 
 ## Quy trình duyệt
 

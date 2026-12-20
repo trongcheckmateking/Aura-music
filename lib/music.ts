@@ -25,6 +25,7 @@ export type Song = {
   licenseUrl?: string | null;
 };
 export type Account = {
+  admin?:boolean;
   authenticated: boolean;
   profile: Profile | null;
   likes: string[];
@@ -88,8 +89,8 @@ export const originals: Song[] = [
 export const verified = (s: Song) => s.lossless_verified === 1 && ["FLAC","WAV"].includes(s.format);
 export const formatLabel = (s: Song) => ["FLAC","WAV"].includes(s.format) && !verified(s)
   ? s.format + " (chưa xác minh)" : s.format;
-export const PART = 5 * 1024 * 1024,
-  MAX = 300 * 1024 * 1024;
+export const PART = 5 * 1024 * 1024;
+export {ACCOUNT_BYTES as MAX} from "./capacity.ts";
 export const blankAccount: Account = {
   authenticated: false,
   profile: null,

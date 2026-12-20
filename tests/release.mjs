@@ -1,5 +1,6 @@
 // Run in an isolated local Workers runtime with disposable D1 and R2 bindings.
 import {execFileSync} from "node:child_process";
+import {testStorage} from "./storage.mjs";
 import { Miniflare } from "miniflare";
 import { readFileSync, globSync } from "node:fs";
 import { strict as assert } from "node:assert";
@@ -13,6 +14,7 @@ const code = buildSync({
 }).outputFiles[0].text;
 const production = process.argv.includes("--built");
 const alerts=[];
+let analyticsDown=false;
 const mf = new Miniflare({
   modules: true,
   ...(production
@@ -26,8 +28,18 @@ const mf = new Miniflare({
         compatibilityFlags: ["nodejs_compat"],
       }
     : { script: code + "\nexport default {fetch(req,e){return api(req,e)}}" }),
-  bindings: { AURA_MODERATOR_IDS: "reviewer", AURA_MODERATION_WEBHOOK:"https://mock.invalid/events" },
+  bindings: { AURA_ADMIN_IDS:"owner", AURA_CF_ACCOUNT_ID:"1".repeat(32), AURA_CF_ANALYTICS_TOKEN:"test-analytics-secret", AURA_MODERATOR_IDS: "reviewer", AURA_MODERATION_WEBHOOK:"https://mock.invalid/events" },
   outboundService:async request=>{
+    if(request.url==="https://api.cloudflare.com/client/v4/graphql"){
+      assert.equal(request.headers.get("authorization"),"Bearer test-analytics-secret");
+      const {query}=await request.json();
+      for(const dataset of ["d1AnalyticsAdaptiveGroups","workersInvocationsAdaptive","r2OperationsAdaptiveGroups"])assert.ok(query.includes(dataset));
+      if(analyticsDown)return Response.json({errors:[{message:"test-analytics-secret"}]});
+      return Response.json({data:{viewer:{accounts:[{
+        w:[{sum:{requests:80500}}],d:[{sum:{rowsRead:148,rowsWritten:38}}],
+        r:[["GetObject",230],["HeadObject",1],["PutObject",47],["DeleteObject",2],["New",7]].map(([actionType,requests])=>({dimensions:{actionType},sum:{requests}}))
+      }]}}});
+    }
     assert.equal(request.url,"https://mock.invalid/events");
     const data=await request.json();alerts.push(data);
     return new Response(null,{status:data.event==="report"?503:204});
@@ -47,6 +59,7 @@ try {
       await db.prepare("INSERT INTO songs(id,owner,title,keywords,genre,bytes,duration,format,created,published,rights_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind("legacy-track","legacy-user","Legacy Song","legacy song","Lo-fi",100,8,"FLAC",1,2,1).run();
     }
   }
+  assert.equal(await db.prepare("SELECT used FROM storage_state").first("used"),100,"existing tracks backfilled");
   const req = async (
     user,
     path,
@@ -132,6 +145,7 @@ try {
     genre: "Lo-fi",
     bytes: source.length,
   };
+  await testStorage({db,mf,req,form,pic,analyticsDown:x=>{analyticsDown=x}});
   await req("one", "upload", "POST", { ...form, rights: false }, 400);
   await req(
     "one",
@@ -173,10 +187,18 @@ try {
   await req("two","moderation/"+id,"POST",{action:"approve",reason:"Approved in a local test"},404);
   assert.equal((await req("reviewer","moderation")).pending[0].id,id);
   const approve = issue => req("reviewer","moderation/"+issue,"POST",{action:"approve",reason:"Approved in a local test"});
-  const opus=execFileSync("ffmpeg",["-v","error","-i","public/music/t0.flac","-c:a","libopus","-b:a","96k","-f","ogg","-"]);
+  // Keep the valid fixture below a socket buffer. Early 404/409 responses can close an unread PUT.
+  const opus=execFileSync("ffmpeg",["-v","error","-i","public/music/t0.flac","-t","1","-c:a","libopus","-b:a","96k","-f","ogg","-"]);
   await req("one","moderation/"+id+"/opus","PUT",opus,404);
   await req("reviewer","moderation/"+id+"/opus","PUT",Buffer.alloc(128),400);
+  const preOpus=await req("owner","admin/usage");
+  assert.equal(preOpus.storage.opus,0);
   await req("reviewer","moderation/"+id+"/opus","PUT",opus);
+  const postOpus=await req("owner","admin/usage");
+  assert.equal(postOpus.storage.opus,opus.length);
+  assert.equal(postOpus.storage.art,2*pic.length);
+  assert.equal((await req("one","quota")).used,source.length);
+  await req("reviewer","moderation/"+id+"/opus","PUT",opus,409);
   await req(null,"listen/"+id+"/opus","GET",null,404);
   await req("reviewer","moderation/"+id,"POST",{action:"approve",reason:"Đã kiểm tra nguồn",lossless_verified:true});
   const approved = (await req(null,"catalog?song="+id)).songs[0];
@@ -192,12 +214,15 @@ try {
     const profile=await page("/nghe-si/nghet");
     assert.ok(profile.includes('property="og:title"') && profile.includes(artist.name),"Artist OG missing");
     const titles=new Set();
-    for(const path of ["/","/tim/nhac","/thu-vien","/ca-nhan","/cai-dat","/tat-ca","/dieu-khoan","/rieng-tu","/xoa-tai-khoan","/tai-khoan","/thong-ke","/kiem-duyet","/ban-quyen"]){
+    for(const path of ["/","/tim/nhac","/thu-vien","/ca-nhan","/cai-dat","/tat-ca","/dieu-khoan","/rieng-tu","/xoa-tai-khoan","/tai-khoan","/thong-ke","/kiem-duyet","/quan-tri","/ban-quyen"]){
       const doc=await page(path);
       const title=doc.match(/<title>([^<]+)<\/title>/)?.[1];
       assert.ok(title && !titles.has(title) && doc.includes('name="description"'),path+" needs distinct metadata, got "+title);
       titles.add(title);
     }
+    const adminDoc=await page("/quan-tri");
+    assert.ok(!adminDoc.includes("test-analytics-secret"));
+    assert.match(await page("/robots.txt"),/Disallow: \/quan-tri/);
     const sitemap=await page("/sitemap.xml");
     assert.ok(sitemap.includes("/bai/"+id) && sitemap.includes("/nghe-si/nghet"));
     assert.ok((await page("/robots.txt")).includes("/sitemap.xml"));
@@ -428,6 +453,22 @@ try {
   assert.ok((await req("reviewer","moderation")).pending.some(s=>s.id===m.id));
   const {api} = await import("data:text/javascript;base64,"+Buffer.from(code).toString("base64"));
   assert.equal((await api(new Request("https://test.local/api/catalog"),{DB:db,AURA_DEMO:"1"}).then(r=>r.json())).songs.filter(s=>s.id.startsWith("aura-")).length,9);
+  const ownerRequest=path=>new Request("https://test.local/api/"+path,{headers:{"oai-authenticated-user-id":"owner"}});
+  const localSettings={DB:db,BUCKET:r2,AURA_ADMIN_IDS:"owner",AURA_RESERVED_BYTES:"9500000000"};
+  const denied=await api(ownerRequest("admin/usage"),{DB:db,BUCKET:r2});
+  assert.equal(denied.status,404);
+  const localUsage=await api(ownerRequest("admin/usage"),localSettings);
+  assert.match(localUsage.headers.get("cache-control"),/no-store/);
+  const detail=await localUsage.json();
+  assert.equal(detail.analytics,"off");assert.equal(detail.intake,false);
+  assert.equal(detail.storage.reserved,9500000000);
+  assert.equal((await api(ownerRequest("quota"),{...localSettings,AURA_MODERATOR_IDS:"reviewer"}).then(r=>r.json())).paused,true);
+  assert.equal((await api(ownerRequest("quota"),{...localSettings,AURA_RESERVED_BYTES:"bad",AURA_MODERATOR_IDS:"reviewer"}).then(r=>r.json())).paused,true);
+  const before=await db.prepare("SELECT used FROM storage_state").first("used");
+  const failing=await api(new Request("https://test.local/api/upload",{method:"POST",headers:{"oai-authenticated-user-id":"quota2","x-aura":"1"},body:JSON.stringify(form)}),
+    {DB:db,BUCKET:{async createMultipartUpload(){throw Error("offline")}},AURA_MODERATOR_IDS:"reviewer"});
+  assert.equal(failing.status,500);
+  assert.equal(await db.prepare("SELECT used FROM storage_state").first("used"),before,"failed initiation frees reservation");
   const cookie="aura_sid="+crypto.randomUUID();
   const probe=(method,cookie)=>api(new Request("https://test.local/api/listen/"+wav.id,{method,headers:{Cookie:cookie,Range:"bytes=0-15"}}),
     {DB:db,BUCKET:r2,AURA_LISTEN_BYTES_HOUR:"16"});
@@ -472,6 +513,9 @@ try {
   assert.equal(await r2.head("audio/"+unfinished.id),null);
   assert.equal(await r2.head("art/" + avatar.split("/").at(-1)),null);
   await req(null,"listen/"+wav.id,"GET",null,404);
+  const finalUsage=await req("owner","admin/usage");
+  assert.equal(finalUsage.storage.art+finalUsage.storage.drafts+finalUsage.storage.opus,0);
+  assert.ok(finalUsage.month.listens>0 && finalUsage.month.classB>0);
   await db.prepare("DELETE FROM songs WHERE id='legacy-track'").run();
   assert.equal((await req(null,"catalog")).songs[0].id,"aura-0");
   assert.equal((await api(new Request("https://test.local/api/catalog"),{DB:db, AURA_DEMO:"1"}).then(x=>x.json())).songs.length,9);

@@ -9,9 +9,15 @@ Website tiếng Việt cho nghệ sĩ tự phát hành và người nghe tìm nh
 - **Khám phá** có bộ lọc thể loại, tâm trạng, thịnh hành trong 7 ngày và Góc Lossless. Người duyệt phải xác minh nguồn FLAC hoặc WAV trước khi bài vào góc này. Phổ tần là công cụ hỗ trợ. Thông số tệp không chứng minh lịch sử mã hóa hay bản quyền.
 - **Thư viện** lưu tối đa 40 mục yêu thích của khách trên thiết bị. Khi đã có hồ sơ, bạn có thể tạo 30 danh sách riêng, mỗi danh sách 100 bản phát hành, và theo dõi tối đa 500 nghệ sĩ. Từ trang bài hát hoặc hộp chất lượng phát, chọn “Thêm vào danh sách”. Trong Thư viện, chọn tên playlist để đổi tên, đổi thứ tự và bỏ bài.
 - **Cá nhân** cho phép đăng ký bằng cổng đăng nhập hiện tại, chỉnh hồ sơ, gửi nhạc và xem thống kê tại `/thong-ke`. Chủ bài có thể xem lý do ở `/tai-khoan`, xóa bản từ chối, gửi bản mới hoặc khiếu nại. Yêu cầu bản quyền có biểu mẫu riêng tại `/ban-quyen`.
-- Định dạng nguồn gồm FLAC, WAV PCM và MP3. Mỗi bản tối đa 300 MiB, dài 1 giây đến 2 giờ. Mỗi tài khoản có 1 GiB âm thanh nguồn, tối đa 100 bản và 4 bản nháp. Khi mất mạng, chọn lại cùng tệp với cùng thông tin trong 24 giờ trên cùng trình duyệt. Ứng dụng so khớp mã băm từng phần 5 MiB và kiểm tra tiến độ với D1 trước khi gửi tiếp. Nếu trình duyệt chặn lưu bộ nhớ cục bộ, chức năng tiếp tục sau khi tải lại trang có thể không hoạt động.
+- Định dạng nguồn gồm FLAC, WAV PCM và MP3. Mỗi bản dài 1 giây đến 2 giờ. Mỗi tài khoản có tổng cộng 300 MB nhạc gốc (300.000.000 byte) kể cả bản nháp, tối đa 100 bản và 4 bản nháp. Khi mất mạng, chọn lại cùng tệp với cùng thông tin trong 24 giờ trên cùng trình duyệt. Ứng dụng so khớp mã băm từng phần 5 MiB và kiểm tra tiến độ với D1 trước khi gửi tiếp. Nếu trình duyệt chặn lưu bộ nhớ cục bộ, chức năng tiếp tục sau khi tải lại trang có thể không hoạt động.
 - Đường dẫn công khai là `/bai/[id]`, `/nghe-si/[handle]` và `/tim/[q]`. Các liên kết cũ như `#song/…` và `#@…` được chuyển ở trình duyệt. Hình và tiêu đề chia sẻ được tạo phía máy chủ cho nội dung công khai.
 - Ứng dụng đo thời gian phát, loại trừ khoảng tua. Máy chủ yêu cầu phiên bắt đầu ít nhất 30 giây trước khi ghi nhận. Trong cửa sổ 30 phút mỗi bài, chỉ phiên đầu tiên trên cùng địa chỉ mạng được ghi nhận. D1 lưu khóa băm có muối, thống kê ngày theo UTC+7 và dọn khóa hết hạn khi bắt đầu lượt mới. Cách này có thể đếm thiếu người dùng chung mạng. Trình phát ngoại tuyến độc lập không gửi lượt nghe.
+
+## Quản trị dung lượng
+
+- Xem dung lượng còn trống tại **Cá nhân → Đăng nhạc**. Kho chung cảnh báo từ 8 GB và từ chối tệp nếu thêm vào sẽ vượt 9,5 GB. Kho chung tính cả ảnh, Opus và toàn bộ tệp gốc đang tải dở.
+- Tài khoản trong `AURA_ADMIN_IDS` mở **Cá nhân → Quản trị dung lượng** tại `/quan-tri` để kiểm kê R2, khóa hoặc mở đăng bài, xem lượng yêu cầu và chỉ số Cloudflare nếu đã kết nối. Quyền này độc lập với quyền kiểm duyệt.
+- Cần migration `0008_storage.sql`. Xem [triển khai và chi phí](docs/DEPLOYMENT.md) để cấu hình trước khi đưa lên Cloudflare riêng. Cảnh báo yêu cầu không tự ngắt phát nhạc và không bảo đảm hóa đơn bằng 0.
 
 ## Cài ứng dụng và nghe khi khóa máy
 

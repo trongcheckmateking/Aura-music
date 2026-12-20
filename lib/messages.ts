@@ -348,6 +348,13 @@ export const messages:Record<string,readonly [string,string,string,string]>={
   "Đang gửi…": ["Sending…","送信中…","전송 중…","正在发送…"],
   "Gửi yêu cầu bản quyền": ["Send copyright request","著作権に関する申請を送信","저작권 요청 제출","提交版权请求"],
   "Cài AURA": ["Install AURA","AURA を追加","AURA 설치","安装 AURA"],
+  "Quản trị dung lượng":["Usage dashboard","使用量管理","사용량 관리","用量管理"],
+  "Kho nhạc của bạn":["Your storage","音楽ストレージ","내 음악 저장 공간","音乐空间"],
+  "Dung lượng nhạc gốc":["Original audio storage","原音の使用量","원본 음원 용량","原始音频用量"],
+  "Còn trống":["Available","空き容量","남은 용량","可用"],
+  "Bản nháp":["Drafts","下書き","초안","草稿"],
+  "Đang ngưng nhận bài mới. Bản nháp đã giữ chỗ vẫn có thể tiếp tục.":["New uploads are paused. You can resume reserved drafts.","新規投稿は停止中です。予約済みの下書きは再開できます。","새 업로드가 중지되었습니다. 예약된 초안은 이어서 올릴 수 있습니다.","已暂停新上传。已预留空间的草稿可以继续。"],
+  "Không đủ chỗ cho bài mới. Nếu đây là bản nháp, hãy chọn lại đúng tệp và thông tin.":["Not enough room for a new upload. To resume a draft, select the same file and details.","空き容量が足りません。下書きの再開には同じファイルと情報を選んでください。","공간이 부족합니다. 초안을 이어서 올리려면 동일한 파일과 정보를 선택하세요.","空间不足。若要续传草稿，请选择相同的文件并填写相同的信息。"],
 };
 const columns = {en:0,ja:1,ko:2,"zh-Hans":3} as const;
 export function translator(language:Language){

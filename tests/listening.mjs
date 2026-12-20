@@ -32,11 +32,12 @@ test("After a failed 2nd part, reselecting the file sends only the missing part"
   Object.defineProperty(globalThis,"localStorage",{configurable:true,value:{getItem:k=>map.get(k),setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)}});
   t.after(()=>{if(old)Object.defineProperty(globalThis,"localStorage",old);else delete globalThis.localStorage});
   const file=new File([new Uint8Array(5300000)],"song.wav");
-  const run=()=>uploadSong(file,null,{owner:"test",title:"Hello"},()=>{},new AbortController().signal);
-  let connected=false,first=0,create=0;
+  const run=()=>uploadSong(file,new Blob(["cover"]),{owner:"test",title:"Hello"},()=>{},new AbortController().signal);
+  let connected=false,first=0,create=0,art=0;
   t.mock.method(globalThis,"fetch",async(path,options)=>{
     if(path==="/api/upload"){create++;return Response.json(draft)}
     if(options.method==="GET")return Response.json(draft);
+    if(path.endsWith("cover")){art++;draft.cover="/api/art/test";return Response.json({ok:true})}
     if(path.endsWith("publish")){
       assert.equal(JSON.parse(options.body).parts.length,2);
       return Response.json({id,status:"pending"});
@@ -49,5 +50,5 @@ test("After a failed 2nd part, reselecting the file sends only the missing part"
   assert.equal(map.size,1);
   connected=true;
   assert.equal((await run()).id,id);
-  assert.equal(first,1);assert.equal(create,1);assert.equal(map.size,0);
+  assert.equal(art,1);assert.equal(first,1);assert.equal(create,1);assert.equal(map.size,0);
 });
