@@ -203,7 +203,11 @@ export function GlassNav({ children, current, mobile = false }: {
       links[index].click();
     };
     const stopNativeDrag = (e:DragEvent) => e.preventDefault();
-    const lost = (e:PointerEvent) => {if (drag?.active && drag.pointer===e.pointerId) cancel();};
+    // Touch initially captures on the link (sometimes its SVG). Its loss
+    // bubbles here when the rail takes over and must not cancel the drag.
+    const lost = (e:PointerEvent) => {
+      if (e.target===root && drag?.active && drag.pointer===e.pointerId) cancel();
+    };
     root.addEventListener("lostpointercapture",lost);
     root.addEventListener("dragstart", stopNativeDrag);
     root.addEventListener("keydown", key);
