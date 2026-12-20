@@ -1,4 +1,5 @@
 "use client";
+import {useText} from "@/app/preferences";
 
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { AudioLines, RotateCcw } from "lucide-react";
@@ -119,6 +120,7 @@ export function playerOrigin(dialog: HTMLDialogElement) {
 
 const defaults = 70;
 export function MaterialSettings({src,title}:{src:string;title:string}) {
+  const t=useText();
   const [level, setLevel] = useState(() =>
     Math.round(100 * Number(document.documentElement.style.getPropertyValue("--clarity") || defaults/100)));
   const [bounce,setBounce] = useState(() => Math.round(100*bounceLevel()));
@@ -163,24 +165,24 @@ export function MaterialSettings({src,title}:{src:string;title:string}) {
       </div>
     </div>
     <label className="clarityControl">
-      <span className="between">Độ trong của kính <strong>{system.flat ? "Theo thiết bị" : level+"%"}</strong></span>
+      <span className="between">{t("Độ trong của kính")} <strong>{system.flat ? t("Theo thiết bị") : level+"%"}</strong></span>
       <input type="range" min="0" max="100" step="1" value={system.flat ? 0 : level}
-        aria-label="Độ trong của kính" disabled={system.flat}
+        aria-label={t("Độ trong của kính")} disabled={system.flat}
         style={{"--pos":(system.flat ? 0 : level)+"%"} as CSSProperties}
         onChange={e=>change(Number(e.target.value),still)} />
     </label>
     <label className="clarityControl">
-      <span className="between">Độ nảy <strong>{system.still || still ? "Đã tắt" : bounce+"%"}</strong></span>
+      <span className="between">{t("Độ nảy")} <strong>{system.still || still ? t("Đã tắt") : bounce+"%"}</strong></span>
       <input type="range" min="0" max="100" step="1" value={bounce}
-        aria-label="Độ nảy" aria-valuetext={bounce+"%"} disabled={system.still || still}
+        aria-label={t("Độ nảy")} aria-valuetext={bounce+"%"} disabled={system.still || still}
         style={{"--pos":bounce+"%"} as CSSProperties}
         onChange={e=>change(level,still,Number(e.target.value))}/>
     </label>
     <label className="motionChoice">
-      <span>Giảm chuyển động{system.still && <small>Đang bật trên thiết bị</small>}</span>
+      <span>{t("Giảm chuyển động")}{system.still && <small>{t("Đang bật trên thiết bị")}</small>}</span>
       <input type="checkbox" role="switch" checked={system.still || still} disabled={system.still}
         onChange={e=>change(level,e.target.checked)} />
     </label>
-    <button className="btn soft resetMaterial" onClick={()=>change(defaults,false,Math.round(100*defaultBounce))}><RotateCcw/>Khôi phục mặc định</button>
+    <button className="btn soft resetMaterial" onClick={()=>change(defaults,false,Math.round(100*defaultBounce))}><RotateCcw/>{t("Khôi phục mặc định")}</button>
   </>;
 }

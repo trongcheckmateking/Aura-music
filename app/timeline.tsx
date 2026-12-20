@@ -1,4 +1,5 @@
 "use client";
+import {useText} from "@/app/preferences";
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { seconds } from "@/lib/client";
 
@@ -10,6 +11,7 @@ type Props = {
 
 // Keep frequent playback updates local to the active progress bars.
 export function Timeline({ audio, source, total }: Props) {
+  const t=useText();
   const [elapsed, setElapsed] = useState(0);
   const dragging = useRef(false);
   useEffect(() => {
@@ -43,7 +45,7 @@ export function Timeline({ audio, source, total }: Props) {
       <small>{seconds(current)}</small>
       <input
         type="range"
-        aria-label="Tua bài hát"
+        aria-label={t("Tua bài hát")}
         aria-valuetext={seconds(current) + " / " + seconds(total)}
         min={0}
         max={total || 1}

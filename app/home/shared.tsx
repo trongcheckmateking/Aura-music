@@ -1,4 +1,5 @@
 "use client";
+import {useText} from "@/app/preferences";
 
 import { type ReactNode } from "react";
 import { AudioLines } from "lucide-react";
@@ -41,10 +42,11 @@ export function Portrait({ person }: { person: Profile }) {
   );
 }
 export function Mark({ s }: { s: Song }) {
+  const t=useText();
   return (
     <span className="mark">
       <AudioLines size={15} />
-      {formatLabel(s)}
+      {t(formatLabel(s))}
     </span>
   );
 }

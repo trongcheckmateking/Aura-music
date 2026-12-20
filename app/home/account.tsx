@@ -1,13 +1,15 @@
 "use client";
+import {useText} from "@/app/preferences";
 
 import type {HomeProps} from "./use-aura";
-import { AudioLines, CloudUpload, Heart, UserRound, LogOut, SlidersHorizontal, Layers, ShieldCheck, CircleUserRound, Pencil, Flag } from "lucide-react";
+import { AudioLines, CloudUpload, Heart, UserRound, LogOut, SlidersHorizontal, Layers, ShieldCheck, CircleUserRound, Pencil, Flag, Settings2 } from "lucide-react";
 import { originals } from "@/lib/music";
 import { Playlists } from "@/app/library";
 import { LocalTracks, InstallLink, OfflinePanel } from "@/app/pwa";
 import { Portrait } from "./shared";
 
 export function AccountPage({view}:HomeProps){
+  const t=useText();
   const { open, liked, personal } = view.navigation;
   const { current, queue, playing, play } = view.player;
   const { account, loaded, me, likes, needProfile, upload } = view.account;
@@ -25,47 +27,48 @@ export function AccountPage({view}:HomeProps){
                   {me ? <Portrait person={me} /> : <UserRound aria-hidden="true" />}
                 </div>
                 <div>
-                  <div className="kicker">CÁ NHÂN</div>
+                  <div className="kicker">{t("CÁ NHÂN")}</div>
                   <h1 id="personal-title">
-                    {me?.name || (!loaded ? "Đang tải…" : account.authenticated ? "Hồ sơ của bạn" : "Chế độ khách")}
+                    {me?.name || (!loaded ? t("Đang tải…") : account.authenticated ? t("Hồ sơ của bạn") : t("Chế độ khách"))}
                   </h1>
                   {loaded && (
                     <p>{me ? "@" + me.handle : account.authenticated
-                      ? "Hoàn tất hồ sơ để đăng nhạc."
-                      : "Đăng nhập để đăng nhạc và đồng bộ thư viện."}</p>
+                      ? t("Hoàn tất hồ sơ để đăng nhạc.")
+                      : t("Đăng nhập để đăng nhạc và đồng bộ thư viện.")}</p>
                   )}
                 </div>
               </div>
               <div className="personalActions">
                 <button className="btn mint" onClick={upload} disabled={!loaded}>
-                  <CloudUpload /> Đăng nhạc
+                  <CloudUpload /> {t("Đăng nhạc")}
                 </button>
                 {me && <button className="btn soft" onClick={() => open("profile")}>
-                  <Pencil /> Sửa hồ sơ
+                  <Pencil /> {t("Sửa hồ sơ")}
                 </button>}
               </div>
             </div>
             <div className="personalLinks">
+              <button className="openSettings" onClick={()=>open("settings")}><Settings2 />{t("Cài đặt")}</button>
               <InstallLink pwa={pwa} show={()=>open("install")}/>
               {me ? (
-                <a href={"/nghe-si/" + me.handle}><CircleUserRound />Trang công khai</a>
+                <a href={"/nghe-si/" + me.handle}><CircleUserRound />{t("Trang công khai")}</a>
               ) : (
                 <button onClick={() => needProfile("personal")} disabled={!loaded}>
-                  <CircleUserRound />{account.authenticated ? "Hoàn tất hồ sơ" : "Tạo trang cá nhân"}
+                  <CircleUserRound />{account.authenticated ? t("Hoàn tất hồ sơ") : t("Tạo trang cá nhân")}
                 </button>
               )}
-              <a href="/thu-vien"><Heart />Bài hát yêu thích <span>{likes.length}</span></a>
-              <button onClick={() => open("studio")}><SlidersHorizontal />Bộ chỉnh âm</button>
-              <button onClick={() => open("material")}><Layers />Kính và chuyển động</button>
+              <a href="/thu-vien"><Heart />{t("Bài hát yêu thích")} <span>{likes.length}</span></a>
+              <button onClick={() => open("studio")}><SlidersHorizontal />{t("Bộ chỉnh âm")}</button>
+              <button onClick={() => open("material")}><Layers />{t("Kính và chuyển động")}</button>
               {me && (
                 <>
-                  <a href="/thong-ke"><AudioLines/>Thống kê nghệ sĩ</a>
-                  <a href="/tai-khoan"><ShieldCheck />Quyền riêng tư và nhạc đã gửi</a>
-                  {account.moderator && <a href="/kiem-duyet"><Flag />Bảng kiểm duyệt</a>}
+                  <a href="/thong-ke"><AudioLines/>{t("Thống kê nghệ sĩ")}</a>
+                  <a href="/tai-khoan"><ShieldCheck />{t("Quyền riêng tư và nhạc đã gửi")}</a>
+                  {account.moderator && <a href="/kiem-duyet"><Flag />{t("Bảng kiểm duyệt")}</a>}
                 </>
               )}
               {account.authenticated && (
-                <a href="/signout-with-chatgpt?return_to=%2F" target="_top"><LogOut />Đăng xuất</a>
+                <a href="/signout-with-chatgpt?return_to=%2F" target="_top"><LogOut />{t("Đăng xuất")}</a>
               )}
             </div>
           </section>
@@ -77,8 +80,8 @@ export function AccountPage({view}:HomeProps){
           {pwa.downloaded && originals.map(s=>songRow(s,originals,true))}
         </OfflinePanel>}
         {liked && !me && <aside className="guestNote">
-          <div><strong>Thư viện trên thiết bị này</strong><br />Bài yêu thích không đồng bộ sang thiết bị khác khi dùng chế độ khách.</div>
-          <button className="btn soft" onClick={() => needProfile("library")}>Dùng tài khoản</button>
+          <div><strong>{t("Thư viện trên thiết bị này")}</strong><br />{t("Bài yêu thích không đồng bộ sang thiết bị khác khi dùng chế độ khách.")}</div>
+          <button className="btn soft" onClick={() => needProfile("library")}>{t("Dùng tài khoản")}</button>
         </aside>}
   </>);
 }

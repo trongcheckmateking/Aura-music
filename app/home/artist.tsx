@@ -1,4 +1,5 @@
 "use client";
+import {useText} from "@/app/preferences";
 
 import type {HomeProps} from "./use-aura";
 import { go } from "@/lib/routes";
@@ -9,6 +10,7 @@ import { Follow } from "@/app/library";
 import { Icon, Portrait } from "./shared";
 
 export function ArtistPage({view}:HomeProps){
+  const t=useText();
   const { open, setError, say, setReportedArtist, artist, refresh, sharing } = view.navigation;
   const { current, now, lineup, length, audio, play, setReady, playIcon } = view.player;
   const { setAccount, me, needProfile, upload } = view.account;
@@ -19,7 +21,7 @@ export function ArtistPage({view}:HomeProps){
           <section className="profileHero">
             <Portrait person={person} />
             <div>
-              <div className="kicker">TRANG CÁ NHÂN</div>
+              <div className="kicker">{t("TRANG CÁ NHÂN")}</div>
               <h1>{person.name}</h1>
               <p>@{person.handle}</p>
               {person.bio && <p className="bio">{person.bio}</p>}
@@ -28,14 +30,14 @@ export function ArtistPage({view}:HomeProps){
                   <>
                     <button className="btn mint" onClick={upload}>
                       <CloudUpload />
-                      Đăng nhạc
+                      {t("Đăng nhạc")}
                     </button>
                     <button
                       className="btn soft"
                       onClick={() => open("profile")}
                     >
                       <Pencil />
-                      Sửa hồ sơ
+                      {t("Sửa hồ sơ")}
                     </button>
                   </>
                 ) : all.length ? (
@@ -43,7 +45,7 @@ export function ArtistPage({view}:HomeProps){
                     className="btn mint"
                     onClick={() => play(all[0], all)}
                   >
-                    {playIcon(all[0])} Phát nhạc
+                    {playIcon(all[0])} {t("Phát nhạc")}
                   </button>
                 ) : null}
                 {person.handle !== me?.handle && !originals.some((s) => s.handle === person.handle) && (
@@ -54,7 +56,7 @@ export function ArtistPage({view}:HomeProps){
                       setReportedArtist(person);
                       setError("");
                       open("report-artist");
-                    }}>Báo cáo nghệ sĩ</button>
+                    }}>{t("Báo cáo nghệ sĩ")}</button>
                     <button className="btn soft" onClick={async () => {
                       if (needProfile()) return;
                       try {
@@ -68,13 +70,13 @@ export function ArtistPage({view}:HomeProps){
                         else lineup((items) => items.filter((item) => item.handle !== person.handle));
                         go("home");
                         refresh();
-                        say("Đã chặn nghệ sĩ.");
+                        say(t("Đã chặn nghệ sĩ."));
                       } catch (error) { say((error as Error).message); }
-                    }}>Chặn nghệ sĩ</button>
+                    }}>{t("Chặn nghệ sĩ")}</button>
                   </>
                 )}
                 <Icon
-                  name="Chia sẻ trang"
+                  name={t("Chia sẻ trang")}
                   click={() => sharing("@" + person.handle)}
                 >
                   <Share2 />

@@ -1,8 +1,9 @@
 // Cache only explicit downloads, static assets and the public offline player.
-const SHELL = "aura-shell-5";
+const SHELL = "aura-shell-6";
 const MUSIC = "aura-originals-1";
 const ASSETS = ["/pwa/offline.html","/pwa/offline.css","/pwa/offline.js","/pwa/media.js",
   "/pwa/collection.js","/pwa/playlist.json","/pwa/icon-180.png","/pwa/icon-192.png","/pwa/icon-512.png",
+  "/fonts/aura-inter-400.woff","/fonts/aura-inter-700.woff","/fonts/roboto-400.woff","/fonts/roboto-700.woff",
   "/pwa/maskable-512.png","/manifest.webmanifest","/favicon.svg"];
 const sample = /^\/music\/(?:t\d+\.(?:flac|mp3|wav)|cover-\d+\.webp)$/;
 const shared = /^\/api\/(?:listen|art)\/[a-f0-9-]{36}$/;

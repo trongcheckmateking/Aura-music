@@ -14,6 +14,7 @@ type Modal =
   | "report"
   | "report-artist"
   | "install"
+  | "settings"
   | "material"
   | "studio"
   | "quality"

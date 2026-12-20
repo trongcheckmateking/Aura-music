@@ -1,4 +1,5 @@
 "use client";
+import {useText} from "@/app/preferences";
 
 import type {HomeProps} from "./use-aura";
 import { AudioLines, ChevronLeft, ChevronRight, Share2 } from "lucide-react";
@@ -8,6 +9,7 @@ import { Spotlight } from "@/app/liquid-glass";
 import { img, Icon, Mark } from "./shared";
 
 export function Discover({view}:HomeProps){
+  const t=useText();
   const { route, isHome, openArtist, sharing } = view.navigation;
   const { current, playing, play, playIcon } = view.player;
   const { me, heart } = view.account;
@@ -15,13 +17,13 @@ export function Discover({view}:HomeProps){
   const { songRow } = view.tracks;
 
   return (<>
-        {(isHome || route==="all")&& <section aria-label="Lọc nhạc">
+        {(isHome || route==="all")&& <section aria-label={t("Lọc nhạc")}>
           {([["Thể loại",genres,genre,setGenre],["Tâm trạng",moods,mood,setMood]] as const).map(([label,values,value,change])=>
-            <div className="filterStrip" role="group" aria-label={label} key={label}>
-              {["",...values].map(v=><button key={v} aria-pressed={v===value} onClick={()=>change(v)}>{v||"Mọi "+label.toLowerCase()}</button>)}
+            <div className="filterStrip" role="group" aria-label={t(label)} key={label}>
+              {["",...values].map(v=><button key={v} aria-pressed={v===value} onClick={()=>change(v)}>{v?t(v):label==="Thể loại"?t("Mọi thể loại"):t("Mọi tâm trạng")}</button>)}
             </div>)}
         </section>}
-        {isHome && !genre && !mood && trending.length>0 && <section><h2 className="sectionTitle">Thịnh hành · 7 ngày</h2>
+        {isHome && !genre && !mood && trending.length>0 && <section><h2 className="sectionTitle">{t("Thịnh hành · 7 ngày")}</h2>
           <div className="list">{trending.map(s=>songRow(s,trending))}</div></section>}
         {isHome && featured && (
           <>
@@ -38,30 +40,30 @@ export function Discover({view}:HomeProps){
               <div className="featurePane optic">
                 <GlassEdge src={index || featured.published ? img(featured) : "/highlands.webp"} slide={index}/>
                 <div className="featureLabel">
-                  <AudioLines size={19} /> TIÊU ĐIỂM
-                  {!me && <span>Nghe không cần đăng nhập</span>}
+                  <AudioLines size={19} /> {t("TIÊU ĐIỂM")}
+                  {!me && <span>{t("Nghe không cần đăng nhập")}</span>}
                 </div>
                 <div aria-live="polite" aria-atomic="true">
                   <h1 key={featured.id}>{featured.title}</h1>
                   <div className="featureMeta">
                     <button onClick={() => openArtist(featured)}>{featured.name}</button>
-                    <i />{featured.genre}<i />
+                    <i />{t(featured.genre)}<i />
                     <Mark s={featured} />
                   </div>
                 </div>
                 <div className="heroActions">
                   <button className="btn mint" onClick={() => play(featured, all)}>
                     {playIcon(featured)}
-                    {playing && current.id === featured.id ? "Tạm dừng" : "Phát ngay"}
+                    {playing && current.id === featured.id ? t("Tạm dừng") : t("Phát ngay")}
                   </button>
                   {heart(featured)}
-                  <Icon name="Chia sẻ bài hát" click={() => sharing("song/" + featured.id)}>
+                  <Icon name={t("Chia sẻ bài hát")} click={() => sharing("song/" + featured.id)}>
                     <Share2 />
                   </Icon>
                 </div>
               </div>
-              <div className="filmstrip optic" role="group" aria-label="Chọn bài tiêu điểm">
-                <Icon name="Tiêu điểm trước" click={() => setIndex((index + main.length - 1) % main.length)}>
+              <div className="filmstrip optic" role="group" aria-label={t("Chọn bài tiêu điểm")}>
+                <Icon name={t("Tiêu điểm trước")} click={() => setIndex((index + main.length - 1) % main.length)}>
                   <ChevronLeft />
                 </Icon>
                 {main.map((s, i) => (
@@ -70,21 +72,21 @@ export function Discover({view}:HomeProps){
                     <img src={img(s)} alt="" draggable={false} />
                   </button>
                 ))}
-                <Icon name="Tiêu điểm sau" click={() => setIndex((index + 1) % main.length)}>
+                <Icon name={t("Tiêu điểm sau")} click={() => setIndex((index + 1) % main.length)}>
                   <ChevronRight />
                 </Icon>
               </div>
             </Spotlight>
             <div className="between sectionTitle">
-              <h2>{fresh.length?"Mới phát hành":"Danh mục"}</h2>
-              <a href="/tat-ca">Xem tất cả <ChevronRight size={16} /></a>
+              <h2>{fresh.length?t("Mới phát hành"):t("Danh mục")}</h2>
+              <a href="/tat-ca">{t("Xem tất cả")} <ChevronRight size={16} /></a>
             </div>
             <div className="cards">
               {fresh.map((s) => (
                 <article key={s.id} className="release">
                   <button
                     className="cover"
-                    aria-label={(current.id === s.id && playing ? "Tạm dừng " : "Phát ") + s.title}
+                    aria-label={(current.id === s.id && playing ? t("Tạm dừng")+" " : t("Phát")+" ") + s.title}
                     onClick={() => play(s, fresh)}
                   >
                     <img alt="" src={img(s)} decoding="async" />
@@ -108,7 +110,7 @@ export function Discover({view}:HomeProps){
               ))}
             </div>
             {lossless.length>0 && <><div className="between sectionTitle">
-              <h2>Góc Lossless</h2>
+              <h2>{t("Góc Lossless")}</h2>
               <span className="muted">FLAC & WAV</span>
             </div>
             <div className="list">

@@ -1,4 +1,5 @@
 "use client";
+import {useText} from "@/app/preferences";
 
 import type { Navigation } from "./use-navigation";
 import type { Player } from "./use-player";
@@ -10,6 +11,7 @@ import { call, seconds } from "@/lib/client";
 import { img, Icon, Mark } from "./shared";
 
 export function useTracks(nav:Navigation,member:Member,player:Player) {
+  const t=useText();
   const {open,select,close,say,sharing,openArtist,selected,isSong,refresh,setError}=nav;
   const {me,heart,setAccount,needProfile}=member;
   const {current,playing,play,playIcon,audio,lineup,now,length,setReady}=player;
@@ -21,7 +23,7 @@ export function useTracks(nav:Navigation,member:Member,player:Player) {
       <button
         className="thumb"
         onClick={() => play(s, list)}
-        aria-label={(current.id === s.id && playing ? "Tạm dừng " : "Phát ") + s.title}
+        aria-label={(current.id === s.id && playing ? t("Tạm dừng")+" " : t("Phát")+" ") + s.title}
       >
         <img src={img(s)} alt="" loading="lazy" decoding="async" />
         <span>{playIcon(s)}</span>
@@ -34,18 +36,18 @@ export function useTracks(nav:Navigation,member:Member,player:Player) {
           {s.name}
         </button>
       </div>
-      {!queueMode && <span className="muted genre">{s.genre}</span>}
+      {!queueMode && <span className="muted genre">{t(s.genre)}</span>}
       <Mark s={s} />
       <small>{seconds(s.duration)}</small>
       {heart(s)}
       {!queueMode && (
-        <Icon name="Chia sẻ" click={() => sharing("song/" + s.id)}>
+        <Icon name={t("Chia sẻ")} click={() => sharing("song/" + s.id)}>
           <Share2 />
         </Icon>
       )}
       {!queueMode && me?.handle === s.handle ? (
         <Icon
-          name="Xóa bài hát"
+          name={t("Xóa bài hát")}
           click={() => {
             select(s);
             open("remove");
@@ -55,7 +57,7 @@ export function useTracks(nav:Navigation,member:Member,player:Player) {
         </Icon>
       ) : !queueMode && s.published > 0 ? (
         <Icon
-          name="Báo cáo"
+          name={t("Báo cáo")}
           click={() => {
             if (!needProfile()) {
               select(s);
@@ -83,7 +85,7 @@ export function useTracks(nav:Navigation,member:Member,player:Player) {
         likes: a.likes.filter((id) => id !== selected.id),
       }));
       close();
-      say("Đã xóa bài hát");
+      say(t("Đã xóa bài hát"));
       if (isSong) go("@" + me?.handle);
       refresh();
     } catch (e) {

@@ -82,6 +82,8 @@ try:
                     lens.style.getPropertyValue('--lens-stretch')==='1.0000';
                 }""")
             settled(0)
+            page.mouse.move(12,146)
+            expect(page.locator(".auraLight")).not_to_be_visible()
             rail.locator("a").last.tap()
             settled(2)
             button("Kính và chuyển động").click()
@@ -99,19 +101,111 @@ try:
             button("Khôi phục mặc định").click()
             expect(setting).to_have_value("65")
             button("Đóng").click()
+            # Optical feedback follows an empty point and can never intercept a click.
+            page.mouse.move(8,132)
+            page.wait_for_function("""() => {
+              const spot=document.querySelector('body > .auraLight .auraSpot');
+              return spot?.style.opacity==='1' && getComputedStyle(spot).pointerEvents==='none';
+            }""")
+            page.touchscreen.tap(8,132)
+            expect(page.locator(".auraLight")).to_have_count(1)
+            button("Cài đặt").tap()
+            html=page.locator("html")
+            language=dialog.locator("select").first
+            font=dialog.locator("select").last
+            expect(language).to_have_accessible_name("Ngôn ngữ")
+            for lang,title in [("ja","設定"),("ko","설정"),("zh-Hans","设置"),("en","Settings")]:
+                language.select_option(lang)
+                expect(html).to_have_attribute("lang",lang)
+                expect(dialog).to_have_accessible_name(title)
+                assert dialog.evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+            expect(font).to_have_accessible_name("Font")
+            font.select_option("times")
+            assert "Times New Roman" in page.evaluate("getComputedStyle(document.body).fontFamily")
+            font.select_option("system")
+            expect(html).to_have_attribute("data-font","system")
+            font.select_option("roboto")
+            assert page.evaluate("""async()=> (await document.fonts.load('16px "AURA Roboto"', 'Tiếng Việt')).length>0""")
+            button("Purple").click()
+            expect(button("Purple")).to_have_attribute("aria-pressed","true")
+            expect(dialog.locator(".auraLight")).to_have_count(1)
+            dialog.get_by_label("Custom color").fill("#278ace")
+            expect(dialog.locator(".customColor code")).to_have_text("#278ACE")
+            dialog.get_by_role("button",name="Use light theme").click()
+            expect(html).to_have_attribute("data-theme","light")
+            button("Close").click()
+            expect(rail.locator("a").last).to_have_text("Profile")
+            page.reload()
+            expect(html).to_have_attribute("data-font","roboto")
+            expect(html).to_have_attribute("lang","en")
+            expect(html).to_have_attribute("data-theme","light")
+            expect(button("Upload music")).to_be_visible()
+            assert html.evaluate("e=>getComputedStyle(e).getPropertyValue('--chosen').trim()")=="#278ace"
+            page.set_viewport_size({"width":320,"height":844})
+            assert page.locator(".personalLinks .installLink").evaluate("""el => {
+                const css=getComputedStyle(el);
+                const text=document.createRange();
+                text.selectNodeContents(el);
+                return el.scrollWidth<=el.clientWidth+1 && text.getBoundingClientRect().height<=parseFloat(css.fontSize)*3.25;
+            }""")
+            page.set_viewport_size({"width":390,"height":844})
+            button("Settings").click()
+            expect(font).to_have_value("roboto")
+            expect(dialog.get_by_label("Custom color")).to_have_value("#278ace")
+            button("Restore defaults").click()
+            expect(html).to_have_attribute("data-theme","black")
+            expect(html).to_have_attribute("lang","vi")
+            expect(font).to_have_value("inter")
+            expect(button("Bạc hà")).to_have_attribute("aria-pressed","true")
+            button("Đóng").click()
+            settled(2)
+            print("PASS 5 locales, 4 typefaces, color choices, persistence, reset and contact glints")
             # Pointer capture, a mid-drag turn, and release on the middle stop.
             boxes=[rail.locator("a").nth(i).bounding_box() for i in range(3)]
             def center(i):
                 b=boxes[i]
                 return b["x"]+b["width"]/2,b["y"]+b["height"]/2
+            original_length=page.evaluate("history.length")
             page.mouse.move(*center(2))
             page.mouse.down()
             page.mouse.move(*center(0),steps=6)
             expect(rail.locator("a").first).to_have_attribute("data-lens-target","true")
+            expect(page).to_have_url(origin+"/")
+            expect(page.get_by_role("group",name="Thể loại")).to_be_visible()
             page.mouse.move(*center(1),steps=4)
             expect(rail.locator("a").nth(1)).to_have_attribute("data-lens-target","true")
+            expect(page).to_have_url(origin+"/thu-vien")
+            expect(page.get_by_role("heading",name="Bài hát yêu thích")).to_be_visible()
+            assert page.evaluate("history.length")==original_length
             page.mouse.up()
             settled(1)
+            assert page.evaluate("history.length")==original_length+1
+            # Leaving the rail vertically cancels, including the live URL change.
+            page.mouse.move(*center(1))
+            page.mouse.down()
+            page.mouse.move(*center(2),steps=5)
+            expect(page).to_have_url(origin+"/ca-nhan")
+            x,y=center(2)
+            page.mouse.move(x,y-150)
+            page.mouse.up()
+            settled(1)
+            expect(page).to_have_url(origin+"/thu-vien")
+            assert page.evaluate("history.length")==original_length+1
+            # Touch input changes the page before the finger lifts, just like the mouse.
+            touch=ctx.new_cdp_session(page)
+            def finger(kind,i):
+                x,y=center(i)
+                touch.send("Input.dispatchTouchEvent",{"type":kind,"touchPoints":[] if kind=="touchEnd" else [{"x":x,"y":y}]})
+            finger("touchStart",1)
+            finger("touchMove",2)
+            expect(page).to_have_url(origin+"/ca-nhan")
+            expect(button("Cài đặt")).to_be_visible()
+            finger("touchMove",1)
+            expect(page).to_have_url(origin+"/thu-vien")
+            finger("touchEnd",1)
+            touch.detach()
+            settled(1)
+            print("PASS live mouse and touch scrubbing, reversal, cancellation and single history entry")
             rail.locator("a").nth(1).press("Home")
             settled(0)
             button("Chuyển sang nền trắng").tap()
@@ -122,9 +216,19 @@ try:
             expect(dialog).not_to_be_visible()
             print("PASS spring settings, both motion modes, drag reversal, keyboard, light theme and player")
             assert not errors,errors
+            rail.locator("a").last.tap()
+            button("Cài đặt").click()
+            language.select_option("en")
+            font.select_option("roboto")
+            button("Purple").click()
+            button("Close").click()
             ctx.set_offline(True)
             page.goto(origin+"/thu-vien")
             expect(page.locator("#tracks button")).to_have_count(1)
+            expect(html).to_have_attribute("lang","en")
+            expect(html).to_have_attribute("data-font","roboto")
+            expect(page.locator("#previous")).to_have_text("Previous")
+            assert html.evaluate("e=>e.style.getPropertyValue('--chosen')")=="#bca7ff"
             page.locator("#tracks button").tap()
             page.wait_for_function("document.querySelector('audio').currentTime>0.1")
             assert not errors,errors

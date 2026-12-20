@@ -1,7 +1,7 @@
 import { UPLOAD_TERMS_VERSION } from "@/lib/policy";
 export const metadata = {description:"Điều kiện đăng tải bản thu và xử lý báo cáo trên AURA.",title:"Điều khoản đăng nhạc | AURA Music"};
 export default function Terms() {
-  return <main className="aura-policy"><a href="/">← AURA Music</a><h1>Điều khoản đăng nhạc</h1>
+  return <main className="aura-policy" lang="vi"><a href="/">← AURA Music</a><h1>Điều khoản đăng nhạc</h1>
     <p>Phiên bản {UPLOAD_TERMS_VERSION}</p>
     <h2>Chỉ gửi nội dung mà bạn có quyền sử dụng</h2>
     <p>Bạn cần có quyền đối với tác phẩm, bản ghi, ảnh bìa và mọi đoạn âm thanh của người khác xuất hiện trong bài. Việc có thể tải hoặc nghe một bài ở nơi khác không đồng nghĩa được phép đăng lại. Hãy giữ tài liệu chứng minh quyền và ghi công nếu giấy phép yêu cầu.</p>

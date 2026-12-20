@@ -1,4 +1,5 @@
 "use client";
+import {useText} from "@/app/preferences";
 
 import type { Navigation } from "./use-navigation";
 import { go } from "@/lib/routes";
@@ -12,6 +13,7 @@ const guestKey = "aura:guest-library";
 const guestLimit = 40;
 
 export function useAccount(nav:Navigation) {
+  const t=useText();
   const {open,say,close,refresh,personal,liked}=nav;
   const [account, setAccount] = useState<Account>(blankAccount),
     [loaded, setLoaded] = useState(false);
@@ -43,7 +45,7 @@ export function useAccount(nav:Navigation) {
         if (join && a.authenticated) {
           if (!a.profile) open("profile");
           else {
-            say("Đã đăng nhập với tên " + a.profile.name);
+            say(t("Đã đăng nhập với tên")+" " + a.profile.name);
             const next = localStorage.getItem("aura:after");
             if (next === "upload") open("upload");
             else if (next === "library") go("library");
@@ -56,7 +58,7 @@ export function useAccount(nav:Navigation) {
                     ...a,
                     likes: [songID, ...a.likes.filter((i) => i !== songID)],
                   }));
-                  say("Đã lưu vào thư viện");
+                  say(t("Đã lưu vào thư viện"));
                 })
                 .catch((e) => say(e.message));
             }
@@ -88,7 +90,7 @@ export function useAccount(nav:Navigation) {
       dest = dest || localStorage.getItem("aura:after") || "";
       localStorage.removeItem("aura:after");
     } catch {}
-    say(me ? "Đã cập nhật hồ sơ" : "Chào mừng " + profile.name + " đến AURA!");
+    say(me ? t("Đã cập nhật hồ sơ") : t("Chào mừng")+" " + profile.name + " "+t("đến AURA!"));
     if (dest === "upload") open("upload");
     else if (dest === "library") go("library");
     else if (dest === "personal" || (me && personal)) go("personal");
@@ -105,16 +107,16 @@ export function useAccount(nav:Navigation) {
     if (!me) {
       const saved = guestLikes.includes(s.id);
       if (!saved && guestLikes.length >= guestLimit) {
-        say("Thư viện trên thiết bị đã đủ 40 bài.");
+        say(t("Thư viện trên thiết bị đã đủ 40 bài."));
         return;
       }
       const next = saved ? guestLikes.filter((id) => id !== s.id) : [s.id, ...guestLikes];
       setGuestLikes(next);
       try {
         localStorage.setItem(guestKey, JSON.stringify(next));
-        say(saved ? "Đã bỏ khỏi thư viện" : "Đã lưu trên thiết bị này");
+        say(saved ? t("Đã bỏ khỏi thư viện") : t("Đã lưu trên thiết bị này"));
       } catch {
-        say(saved ? "Đã bỏ khỏi thư viện" : "Đã lưu cho phiên nghe này");
+        say(saved ? t("Đã bỏ khỏi thư viện") : t("Đã lưu cho phiên nghe này"));
       }
       return;
     }
@@ -128,7 +130,7 @@ export function useAccount(nav:Navigation) {
         likes: yes ? a.likes.filter((id) => id !== s.id) : [s.id, ...a.likes],
       }));
       if (liked) refresh();
-      say(yes ? "Đã bỏ khỏi thư viện" : "Đã lưu vào thư viện");
+      say(yes ? t("Đã bỏ khỏi thư viện") : t("Đã lưu vào thư viện"));
     } catch (e) {
       say((e as Error).message);
     } finally {
@@ -139,7 +141,7 @@ export function useAccount(nav:Navigation) {
     const on = likes.includes(s.id);
     return (
       <Icon
-        name={on ? "Bỏ yêu thích" : "Lưu vào thư viện"}
+        name={on ? t("Bỏ yêu thích") : t("Lưu vào thư viện")}
         active={on}
         click={() => fav(s)}
       >

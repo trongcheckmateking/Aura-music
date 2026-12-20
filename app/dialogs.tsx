@@ -1,4 +1,5 @@
 "use client";
+import {useText} from "@/app/preferences";
 import { useState, useEffect, useRef, type ReactNode } from "react";
 import {
   AudioLines,
@@ -30,6 +31,7 @@ export function Box({
   block?: boolean;
   variant?: string;
 }) {
+  const t=useText();
   const ref = useRef<HTMLDialogElement>(null);
   const transition = useRef<Animation | null>(null);
   const dismissing = useRef(false);
@@ -87,7 +89,7 @@ export function Box({
             className="icon"
             onClick={dismiss}
             disabled={block}
-            aria-label="Đóng"
+            aria-label={t("Đóng")}
           >
             <X />
           </button>
@@ -108,6 +110,7 @@ export function ProfileBox({
   done: (p: Profile) => void;
   close: () => void;
 }) {
+  const t=useText();
   const [name, setName] = useState(me?.name || ""),
     [handle, setHandle] = useState(me?.handle || ""),
     [bio, setBio] = useState(me?.bio || ""),
@@ -117,25 +120,24 @@ export function ProfileBox({
   const photo = usePreview(pic);
   if (!auth)
     return (
-      <Box close={close} label="Tham gia AURA">
+      <Box close={close} label={t("Tham gia AURA")}>
         <div className="authHero">
           <AudioLines size={44} />
-          <h3>Tạo trang âm nhạc của riêng bạn</h3>
+          <h3>{t("Tạo trang âm nhạc của riêng bạn")}</h3>
           <p>
-            Đăng nhập bằng ChatGPT để tạo hồ sơ, đăng nhạc và đồng bộ bài hát
-            yêu thích.
+            {t("Đăng nhập bằng ChatGPT để tạo hồ sơ, đăng nhạc và đồng bộ bài hát yêu thích.")}
           </p>
         </div>
         <a className="btn mint wide" href={signIn} target="_top">
           <UserRound />
-          Đăng ký hoặc đăng nhập
+          {t("Đăng ký hoặc đăng nhập")}
         </a>
       </Box>
     );
   return (
     <Box
       close={close}
-      label={me ? "Chỉnh sửa hồ sơ" : "Đăng ký AURA"}
+      label={me ? t("Chỉnh sửa hồ sơ") : t("Đăng ký AURA")}
       block={busy}
     >
       <form
@@ -154,7 +156,7 @@ export function ProfileBox({
                 p.avatar = (await call("avatar", "PUT", pic)).avatar;
               } catch {
                 alert(
-                  "Đã lưu hồ sơ. Bạn có thể cập nhật ảnh lại ở mục chỉnh sửa.",
+                  t("Đã lưu hồ sơ. Bạn có thể cập nhật ảnh lại ở mục chỉnh sửa."),
                 );
               }
             }
@@ -169,13 +171,13 @@ export function ProfileBox({
         <div className="photoRow">
           <label className="pick round">
             {photo || me?.avatar ? (
-              <img src={photo || me?.avatar || ""} alt="Ảnh đại diện" />
+              <img src={photo || me?.avatar || ""} alt={t("Ảnh đại diện")} />
             ) : (
               <Camera />
             )}
             <input
               type="file"
-              aria-label="Chọn ảnh đại diện"
+              aria-label={t("Chọn ảnh đại diện")}
               accept="image/png,image/jpeg,image/webp"
               onChange={async (e) => {
                 if (e.target.files?.[0])
@@ -189,14 +191,14 @@ export function ProfileBox({
             />
           </label>
           <div>
-            <b>Ảnh đại diện</b>
-            <p className="muted">JPG, PNG hoặc WebP · Tối đa 12 MB</p>
+            <b>{t("Ảnh đại diện")}</b>
+            <p className="muted">{t("JPG, PNG hoặc WebP · Tối đa 12 MB")}</p>
           </div>
         </div>
         <label>
-          Tên hiển thị
+          {t("Tên hiển thị")}
           <input
-            placeholder="Tên bạn hoặc nghệ danh"
+            placeholder={t("Tên bạn hoặc nghệ danh")}
             required
             maxLength={48}
             value={name}
@@ -204,7 +206,7 @@ export function ProfileBox({
           />
         </label>
         <label>
-          Tên người dùng
+          {t("Tên người dùng")}
           <input
             required
             placeholder="ten_cua_ban"
@@ -217,17 +219,17 @@ export function ProfileBox({
           />
           <small>
             {me
-              ? "Địa chỉ cố định của bạn"
-              : "3–26 ký tự, chữ thường không dấu, số và dấu _"}{" "}
+              ? t("Địa chỉ cố định của bạn")
+              : t("3–26 ký tự, chữ thường không dấu, số và dấu _")}{" "}
             · @{handle || "ten_cua_ban"}
           </small>
         </label>
         <label>
-          Tiểu sử
+          {t("Tiểu sử")}
           <textarea
             maxLength={400}
             rows={3}
-            placeholder="Chia sẻ đôi điều về bạn và âm nhạc…"
+            placeholder={t("Chia sẻ đôi điều về bạn và âm nhạc…")}
             value={bio}
             onChange={(e) => setBio(e.target.value)}
           />
@@ -235,7 +237,7 @@ export function ProfileBox({
         {error && <div role="alert">{error}</div>}
         <button className="btn mint wide" disabled={busy}>
           {busy ? <LoaderCircle className="spin" /> : <Check />}
-          {me ? "Lưu thay đổi" : "Tạo trang cá nhân"}
+          {me ? t("Lưu thay đổi") : t("Tạo trang cá nhân")}
         </button>
       </form>
     </Box>
@@ -263,6 +265,7 @@ export function UploadBox({
   done: (s: {id:string; status:"pending"}) => void;
   close: () => void;
 }) {
+  const t=useText();
   const [file, setFile] = useState<File | null>(null),
     [meta, setMeta] = useState<{ duration: number; format: string } | null>(
       null,
@@ -303,7 +306,7 @@ export function UploadBox({
     }
   }
   return (
-    <Box close={close} label="Đăng nhạc" block={locked}>
+    <Box close={close} label={t("Đăng nhạc")} block={locked}>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -322,14 +325,13 @@ export function UploadBox({
             );
             done(track);
           } catch (e) {
-            err(c.signal.aborted ? "Đã tạm dừng. Chọn lại cùng tệp và thông tin để tiếp tục." : (e as Error).message);
+            err(c.signal.aborted ? t("Đã tạm dừng. Chọn lại cùng tệp và thông tin để tiếp tục.") : (e as Error).message);
             progress(-1);
           }
         }}
       >
         <p className="muted">
-          Phát hành dưới tên <b>{me.name}</b>. AURA giữ nguyên chất lượng file
-          gốc.
+          {t("Phát hành dưới tên")} <b>{me.name}</b>{t(". AURA giữ nguyên chất lượng file gốc.")}
         </p>
         <label
           className="drop"
@@ -340,22 +342,22 @@ export function UploadBox({
           }}
         >
           {file ? <FileAudio2 size={32} /> : <CloudUpload size={32} />}
-          <b>{file ? file.name : "Chọn hoặc kéo thả file nhạc"}</b>
+          <b>{file ? file.name : t("Chọn hoặc kéo thả file nhạc")}</b>
           <small>
             {meta && file
               ? [
                   meta.format,
                   seconds(meta.duration),
                   (file.size / 1048576).toFixed(1) + " MB",
-                  "Chọn lại",
+                  t("Chọn lại"),
                 ].join(" · ")
               : file
-                ? "Đang kiểm tra…"
-                : "FLAC, WAV PCM, MP3 · Tối đa 300 MB"}
+                ? t("Đang kiểm tra…")
+                : t("FLAC, WAV PCM, MP3 · Tối đa 300 MB")}
           </small>
           <input
             type="file"
-            aria-label="Tệp âm thanh"
+            aria-label={t("Tệp âm thanh")}
             disabled={locked}
             accept=".flac,.wav,.mp3"
             onChange={(e) => {
@@ -367,16 +369,16 @@ export function UploadBox({
         <div className="formGrid">
           <label className="pick artPick">
             {photo ? (
-              <img src={photo} alt="Ảnh bìa" />
+              <img src={photo} alt={t("Ảnh bìa")} />
             ) : (
               <>
                 <ImagePlus />
-                <small>Ảnh bìa</small>
+                <small>{t("Ảnh bìa")}</small>
               </>
             )}
             <input
               type="file"
-              aria-label="Chọn ảnh bìa"
+              aria-label={t("Chọn ảnh bìa")}
               accept="image/png,image/jpeg,image/webp"
               disabled={locked || converting}
               onChange={async (e) => {
@@ -396,45 +398,45 @@ export function UploadBox({
           </label>
           <div>
             <label>
-              Tên bài hát
+              {t("Tên bài hát")}
               <input
                 required
                 disabled={locked}
                 maxLength={120}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Nhập tên bài hát"
+                placeholder={t("Nhập tên bài hát")}
               />
             </label>
             <label>
-              Thể loại
+              {t("Thể loại")}
               <select
                 disabled={locked}
                 value={genre}
                 onChange={(e) => setGenre(e.target.value)}
               >
                 {genres.map((g) => (
-                  <option key={g}>{g}</option>
+                  <option key={g} value={g}>{t(g)}</option>
                 ))}
               </select>
             </label>
           </div>
         </div>
-        <label>Tâm trạng<select disabled={locked} value={mood} onChange={e=>setMood(e.target.value)}>
-          {moods.map(m=><option key={m}>{m}</option>)}</select></label>
-        <p className="muted">Tải gián đoạn? Chọn lại cùng tệp và thông tin trong 24 giờ để gửi tiếp trên máy này.</p>
-        <label>Nguồn quyền phát
+        <label>{t("Tâm trạng")}<select disabled={locked} value={mood} onChange={e=>setMood(e.target.value)}>
+          {moods.map(m=><option key={m} value={m}>{t(m)}</option>)}</select></label>
+        <p className="muted">{t("Tải gián đoạn? Chọn lại cùng tệp và thông tin trong 24 giờ để gửi tiếp trên máy này.")}</p>
+        <label>{t("Nguồn quyền phát")}
           <select required value={basis} disabled={locked} onChange={e=>setBasis(e.target.value)}>
-            <option value="">Chọn nguồn quyền phát</option>
-            <option value="original">Tôi nắm quyền với tác phẩm và bản ghi</option>
-            <option value="permission">Tôi được chủ quyền cho phép phát trực tuyến</option>
-            <option value="open">Giấy phép mở cho phép hình thức phát này</option>
+            <option value="">{t("Chọn nguồn quyền phát")}</option>
+            <option value="original">{t("Tôi nắm quyền với tác phẩm và bản ghi")}</option>
+            <option value="permission">{t("Tôi được chủ quyền cho phép phát trực tuyến")}</option>
+            <option value="open">{t("Giấy phép mở cho phép hình thức phát này")}</option>
           </select>
         </label>
-        {basis && <label>Ghi công tác giả / nghệ sĩ
+        {basis && <label>{t("Ghi công tác giả / nghệ sĩ")}
           <input value={credit} onChange={e=>setCredit(e.target.value)} maxLength={240} required={basis==="open"} disabled={locked}/>
         </label>}
-        {basis==="open" && <label>Link HTTPS đến giấy phép hoặc trang nguồn
+        {basis==="open" && <label>{t("Link HTTPS đến giấy phép hoặc trang nguồn")}
           <input type="url" value={licenseUrl} onChange={e=>setLicenseUrl(e.target.value)} maxLength={500} required disabled={locked}/>
         </label>}
         <label className="confirm">
@@ -445,7 +447,7 @@ export function UploadBox({
             checked={checked}
             onChange={(e) => setChecked(e.target.checked)}
           />
-          <span>Tôi có quyền đăng và cho phép phát trực tuyến tác phẩm, bản ghi và ảnh bìa này. Tôi đồng ý với <a href="/dieu-khoan" target="_blank" rel="noopener">điều khoản đăng nhạc</a>. Bài chỉ công khai sau khi được duyệt.</span>
+          <span>{t("Tôi có quyền đăng và cho phép phát trực tuyến tác phẩm, bản ghi và ảnh bìa này. Tôi đồng ý với")} <a href="/dieu-khoan" target="_blank" rel="noopener">{t("điều khoản đăng nhạc")}</a>{t(". Bài chỉ công khai sau khi được duyệt.")}</span>
         </label>
         {error && <div role="alert">{error}</div>}
         {locked ? (
@@ -453,7 +455,7 @@ export function UploadBox({
             <progress max={100} value={pct} />
             <div className="between">
               <span>
-                {pct >= 96 ? "Đang gửi duyệt…" : "Đang tải lên · " + pct + "%"}
+                {pct >= 96 ? t("Đang gửi duyệt…") : t("Đang tải lên ·")+" " + pct + "%"}
               </span>
               {pct < 96 && (
                 <button
@@ -461,7 +463,7 @@ export function UploadBox({
                   className="btn soft"
                   onClick={() => controller.current?.abort()}
                 >
-                  Tạm dừng
+                  {t("Tạm dừng")}
                 </button>
               )}
             </div>
@@ -472,7 +474,7 @@ export function UploadBox({
             disabled={!meta || !title.trim() || !checked || !basis || converting}
           >
             <CloudUpload />
-            Gửi bài để duyệt
+            {t("Gửi bài để duyệt")}
           </button>
         )}
       </form>

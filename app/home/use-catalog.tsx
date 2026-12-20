@@ -1,4 +1,5 @@
 "use client";
+import {useText} from "@/app/preferences";
 
 import type { Navigation } from "./use-navigation";
 import type { Player } from "./use-player";
@@ -11,11 +12,12 @@ import { call, type Feed } from "@/lib/client";
 const homeFeed: Feed = { songs: [], person: null, more: false };
 
 export function useCatalog(nav:Navigation,member:Member,player:Player) {
+  const t=useText();
   const {route,query,isSearch,isHome,artist,isSong,liked,personal,say,version}=nav;
   const {me,guestLikes}=member;
   const {audio,now,lineup,length,setReady}=player;
   const [feed, setFeed] = useState<Feed>(homeFeed),
-    [busy, setBusy] = useState(false),
+    [busy, setBusy] = useState(true),
     [feedErr, setFeedErr] = useState("");
   const [index, setIndex] = useState(0);
   const main = feed.songs.slice(0,3);
@@ -102,10 +104,10 @@ export function useCatalog(nav:Navigation,member:Member,player:Player) {
   const all = feed.songs;
   const result = isSong ? all[0] : null;
   useEffect(()=>{
-    const title=artist?person?.name:isSong?result?.title:isSearch?"Tìm “"+query+"”":
-      liked?"Thư viện":personal?"Cá nhân":isHome?"Khám phá âm nhạc":"Tất cả bài hát";
+    const title=artist?person?.name:isSong?result?.title:isSearch?t("Tìm “")+query+"”":
+      liked?t("Thư viện"):personal?t("Cá nhân"):isHome?t("Khám phá âm nhạc"):t("Tất cả bài hát");
     if(title)document.title=title+" · AURA Music";
-  },[route,person,result,query]);
+  },[route,person,result,query,t]);
   const lossless = isHome ? all.filter(verified) : [];
   const fresh = all.slice(all.length>1?1:0,7);
   return { feed, busy, feedErr, index, setIndex, main, featured, person, genre, setGenre, mood, setMood, trending, more, all, result, lossless, fresh };

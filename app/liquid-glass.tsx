@@ -1,8 +1,11 @@
 "use client";
+import {useText} from "@/app/preferences";
 
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 
 import { follow, lensShape, rebound, releaseFrames } from "./optics";
+import { attachLight } from "./pointer-light";
+import { tabSession } from "@/lib/routes";
 import { bounceLevel, motionOff } from "./material";
 
 export function GlassNav({ children, current, mobile = false }: {
@@ -10,6 +13,7 @@ export function GlassNav({ children, current, mobile = false }: {
   current: string;
   mobile?: boolean;
 }) {
+  const t=useText();
   const nav = useRef<HTMLElement>(null);
   const beam = useRef<HTMLSpanElement>(null);
   const update = useRef<() => void>(() => {});
@@ -24,6 +28,7 @@ export function GlassNav({ children, current, mobile = false }: {
     type Drag = {
       pointer: number; x: number; y: number; origin: number; offset: number;
       active: boolean; target: number; rail: DOMRect; centers: number[];
+      session?: ReturnType<typeof tabSession>;
     };
     let drag: Drag | null = null;
     let marked: HTMLAnchorElement | undefined;
@@ -106,6 +111,7 @@ export function GlassNav({ children, current, mobile = false }: {
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(paint); };
     const cancel = () => {
+      drag?.session?.finish(false);
       drag = null;
       root.removeAttribute("data-lens-drag");
       schedule();
@@ -146,13 +152,21 @@ export function GlassNav({ children, current, mobile = false }: {
         if (dy > 9 && dy > Math.abs(dx)) { cancel(); return; }
         if (Math.abs(dx) < 7 || Math.abs(dx) <= dy) return;
         g.active = true;
+        g.session = tabSession();
         root.dataset.lensDrag = "true";
         try { root.setPointerCapture(e.pointerId); } catch {}
       }
       g.offset = dx;
-      const center = g.centers[g.origin] + dx;
-      g.target = g.centers.reduce((best, pos, i) =>
+      const center = e.clientX;
+      // A 4px dead band keeps a resting finger near the boundary from
+      // repeatedly changing pages. Do not wait for pointerup to render.
+      const nearest = g.centers.reduce((best, pos, i) =>
         Math.abs(pos-center) < Math.abs(g.centers[best]-center) ? i : best, g.origin);
+      if (Math.abs(g.centers[nearest]-center)+8 < Math.abs(g.centers[g.target]-center)) {
+        g.target = nearest;
+      }
+      if (e.clientY>=g.rail.top-32 && e.clientY<=g.rail.bottom+32)
+        g.session?.show(links[g.target].pathname);
       schedule();
     };
     const end = (e: PointerEvent) => {
@@ -166,7 +180,8 @@ export function GlassNav({ children, current, mobile = false }: {
       if (g.active && e.type === "pointerup") {
         move(e);
         suppressClick = true;
-        if (e.clientY >= g.rail.top-32 && e.clientY <= g.rail.bottom+32) links[g.target].click();
+        g.session?.finish(e.clientY >= g.rail.top-32 && e.clientY <= g.rail.bottom+32);
+        g.session = undefined;
       }
       cancel();
     };
@@ -188,6 +203,8 @@ export function GlassNav({ children, current, mobile = false }: {
       links[index].click();
     };
     const stopNativeDrag = (e:DragEvent) => e.preventDefault();
+    const lost = (e:PointerEvent) => {if (drag?.active && drag.pointer===e.pointerId) cancel();};
+    root.addEventListener("lostpointercapture",lost);
     root.addEventListener("dragstart", stopNativeDrag);
     root.addEventListener("keydown", key);
     root.addEventListener("pointerdown", down);
@@ -201,6 +218,7 @@ export function GlassNav({ children, current, mobile = false }: {
       cancelAnimationFrame(frame);
       cancelAnimationFrame(ready);
       observer.disconnect();
+      root.removeEventListener("lostpointercapture",lost);
       root.removeEventListener("dragstart", stopNativeDrag);
       root.removeEventListener("keydown", key);
       root.removeEventListener("pointerdown", down);
@@ -216,7 +234,7 @@ export function GlassNav({ children, current, mobile = false }: {
 
   useLayoutEffect(() => { update.current(); }, [current]);
 
-  return <nav ref={nav} className={mobile ? "mobileNav glassNav glass glass-surface pill" : "glassNav desktopGlass"} aria-label={mobile ? "Điều hướng dưới" : "Điều hướng chính"}>
+  return <nav ref={nav} className={mobile ? "mobileNav glassNav glass glass-surface pill" : "glassNav desktopGlass"} aria-label={mobile ? t("Điều hướng dưới") : t("Điều hướng chính")}>
     <span aria-hidden className="glassSelection" ref={beam}><span className="lensGlint" /></span>
     {children}
   </nav>;
@@ -238,15 +256,16 @@ export function CoverLens({ src }: { src: string }) {
   </div>;
 }
 
-const lensSelector = ".filterStrip button, .slidePreview, .caption .icon, .songRow .icon, .filmstrip .icon, .personalActions button, .player button, .actions button, .actions a, .heroActions button, .dialogInner button";
+const lensSelector = "button:not(:disabled), a[href]:not([data-glass-tab]), summary, [role=switch]";
 
 /** Mutate only decorational transforms; no React re-render or blur updates on pointer move. */
 export function LiquidInteractions() {
   useEffect(() => {
 
+    const light=attachLight(motionOff);
     const releases = new Map<HTMLElement, Animation>();
     const springBack = (hit:HTMLElement) => {
-      if (!hit.animate || motionOff() || !hit.isConnected || hit.matches(":disabled")) return;
+      if (hit.matches(".songTitle,.sub,.cover,.thumb,[role=switch]") || !hit.animate || motionOff() || !hit.isConnected || hit.matches(":disabled")) return;
       // Use individual scale so hover transforms and keyboard focus stay intact.
       const animation = hit.animate(releaseFrames(bounceLevel()),{duration:390,easing:"ease-out"});
       releases.set(hit,animation);
@@ -331,6 +350,7 @@ export function LiquidInteractions() {
     };
     const stop = () => {
       clear();
+      light.hide();
       for (const effect of releases.values()) effect.cancel();
       releases.clear();
     };
@@ -355,6 +375,7 @@ export function LiquidInteractions() {
       });
     };
     scroll();
+    document.addEventListener("pointerleave",stop);
     document.addEventListener("pointerdown",down,{passive:true});
     document.addEventListener("pointermove",move,{passive:true});
     window.addEventListener("pointerup",up);
@@ -362,9 +383,10 @@ export function LiquidInteractions() {
     window.addEventListener("blur",stop);
     window.addEventListener("scroll",scroll,{passive:true});
     return () => {
-      stop(); cancelAnimationFrame(scrollFrame);
+      stop(); light.dispose(); cancelAnimationFrame(scrollFrame);
       settings.disconnect();
       preference.removeEventListener("change",sync);
+      document.removeEventListener("pointerleave",stop);
       document.removeEventListener("pointerdown",down);
       document.removeEventListener("pointermove",move);
       window.removeEventListener("pointerup",up);
@@ -383,6 +405,7 @@ export function Spotlight({children, previous, next}: {
   previous: () => void;
   next: () => void;
 }) {
+  const t=useText();
   const root = useRef<HTMLElement>(null);
   const start = useRef<{id:number; x:number; y:number} | null>(null);
   useEffect(() => {
@@ -450,7 +473,7 @@ export function Spotlight({children, previous, next}: {
       reset();
     };
   },[]);
-  return <section className="spotlight" ref={root} aria-label="Bài hát tiêu điểm"
+  return <section className="spotlight" ref={root} aria-label={t("Bài hát tiêu điểm")}
     onPointerDown={e => {
       start.current = null;
       if (!e.isPrimary || e.pointerType!=="touch" || (e.target as Element).closest("button,a")) return;

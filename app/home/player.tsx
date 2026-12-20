@@ -1,4 +1,5 @@
 "use client";
+import {useText} from "@/app/preferences";
 
 import type {HomeProps} from "./use-aura";
 import { go } from "@/lib/routes";
@@ -11,6 +12,7 @@ import { CoverLens } from "@/app/liquid-glass";
 import { img, Icon } from "./shared";
 
 export function Player({view}:HomeProps){
+  const t=useText();
   const { modal, open, select, say, close, openArtist, sharing } = view.navigation;
   const { current, queue, playing, setPlaying, total, length, volume, shuffled, shuffle, loop, repeat, loading, buffer, studio, audio, qualityMode, start, play, jump, sound, ready, playIcon } = view.player;
   const { needProfile, heart } = view.account;
@@ -19,31 +21,31 @@ export function Player({view}:HomeProps){
   const control = (
     <div className="controls">
       <Icon
-        name="Phát ngẫu nhiên"
+        name={t("Phát ngẫu nhiên")}
         active={shuffled}
         click={() => shuffle(!shuffled)}
       >
         <Shuffle />
       </Icon>
-      <Icon name="Bài trước" click={() => jump(-1)}>
+      <Icon name={t("Bài trước")} click={() => jump(-1)}>
         <SkipBack fill="currentColor" />
       </Icon>
       <Icon
-        name={playing ? "Tạm dừng" : "Phát"}
+        name={playing ? t("Tạm dừng") : t("Phát")}
         custom="playBig"
         click={() => play(current)}
       >
         {loading ? <LoaderCircle className="spin" /> : playIcon(current)}
       </Icon>
-      <Icon name="Bài tiếp theo" click={() => jump(1)}>
+      <Icon name={t("Bài tiếp theo")} click={() => jump(1)}>
         <SkipForward fill="currentColor" />
       </Icon>
       <Icon
-        name={["Bật lặp danh sách", "Bật lặp một bài", "Tắt lặp"][loop]}
+        name={[t("Bật lặp danh sách"), t("Bật lặp một bài"), t("Tắt lặp")][loop]}
         active={!!loop}
         click={() => {
           repeat((loop + 1) % 3);
-          say(["Lặp danh sách", "Lặp một bài", "Đã tắt lặp"][loop]);
+          say([t("Lặp danh sách"), t("Lặp một bài"), t("Đã tắt lặp")][loop]);
         }}
       >
         {loop === 2 ? <Repeat1 /> : <Repeat />}
@@ -61,11 +63,11 @@ export function Player({view}:HomeProps){
   const quality = (
     <button
       className="quality"
-      title="Thông tin âm thanh"
+      title={t("Thông tin âm thanh")}
       onClick={() => open("quality")}
     >
       <AudioLines />
-      {qualityMode.url(current)===current.source?formatLabel(current):"Opus"}
+      {qualityMode.url(current)===current.source?t(formatLabel(current)):"Opus"}
     </button>
   );
   return (<>
@@ -93,7 +95,7 @@ export function Player({view}:HomeProps){
             audio.current.src=current.source;start();return;
           }
           if (audio.current?.getAttribute("src"))
-            say("Không thể phát bản thu. Hãy thử lại.");
+            say(t("Không thể phát bản thu. Hãy thử lại."));
         }}
       />
       <footer style={ready?undefined:{display:"none"}} className={"player glass glass-surface" + (playing ? " playing" : "")}>
@@ -102,7 +104,7 @@ export function Player({view}:HomeProps){
           <div className="now">
             <button
               className="miniCover"
-              aria-label="Mở trình phát"
+              aria-label={t("Mở trình phát")}
               onClick={() => open("player")}
             >
               <img key={current.id} src={img(current)} alt="" />
@@ -133,17 +135,17 @@ export function Player({view}:HomeProps){
               show={() => open("studio")}
               close={close}
             />
-            <Icon name="Hàng chờ" click={() => open("queue")}>
+            <Icon name={t("Hàng chờ")} click={() => open("queue")}>
               <ListMusic />
             </Icon>
             <Icon
-              name={volume ? "Tắt tiếng" : "Bật tiếng"}
+              name={volume ? t("Tắt tiếng") : t("Bật tiếng")}
               click={() => sound(volume ? 0 : 0.8)}
             >
               {volume ? <Volume2 /> : <VolumeX />}
             </Icon>
             <input
-              aria-label="Âm lượng"
+              aria-label={t("Âm lượng")}
               type="range"
               min={0}
               max={1}
@@ -156,33 +158,33 @@ export function Player({view}:HomeProps){
         </div>
       </footer>
       {modal === "queue" && (
-        <Box label="Hàng chờ phát" close={close}>
+        <Box label={t("Hàng chờ phát")} close={close}>
           <div className="list queue">
             {queue.map((s) => songRow(s, queue, true))}
           </div>
         </Box>
       )}
       {modal === "quality" && (
-        <Box label="Chất lượng âm thanh" close={close}>
+        <Box label={t("Chất lượng âm thanh")} close={close}>
           <div className="photoRow">
             <Headphones size={42} />
             <div>
               <h3>{current.title}</h3>
               <p>
-                {[formatLabel(current), current.detail].filter(Boolean).join(" · ")}
+                {[t(formatLabel(current)), current.detail].filter(Boolean).join(" · ")}
               </p>
             </div>
           </div>
-          <label>Chất lượng phát<select value={qualityMode.economy?"opus":"original"} onChange={e=>qualityMode.change(e.target.value==="opus")}>
-            <option value="original">Gốc</option><option value="opus">Tiết kiệm dữ liệu · Opus</option>
+          <label>{t("Chất lượng phát")}<select value={qualityMode.economy?"opus":"original"} onChange={e=>qualityMode.change(e.target.value==="opus")}>
+            <option value="original">{t("Gốc")}</option><option value="opus">{t("Tiết kiệm dữ liệu · Opus")}</option>
           </select></label>
-          <p className="muted">{qualityMode.url(current)===current.source?"Phát bản gốc":"Phát Opus"}. AURA dùng bản gốc nếu chưa có Opus hoặc thiết bị chưa hỗ trợ.</p>
-          {current.published>0&&<><button className="btn soft" onClick={()=>{select(current);if(!needProfile())open("playlist")}}>Thêm vào danh sách</button>
-          <button className="btn soft" disabled={pwa.saving} onClick={()=>{close();void pwa.save([current])}}>Tải về máy</button></>}
+          <p className="muted">{qualityMode.url(current)===current.source?t("Phát bản gốc"):t("Phát Opus")}{t(". AURA dùng bản gốc nếu chưa có Opus hoặc thiết bị chưa hỗ trợ.")}</p>
+          {current.published>0&&<><button className="btn soft" onClick={()=>{select(current);if(!needProfile())open("playlist")}}>{t("Thêm vào danh sách")}</button>
+          <button className="btn soft" disabled={pwa.saving} onClick={()=>{close();void pwa.save([current])}}>{t("Tải về máy")}</button></>}
         </Box>
       )}
       {modal === "player" && (
-        <Box label="Đang phát" close={close} variant="listening">
+        <Box label={t("Đang phát")} close={close} variant="listening">
           <div aria-hidden="true" className="coverGlow"><img src={img(current)} alt="" /></div>
           <img key={"art-" + current.id} className="bigArt" src={img(current)} alt="" />
           <div className="between">
@@ -208,20 +210,20 @@ export function Player({view}:HomeProps){
           <div className="between">
             <button className="btn soft" onClick={() => open("queue")}>
               <ListMusic />
-              Hàng chờ
+              {t("Hàng chờ")}
             </button>
             <button className="btn soft" onClick={() => open("studio")}>
               EQ
             </button>
-            <Icon name="Chia sẻ" click={() => sharing("song/" + current.id)}>
+            <Icon name={t("Chia sẻ")} click={() => sharing("song/" + current.id)}>
               <Share2 />
             </Icon>
           </div>
           <div className="group playerVolume">
-            <Icon name={volume ? "Tắt tiếng" : "Bật tiếng"} click={() => sound(volume ? 0 : 0.8)}>
+            <Icon name={volume ? t("Tắt tiếng") : t("Bật tiếng")} click={() => sound(volume ? 0 : 0.8)}>
               {volume ? <Volume2 /> : <VolumeX />}
             </Icon>
-            <input type="range" min={0} max={1} step={.01} aria-label="Âm lượng" value={volume}
+            <input type="range" min={0} max={1} step={.01} aria-label={t("Âm lượng")} value={volume}
               style={{ "--pos": volume * 100 + "%" } as any} onChange={(e) => sound(+e.target.value)} />
           </div>
         </Box>

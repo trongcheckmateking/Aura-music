@@ -31,3 +31,28 @@ export function navigate(event:MouseEvent){
   event.preventDefault();
   go(route);
 }
+
+// Live tab scrubbing replaces only the current URL during the gesture.
+// On release, restore the starting entry and push exactly one destination.
+export function tabSession() {
+  const origin=location.href, state=history.state, scroll=window.scrollY;
+  const announce=()=>window.dispatchEvent(new Event("aura-navigate"));
+  let last=origin;
+  return {
+    show(pathname:string){
+      if (location.href!==last || location.pathname+location.search+location.hash===pathname) return;
+      history.replaceState(state,"",pathname);
+      last=location.href;
+      announce();
+    },
+    finish(commit:boolean){
+      if (location.href!==last) return; // Back/Forward or another navigation won.
+      if (last!==origin) {
+        history.replaceState(state,"",origin);
+        if (commit) history.pushState(null,"",last);
+        else announce();
+      }
+      if(!commit) requestAnimationFrame(()=>{if(location.href===origin)window.scrollTo(0,scroll)});
+    }
+  };
+}

@@ -23,7 +23,7 @@ export default function Page(){
   }
   const reason=<label>Ghi chú xử lý (nghệ sĩ sẽ thấy lý do ẩn bài)<textarea name="reason" minLength={5} maxLength={300} required rows={2}/></label>;
   const button=(value:string,label:string)=><button className="btn soft compact" name="action" value={value} disabled={busy}>{label}</button>;
-  return <main className="aura-policy"><a href="/">← AURA Music</a><h1>Bảng kiểm duyệt</h1>
+  return <main className="aura-policy" lang="vi"><a href="/">← AURA Music</a><h1>Bảng kiểm duyệt</h1>
     {!queue&&!error&&<p role="status">Đang tải…</p>}{error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}
     {queue&&<>
       <h2>Nhạc chờ duyệt</h2>{!queue.pending.length&&<p>Không có bài chờ.</p>}

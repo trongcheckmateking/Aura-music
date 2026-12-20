@@ -1,4 +1,5 @@
 "use client";
+import {useText} from "@/app/preferences";
 
 import { useState, useRef, useEffect } from "react";
 import { Play, Pause } from "lucide-react";
@@ -8,6 +9,7 @@ import { usePlayback } from "@/app/use-playback";
 import { useListening } from "@/app/use-listening";
 
 export function usePlayer(say:(message:string)=>void) {
+  const t=useText();
   const [ready,setReady]=useState(false);
   const [current, now] = useState(originals[0]),
     [queue, lineup] = useState(originals),
@@ -31,7 +33,7 @@ export function usePlayer(say:(message:string)=>void) {
     studio.current?.wake();
     a.play().catch((e) => {
       if (e.name !== "AbortError") {
-        say("Không phát được bài này. Hãy thử lại hoặc chọn bài khác.");
+        say(t("Không phát được bài này. Hãy thử lại hoặc chọn bài khác."));
         buffer(false);
       }
     });

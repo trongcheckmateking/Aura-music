@@ -1,13 +1,15 @@
 "use client";
+import {useText} from "@/app/preferences";
 
 import type {HomeProps} from "./use-aura";
 import { AudioLines, Compass, Library, Search, X, UserRound } from "lucide-react";
 import { signIn } from "@/app/dialogs";
 import { ThemeToggle } from "@/app/theme-toggle";
-import { GlassNav, LiquidInteractions } from "@/app/liquid-glass";
+import { GlassNav } from "@/app/liquid-glass";
 import { Icon, Portrait } from "./shared";
 
 export function Navigation({view}:HomeProps){
+  const t=useText();
   const { query, setQuery, searchRef, liked, search } = view.navigation;
 
   const { account, loaded, me, needProfile } = view.account;
@@ -26,22 +28,22 @@ export function Navigation({view}:HomeProps){
         }}
       >
         <Compass />
-        Khám phá
+        {t("Khám phá")}
       </a>
       <a href="/thu-vien" data-glass-tab draggable={false} aria-current={liked ? "page" : undefined}>
         <Library />
-        Thư viện
+        {t("Thư viện")}
       </a>
       <a href="/ca-nhan" data-glass-tab draggable={false} aria-current={section === "personal" ? "page" : undefined}>
         <UserRound />
-        Cá nhân
+        {t("Cá nhân")}
       </a>
     </>
   );
   return (<>
       <header>
         <div className="shell topBar">
-          <a href="/" className="logo" aria-label="Trang chủ AURA">
+          <a href="/" className="logo" aria-label={t("Trang chủ AURA")}>
             <AudioLines strokeWidth={2.9} />
             AURA
           </a>
@@ -59,10 +61,10 @@ export function Navigation({view}:HomeProps){
             <input
               value={query}
               ref={searchRef}
-              placeholder="Tìm bài hát, nghệ sĩ…"
+              placeholder={t("Tìm bài hát, nghệ sĩ…")}
               autoComplete="off"
               maxLength={120}
-              aria-label="Tìm bài hát, nghệ sĩ"
+              aria-label={t("Tìm bài hát, nghệ sĩ")}
               onChange={(e) => search(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Escape") {
@@ -73,7 +75,7 @@ export function Navigation({view}:HomeProps){
             />
             {query && (
               <Icon
-                name="Xóa tìm kiếm"
+                name={t("Xóa tìm kiếm")}
                 click={() => {
                   search("");
                   searchRef.current?.focus();
@@ -86,14 +88,14 @@ export function Navigation({view}:HomeProps){
           <div className="actions">
             <ThemeToggle />
             {me ? (
-              <a href="/ca-nhan" className="userButton" aria-label="Tài khoản">
+              <a href="/ca-nhan" className="userButton" aria-label={t("Tài khoản")}>
                 <Portrait person={me} />
               </a>
             ) : (
               <>
                 {loaded && !account.authenticated && (
                   <a className="login btn soft" href={signIn} target="_top">
-                    Đăng nhập
+                    {t("Đăng nhập")}
                   </a>
                 )}
                 <button
@@ -101,7 +103,7 @@ export function Navigation({view}:HomeProps){
                   disabled={!loaded}
                   onClick={() => needProfile()}
                 >
-                  Đăng ký
+                  {t("Đăng ký")}
                 </button>
               </>
             )}
@@ -109,6 +111,5 @@ export function Navigation({view}:HomeProps){
         </div>
       </header>
       <GlassNav current={section} mobile>{nav}</GlassNav>
-      <LiquidInteractions />
   </>);
 }

@@ -15,7 +15,7 @@ Website tiếng Việt cho nghệ sĩ tự phát hành và người nghe tìm nh
 
 ## Cài ứng dụng và nghe khi khóa máy
 
-- Mở AURA trong trình duyệt trên điện thoại rồi chọn **Cá nhân → Cài AURA Music**. Nếu đang ở trình duyệt trong ứng dụng chat, mở link bằng Chrome hoặc Safari trước.
+- Mở AURA trong trình duyệt trên điện thoại rồi chọn **Cá nhân → Cài AURA**. Nếu đang ở trình duyệt trong ứng dụng chat, mở link bằng Chrome hoặc Safari trước.
 - Android dùng Chrome. Chọn **Cài đặt** khi được đề nghị hoặc chọn cài ứng dụng từ menu trình duyệt. iPhone dùng Safari, chọn **Chia sẻ → Thêm vào Màn hình chính**, bật **Mở dưới dạng ứng dụng web** nếu có, rồi chọn **Thêm**.
 - Khởi chạy từ biểu tượng AURA, chạm phát và khóa màn hình. AURA dùng một phần tử audio duy nhất. Trình duyệt có Media Session sẽ nhận tên bài, nghệ sĩ, bìa, thời lượng và thao tác phát, dừng, chuyển bài, tua. Hệ điều hành chọn nút hiển thị. Tắt hẳn ứng dụng sẽ ngừng phát. Nếu máy giới hạn Web Audio khi chạy nền, hãy tắt EQ và mở lại AURA để thử đường phát trực tiếp.
 - Bấm nút chất lượng trên trình phát để chọn **Gốc** hoặc **Tiết kiệm dữ liệu**. Bản Opus cần được đính kèm khi duyệt và có hỗ trợ giải mã. Nếu thiếu một trong hai, AURA phát bản gốc. Trình phát chuẩn bị bài tiếp trong 12 giây cuối nếu thứ tự xác định, trừ khi trình duyệt báo tiết kiệm dữ liệu. Độ trễ còn phụ thuộc trình duyệt, cache và kết nối.
@@ -24,6 +24,10 @@ Website tiếng Việt cho nghệ sĩ tự phát hành và người nghe tìm nh
 
 ## Giao diện và phát nhạc
 
+- Nhấn giữ rồi kéo trên thanh **Khám phá – Thư viện – Cá nhân** để chuyển trang ngay khi qua mỗi mục. Thả trên thanh để chọn trang cuối, hoặc kéo hẳn lên trên thanh rồi thả để hủy. Mỗi lần kéo chỉ thêm tối đa một bước khi nhấn Quay lại. Vẫn có thể chạm, bấm hoặc dùng phím mũi tên, Home và End.
+- Mở **Cá nhân → Cài đặt** kể cả khi chưa đăng nhập. Chọn tiếng Việt, Anh, Nhật, Hàn hoặc Trung giản thể. Tên bài, nghệ sĩ và nội dung người dùng được giữ nguyên. Chính sách, khu vực kiểm duyệt và một số phản hồi máy chủ hiện dùng tiếng Việt.
+- Có 8 màu chủ đạo cùng bộ chọn tùy ý, chữ Inter, Roboto, Times New Roman hoặc hệ thống. Máy thiếu Times New Roman sẽ dùng phông có chân sẵn có. Inter và Roboto được phân phối kèm giấy phép trong `public/fonts`. Nút khôi phục đưa giao diện về tiếng Việt, Inter, màu bạc hà và nền đen.
+- Trình duyệt lưu ba tùy chọn tại `aura:appearance:1`. Trình phát ngoại tuyến dùng lại các tùy chọn đó. Màu biểu tượng và chữ được điều chỉnh theo nền. Đổi giao diện không cần gửi dữ liệu lên máy chủ.
 - Nền đen OLED (#000000) là mặc định. Nhấn biểu tượng mặt trời để đổi sang nền trắng (#ffffff), nhấn mặt trăng để đổi lại. Lựa chọn lưu tại `aura:theme` trong trình duyệt và áp dụng cho các thẻ AURA cùng nguồn. Khi trình duyệt chặn lưu trữ, vẫn đổi màu được cho trang đang mở.
 - `app/layout.tsx` đọc lựa chọn trước khi vẽ trang. `app/theme-toggle.tsx` cập nhật màu khi thao tác. `app/timeline.tsx` theo dõi riêng vị trí phát của cùng một phần tử audio cho thanh dưới và cửa sổ Đang phát.
 - Khi kiểm tra giao diện, thử chuyển màu lúc đang nghe, tua trong cửa sổ Đang phát, tải lại để kiểm tra lựa chọn màu, rồi thử ở chiều rộng 320, 375, 414 và 1024 px.
@@ -91,6 +95,7 @@ Trên pull request, CI còn dùng Playwright trong môi trường Python tạm v
 
 ### Kính và chuyển động
 
+- Ánh phản chiếu đi theo con trỏ và gợn nhẹ khi chạm, kể cả trên vùng trống và trong hộp thoại. Lớp này không nhận sự kiện nhấn. Cuộn sẽ ẩn hiệu ứng. Chế độ giảm chuyển động, giảm trong suốt hoặc màu tương phản bắt buộc sẽ tắt lớp phản chiếu.
 - Mở **Cá nhân → Kính và chuyển động** để xem trước độ trong với ảnh của bài đang chọn. Mặc định độ trong 70% và độ nảy 65%. Thanh độ trong điều chỉnh sắc độ, độ mờ và cường độ khúc xạ. Kéo thanh Độ nảy để xem phản hồi ngay trên tấm kính. Mức 0% cho viên kính trượt êm, mức 100% cho độ nảy lớn nhất. Giảm chuyển động được ưu tiên và tắt thanh chỉnh độ nảy. Tên bài vẫn nằm trên một lớp riêng. Tùy chọn chỉ lưu trong trình duyệt ở `aura:material`. Thiết lập giảm chuyển động và giảm độ trong của hệ điều hành được ưu tiên nếu trình duyệt hỗ trợ.
 - Lấy cảm hứng từ các phần về ánh sáng, phản hồi khi chạm và chuyển động đàn hồi trong [Meet Liquid Glass](https://developer.apple.com/videos/play/wwdc2025/219/) và phần trình phát thu nhỏ trong [Build a UIKit app with the new design](https://developer.apple.com/videos/play/wwdc2025/284/). Phiên bản web dùng lò xo có giảm chấn cho vị trí và lực nhấn của viên kính, Web Animations cho nút và trình phát, cùng lớp ảnh riêng để khúc xạ viền. Khi viên kính chạm mép thanh tab, phần chuyển động vượt đích chuyển thành độ nén.
 - Cách dùng trường dịch chuyển theo hai trục tham khảo [Liquid Glass in the Browser](https://kube.io/blog/liquid-glass-css-svg/). AURA tính biên theo kích thước của từng tấm kính rồi lưu đệm bản đồ. Lớp SVG chỉ chứa bản sao của ảnh hiển thị. Khung hình khi kéo tab không cần vẽ lại bản đồ.

@@ -1,45 +1,43 @@
 "use client";
+import {useText} from "@/app/preferences";
 import { useEffect, useState } from "react";
 import { Sun, Moon } from "lucide-react";
 
 const key = "aura:theme";
 
-export function ThemeToggle() {
-  const [light, setLight] = useState(false);
+function paintTheme(light:boolean) {
+  const theme=light?"light":"black";
+  document.documentElement.dataset.theme=theme;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content",light?"#ffffff":"#000000");
+}
 
-  function apply(isLight: boolean) {
-    document.documentElement.dataset.theme = isLight ? "light" : "black";
-    document.querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", isLight ? "#ffffff" : "#000000");
-    setLight(isLight);
-  }
+export function setTheme(light:boolean) {
+  paintTheme(light);
+  try {localStorage.setItem(key,light?"light":"black")} catch {}
+}
+
+export function ThemeToggle() {
+  const t=useText();
+  const [light, setLight] = useState(false);
 
   useEffect(() => {
     // The layout sets the theme before first paint. Keep other AURA tabs in sync.
-    apply(document.documentElement.dataset.theme === "light");
+    setLight(document.documentElement.dataset.theme === "light");
     const sync = (event: StorageEvent) => {
-      if (event.key === key || event.key === null) apply(event.newValue === "light");
+      if (event.key === key || event.key === null) paintTheme(event.newValue === "light");
     };
+    const watch=new MutationObserver(()=>setLight(document.documentElement.dataset.theme==="light"));
+    watch.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
     window.addEventListener("storage", sync);
-    return () => window.removeEventListener("storage", sync);
+    return () => {watch.disconnect();window.removeEventListener("storage", sync);};
   }, []);
 
-  function toggle() {
-    const isLight = document.documentElement.dataset.theme !== "light";
-    apply(isLight);
-    try {
-      localStorage.setItem(key, isLight ? "light" : "black");
-    } catch {
-      // The switch still works for this visit if storage is disabled.
-    }
-  }
-
-  const label = light ? "Chuyển sang nền đen OLED" : "Chuyển sang nền trắng";
+  const label = light ? t("Chuyển sang nền đen OLED") : t("Chuyển sang nền trắng");
   return (
     <button
       type="button"
       className="icon themeToggle"
-      onClick={toggle}
+      onClick={()=>setTheme(!light)}
       title={label}
       aria-label={label}
     >
