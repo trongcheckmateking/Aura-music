@@ -1,5 +1,6 @@
 """Use the same fresh emulator as emulator.sh. No communication with personal devices."""
 import os
+import time
 import re
 import subprocess
 import xml.etree.ElementTree as ET
@@ -11,8 +12,17 @@ def adb(*args):
 
 assert adb('shell', 'getprop','ro.kernel.qemu').strip()==b'1'
 def control(name):
-    adb('shell', 'uiautomator', 'dump', '/sdcard/mint.xml')
-    root = ET.fromstring(adb('exec-out','cat','/sdcard/mint.xml'))
+    for attempt in range(4):
+        try:
+            output=adb('shell', 'uiautomator', 'dump', '/sdcard/mint.xml')
+            if b'dumped to' in output:
+                root = ET.fromstring(adb('exec-out','cat','/sdcard/mint.xml'))
+                break
+        except (ET.ParseError,subprocess.CalledProcessError):
+            pass
+        time.sleep(.4)
+    else:
+        raise AssertionError("Failed to read view hierarchy for "+name)
     def names(node):
         return node.get('content-desc'), node.get('text')
     nodes=list(root.iter('node'))
@@ -23,8 +33,10 @@ def control(name):
     raise AssertionError((name, list(map(names,nodes))[:40]))
 
 def tap(name):
+    print('Tapping', name, flush=True)
     x,y,r,b=control(name)
     adb('shell','input','tap',str((x+r)//2),str((y+b)//2))
+    time.sleep(.45)
 
 def capture(name):
     data=adb('exec-out','screencap','-p')

@@ -42,3 +42,18 @@ test("Tab icon and both header themes use the same supplied alpha silhouette off
     assert.match(css,/data-theme="light"\] \.auraMark\s*\{[^}]+#00684e[^}]+mask:/);
   }
 });
+
+test("Browsers requesting /favicon.ico receive all three sizes of the AURA icon", async()=>{
+  const ico=readFileSync("public/favicon.ico");
+  assert.deepEqual([...ico.subarray(0,6)],[0,0,1,0,3,0]);
+  for(const [i,size] of [16,32,48].entries()){
+    const offset=6+i*16, start=ico.readUInt32LE(offset+12), length=ico.readUInt32LE(offset+8);
+    assert.deepEqual([...ico.subarray(offset,offset+2)],[size,size]);
+    const {data,info}=await sharp(ico.subarray(start,start+length)).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+    assert.equal(info.width,size);
+    assert.equal(info.height,size);
+    let mint=0;
+    for(let p=0;p<data.length;p+=4) if(data[p+1]-data[p]>30 && data[p+1]>data[p+2])mint++;
+    assert.ok(mint>size*size*.13);
+  }
+});
