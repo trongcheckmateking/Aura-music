@@ -4,6 +4,11 @@
 
 Website tiếng Việt cho nghệ sĩ tự phát hành và người nghe tìm nhạc. Ứng dụng TypeScript dùng React và Vinext, API Worker cùng tên miền, D1 lưu hồ sơ và danh mục, R2 lưu tệp nhạc cùng ảnh.
 
+
+## Android ngoại tuyến
+
+[AURA Mint 1.2.0](android/README.md) là bản cài song song cho Android 8 trở lên, dành cho người muốn nghe tệp từ máy. Trình phát dùng MediaSession, có điều khiển màn hình khóa, bộ chỉnh âm, hẹn giờ và tuyển tập. Dữ liệu lưu trên máy. APK không xin quyền Internet. Mỗi bản thử do GitHub Actions dựng dùng một khóa tạm. Không phát hành bản thử này lên cửa hàng. Xem hướng dẫn trong thư mục Android để dùng khóa riêng khi phát hành các bản cập nhật.
+
 ## Nghe và quản lý nhạc
 
 - **Khám phá** có bộ lọc thể loại, tâm trạng, thịnh hành trong 7 ngày và Góc Lossless. Người duyệt phải xác minh nguồn FLAC hoặc WAV trước khi bài vào góc này. Phổ tần là công cụ hỗ trợ. Thông số tệp không chứng minh lịch sử mã hóa hay bản quyền.

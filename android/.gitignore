@@ -1,0 +1,7 @@
+/build/
+/app/src/main/assets/highlands.webp
+/app/src/main/assets/music/
+*.p12
+*.jks
+*.keystore
+*.apk

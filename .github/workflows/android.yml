@@ -1,0 +1,69 @@
+name: AURA Android
+on:
+  pull_request:
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Prepare Android and audio tools
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          if [[ ! -e "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          fi
+      - name: Build, sign with a disposable test key and verify offline package
+        working-directory: android
+        run: |
+          export AURA_KEYSTORE="$RUNNER_TEMP/aura-mint.p12"
+          trap 'rm -f "$AURA_KEYSTORE"' EXIT
+          AURA_KEYPASS="$(openssl rand -hex 24)"
+          export AURA_KEYPASS
+          keytool -genkeypair -keystore "$AURA_KEYSTORE" -storetype PKCS12 -storepass:env AURA_KEYPASS -keypass:env AURA_KEYPASS -alias mint -keyalg RSA -keysize 3072 -dname "CN=AURA Mint Test" -validity 3650
+          bash build.sh
+          python3 tests/verify.py build/AURA-Mint-1.2.0.apk --decode
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AURA-Mint-1.2.0
+          path: android/build/AURA-Mint-1.2.0.apk
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+  playback:
+    needs: apk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: AURA-Mint-1.2.0
+          path: android/build
+      - name: Exercise the installed APK on Android 8
+        working-directory: android
+        run: bash tests/emulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Mint-screens
+          path: android/build/*.png
+          retention-days: 7
+          if-no-files-found: ignore
