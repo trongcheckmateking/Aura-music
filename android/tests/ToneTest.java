@@ -1,4 +1,4 @@
-package vn.aura.offline.mint;
+package vn.aura.music.player;
 
 public class ToneTest {
   public static void main(String[] args) {

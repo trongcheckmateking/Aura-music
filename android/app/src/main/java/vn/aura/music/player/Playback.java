@@ -1,4 +1,4 @@
-package vn.aura.offline.mint;
+package vn.aura.music.player;
 
 import android.app.*;
 import android.content.*;

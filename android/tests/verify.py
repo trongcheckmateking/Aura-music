@@ -10,24 +10,33 @@ import xml.etree.ElementTree as ET
 base = Path(__file__).resolve().parents[1] / "app/src/main"
 manifest = ET.parse(base / "AndroidManifest.xml").getroot()
 android = "{http://schemas.android.com/apk/res/android}"
-assert manifest.attrib["package"] == "vn.aura.offline.mint"
+assert manifest.attrib["package"] == "vn.aura.music.player"
 assert {p.get(android+"name") for p in manifest.findall("uses-permission")} == {
     "android.permission.FOREGROUND_SERVICE",
     "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+    "android.permission.INTERNET",
     "android.permission.WAKE_LOCK"
 }
 assert manifest.find("uses-sdk").get(android+"minSdkVersion") == "26"
 assert manifest.find("application/service").get(android+"exported") == "false"
 assert manifest.find("application/service").get(android+"foregroundServiceType") == "mediaPlayback"
 src = "\n".join(x.read_text() for x in (base / "java").rglob("*.java"))
-assert not re.search(r"https?://|java\.net\.|WebView|ACTION_VIEW|chatgpt|/api/|INTERNET", src)
+native = base / "java/vn/aura/music/player"
+for name in ("MainActivity","Collection","Playback","Glass","Tone"):
+    assert not re.search(r"https?://|java\.net\.|WebView|ACTION_VIEW|chatgpt|/api/|INTERNET", (native/(name+".java")).read_text())
+assert manifest.find("application").get(android+"usesCleartextTraffic")=="false"
+assert "addJavascriptInterface" not in src and "YOUTUBE_API_KEY" not in src and "JAMENDO_CLIENT_ID" not in src
+for token in ("onPause()", "online.hidePlayer()", "setAllowFileAccess(false)", "setAllowContentAccess(false)",
+              "MIXED_CONTENT_NEVER_ALLOW", "setInstanceFollowRedirects(false)", "w.destroy()", "onRenderProcessGone",
+              "X-Aura", "loadDataWithBaseURL", "job.fetch(yt,q)", "request!=job"):
+    assert token in src, token
 for token in ("ACTION_OPEN_DOCUMENT", "EXTRA_LOCAL_ONLY", "EXTRA_ALLOW_MULTIPLE",
               "takePersistableUriPermission", "releasePersistableUriPermission",
               "MediaSession", "ACTION_AUDIO_BECOMING_NOISY", "ACTION_SEEK_TO",
               "areAnimatorsEnabled", "Khám phá", "Thư viện", "Cá nhân"):
     assert token in src, token
-assert manifest.get(android+"versionName")=="1.2.0"
-assert manifest.find("application").get(android+"label")=="AURA Mint"
+assert manifest.get(android+"versionName")=="1.3.0"
+assert manifest.find("application").get(android+"label")=="AURA Music"
 for token in ("aura_brand","PorterDuff.Mode.SRC_IN","postOnAnimation(repaint)",
               "showSearch(", "isTouchExplorationEnabled", "METADATA_KEY_GENRE",
               "dock.setBackground(new GradientDrawable", "bar.setBackground(new GradientDrawable",
@@ -43,10 +52,12 @@ with zipfile.ZipFile(apk) as z:
     assert not any(n.lower().endswith((".keystore", ".jks", ".p12", ".pem", ".html", ".js")) for n in z.namelist())
     assert any(n.endswith("/aura_brand.png") for n in z.namelist())
     axml=z.read("AndroidManifest.xml")
-    assert all("android.permission.INTERNET".encode(encoding) not in axml for encoding in ["utf-8","utf-16le"])
+    assert any("android.permission.INTERNET".encode(encoding) in axml for encoding in ["utf-8","utf-16le"])
     dex = z.read("classes.dex")
-    for value in [b"chatgpt.", b"Landroid/webkit/WebView;",b"Ljava/net/URL;",b"/api/",b"http://",b"https://"]:
+    for value in [b"YOUTUBE_API_KEY", b"JAMENDO_CLIENT_ID", b"addJavascriptInterface", b"http://"]:
         assert value not in dex, value
+    for value in [b"/api/sources/",b"Landroid/webkit/WebView;",b"https://www.youtube-nocookie.com/embed/",b"https://widgets.jamendo.com/v3/track/"]:
+        assert value in dex, value
     assert b"Landroid/media/session/MediaSession;" in dex and b"Landroid/media/MediaPlayer;" in dex
     entries=json.loads(z.read("assets/collection.json"))
     assert len(entries)==len({s['id'] for s in entries})==9
@@ -57,7 +68,7 @@ with zipfile.ZipFile(apk) as z:
         assert z.getinfo(track).compress_type==zipfile.ZIP_STORED
         assert z.read(track)==(base / track).read_bytes()
         assert z.read(cover)==(base / cover).read_bytes()
-    print("PASS native player, bundled audio/cover pairs, media service, offline permissions, no WebView or HTTP address")
+    print("PASS native player, bundled audio/cover pairs, media service, restricted online player, HTTPS search")
 print("SHA-256",hashlib.sha256(apk.read_bytes()).hexdigest())
 
 if "--decode" in sys.argv:

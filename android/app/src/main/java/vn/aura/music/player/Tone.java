@@ -1,4 +1,4 @@
-package vn.aura.offline.mint;
+package vn.aura.music.player;
 
 /** Device-provided band centers are in millihertz. Presets only attenuate. */
 final class Tone {

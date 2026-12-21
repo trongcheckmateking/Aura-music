@@ -1,4 +1,4 @@
-package vn.aura.offline.mint;
+package vn.aura.music.player;
 
 import android.app.*;
 import android.content.*;
@@ -21,6 +21,7 @@ public final class MainActivity extends Activity {
   int BG, CARD, LINE, MINT, INK, WHITE, DIM;
   boolean light, favorites;
   Rail rail;
+  private final Online online=new Online(this);
   String typeface = "sans-serif";
   void palette() {
     light = repo.pref.getBoolean("light", false);
@@ -29,7 +30,7 @@ public final class MainActivity extends Activity {
     MINT = (light ? DEEP : ACCENTS)[choice];
     INK = light ? Color.WHITE : 0xff06100d;
     BG = light ? Color.WHITE : Color.BLACK;
-    clarity = Glass.clamp(repo.pref.getInt("glass", 78));
+    clarity = Glass.clamp(repo.pref.getInt("glass", 90));
     byArtist = repo.pref.getBoolean("byArtist", false);
     CARD = light ? 0xffeeeeee : 0xff181818;
     LINE = light ? 0xffd4d4d4 : 0xff2d2d2d;
@@ -61,14 +62,13 @@ public final class MainActivity extends Activity {
 
   void finishGlass(View v, GradientDrawable g) {
     int opacity = Glass.opacity(clarity);
-    int a = light ? 0xffffff : 0x343434;
-    int b = light ? 0xf5f5f5 : 0x141414;
-    int c = light ? 0xe9e9e9 : 0x232323;
-    g.setColors(new int[]{tint(a, Math.min(255, opacity+19)), tint(b, opacity),
-                          tint(c, Math.min(255, opacity+12))});
+    // Clear center, neutral rim highlights. Keep a separate reading veil under floating controls.
+    int base = light ? Color.WHITE : Color.BLACK;
+    int rim = light ? 0xdddddd : 0x242424;
+    g.setColors(new int[]{tint(rim, opacity+19),tint(base,opacity),tint(base,opacity),tint(rim,opacity+9)});
     g.setStroke(Math.max(1,dp(1)), tint(light ? Color.BLACK : Color.WHITE,
                                      Glass.edge(clarity) / (light ? 2 : 1)));
-    v.setElevation(dp(2) + dp(5)*clarity/100f);
+    v.setElevation(dp(1) + dp(2)*clarity/100f);
   }
 
   void glass(View v, int radius) {
@@ -97,7 +97,7 @@ public final class MainActivity extends Activity {
   }
 
   void persistGlass() {
-    if (repo.pref.getInt("glass", 78) != clarity) repo.pref.edit().putInt("glass", clarity).apply();
+    if (repo.pref.getInt("glass", 90) != clarity) repo.pref.edit().putInt("glass", clarity).apply();
   }
 
   void glassControl() {
@@ -354,11 +354,15 @@ public final class MainActivity extends Activity {
     TextView brand = flex(top, text("AURA", 23, WHITE, true));
     brand.setLetterSpacing(.085f);
     touch(brand, "Về Khám phá", () -> change(0));
-    TextView badge = text("NGOẠI TUYẾN", 10, MINT, true);
+    TextView badge = text("Nhạc online", 13, MINT, true);
     badge.setLetterSpacing(.07f);
     pad(badge, 11, 0, 11, 0);
-    rounded(badge, tint(MINT, 28), 15);
-    add(top, badge, W, 27);
+    glass(badge, 22);
+    touch(badge, "Nhạc online", () -> {
+      keyboard();
+      online.show(search.getText().toString());
+    });
+    add(top, badge, W, 44);
     space(top, 4);
     icon(top, R.drawable.ic_folder_plus, WHITE, 46, 23, "Thêm nhạc từ máy", this::picker);
     FrameLayout stage = flex(screen, new FrameLayout(this));
@@ -366,7 +370,7 @@ public final class MainActivity extends Activity {
     bar = add(stage, row(false), F, W);
     pad(bar, 18, 3, 18, 9);
     bar.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-        new int[]{tint(BG, 170), tint(BG, 138), tint(BG, 108), CLEAR}));
+        new int[]{tint(BG, 128), tint(BG, 140), tint(BG, 118), CLEAR}));
     LinearLayout field = add(bar, row(false), F, 44);
     glass(field, 23);
     pad(field, 14, 0, 4, 0);
@@ -377,7 +381,8 @@ public final class MainActivity extends Activity {
     search.setTextSize(15);
     search.setTextColor(WHITE);
     search.setHint("Tìm bài hát, nghệ sĩ…");
-    search.setHintTextColor(DIM);
+    search.setHintTextColor(WHITE);
+    search.setShadowLayer(dp(3),0,0,BG);
     search.setSingleLine(true);
     search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
     search.setOnEditorActionListener(
@@ -428,8 +433,8 @@ public final class MainActivity extends Activity {
     // The neutral fade softens text crossing behind the controls and keeps artwork visible.
     pad(dock, 0, 14, 0, 0);
     dock.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-        new int[]{CLEAR, tint(BG, 118), tint(BG, 145), tint(BG, 134), tint(BG, 141),
-                  tint(BG, 214), tint(BG, 170), tint(BG, 152), tint(BG, 139), tint(BG, 148)}));
+        new int[]{CLEAR, tint(BG, 108), tint(BG, 132), tint(BG, 132), tint(BG, 106),
+                  tint(BG, 92), tint(BG, 130), tint(BG, 141), tint(BG, 132), tint(BG, 94)}));
     View.OnLayoutChangeListener safe = (v,l,t,r,b,ol,ot,or,ob) -> {
       int first = bar.getHeight() + dp(7), last = dock.getHeight()+dp(18);
       if (body.getPaddingTop()!=first || body.getPaddingBottom()!=last)
@@ -448,6 +453,8 @@ public final class MainActivity extends Activity {
     title = copy(labels, "AURA Music", 15, WHITE, true);
     space(labels, 4);
     by = copy(labels, "", 13, DIM, false);
+    title.setShadowLayer(dp(3),0,0,BG);
+    by.setShadowLayer(dp(3),0,0,BG);
     smallLike = icon(mini, R.drawable.ic_heart, DIM, 42, 20, "Yêu thích", this::love);
     smallPlay =
         icon(
@@ -500,6 +507,12 @@ public final class MainActivity extends Activity {
   }
 
   @Override
+  protected void onPause() {
+    online.hidePlayer();
+    super.onPause();
+  }
+
+  @Override
   protected void onStop() {
     persistGlass();
     screenOn = false;
@@ -509,6 +522,7 @@ public final class MainActivity extends Activity {
 
   @Override
   protected void onDestroy() {
+    online.dispose();
     frame.removeCallbacks(repaint);
     if (player != null) player.observer = null;
     repo.changed = null;
@@ -607,7 +621,7 @@ public final class MainActivity extends Activity {
       float radius = getHeight() * .5f;
       lens.set(offset + dp(5), dp(5), offset + width - dp(5), getHeight() - dp(5));
       paint.setStyle(Paint.Style.FILL);
-      paint.setColor(tint(light ? Color.BLACK : Color.WHITE, light ? 28 : 39));
+      paint.setColor(tint(light ? Color.BLACK : Color.WHITE, 13 + (100-clarity)/4));
       canvas.drawRoundRect(lens, radius, radius, paint);
       paint.setStyle(Paint.Style.STROKE);
       paint.setStrokeWidth(1.5f);
@@ -670,7 +684,12 @@ public final class MainActivity extends Activity {
       ArrayList<Song> hits = new ArrayList<>();
       for (Song s : repo.all())
         if (Collection.fold(s.title + " " + s.artist).contains(q)) hits.add(s);
-      if (hits.isEmpty()) note(body, "Chưa tìm thấy bài hát. Thử tên khác hoặc thêm bài từ máy.");
+      add(body,button("Tìm trên YouTube hoặc Jamendo",0,CARD,WHITE,()-> {
+        keyboard();
+        online.show(search.getText().toString());
+      }),F,46);
+      space(body,12);
+      if (hits.isEmpty()) note(body, "Chưa có bài phù hợp trên máy.");
       else tracks(body, hits, true);
       return;
     }
@@ -723,7 +742,7 @@ public final class MainActivity extends Activity {
     LinearLayout box = add(body, row(true), F, W);
     glass(box, 22);
     pad(box, 18, 18, 18, 18);
-    copy(box, "AURA Mint", 20, WHITE, true);
+    copy(box, "AURA Music", 20, WHITE, true);
     space(box, 7);
     note(box, repo.files.size() + " bài trên máy   ·   " + repo.hearts.size() + " bài yêu thích");
     space(box, 15);
@@ -765,7 +784,7 @@ public final class MainActivity extends Activity {
     space(body, 20);
     note(body, "Ứng dụng chỉ đọc các bài bạn chọn. Khi gỡ bài khỏi thư viện, tệp gốc vẫn còn trên máy.");
     space(body, 12);
-    note(body, "AURA Mint   ·   1.2.0   ·   " + repo.builtins.size() + " bản nhạc mẫu");
+    note(body, "AURA Music   ·   1.3.0   ·   " + repo.builtins.size() + " bản nhạc mẫu");
   }
 
   void explore() {
@@ -843,13 +862,14 @@ public final class MainActivity extends Activity {
           openShelf = null;
           renderBody();
         }));
+      if(!active)glass(mode,23);
       mode.setSelected(active);
       mode.getLayoutParams().height=F;
       if (i==0) space(modes, 9);
     }
     Map<String,ArrayList<Song>> groups = new LinkedHashMap<>();
     for (Song t : source) {
-      String key = byArtist ? t.artist : t.genre;
+      String key = byArtist ? t.artist : Genre.basic(t.genre);
       if (key.trim().isEmpty()) key = "Khác";
       groups.computeIfAbsent(key, name -> new ArrayList<>()).add(t);
     }
@@ -873,7 +893,7 @@ public final class MainActivity extends Activity {
       List<Song> entries = groups.get(key);
       boolean active = key.equals(openShelf);
       LinearLayout box = add(items,row(false),172,65);
-      rounded(box, active ? tint(MINT, 37) : CARD, 18);
+      glass(box,18);
       pad(box,10,0,9,0);
       picture(art(box,43,10),entries.get(0));
       space(box,10);

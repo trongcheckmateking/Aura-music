@@ -1,4 +1,4 @@
-package vn.aura.offline.mint;
+package vn.aura.music.player;
 
 /** Slider endpoints, scroll hysteresis and tab hit testing, independent of the display density. */
 final class Glass {
@@ -6,10 +6,11 @@ final class Glass {
     return Math.min(100, Math.max(0, percent));
   }
   static int opacity(int value) {
-    return 249 - (clamp(value)*72+50)/100;
+    int p=100-clamp(value);
+    return 22 + (p*(113+p)+50)/100;
   }
   static int edge(int value) {
-    return 39 + (clamp(value)*75+50)/100;
+    return 30 + (clamp(value)*68+50)/100;
   }
   static int target(float x, int width) {
     return Math.max(0, Math.min(2, (int)(3*x/Math.max(width,1))));

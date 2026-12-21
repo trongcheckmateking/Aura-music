@@ -4,7 +4,7 @@ set -euo pipefail
 [[ "${ANDROID_SERIAL:-}" == emulator-* ]] || { echo "Choose the test emulator using ANDROID_SERIAL."; exit 1; }
 [[ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" == "1" ]] || exit 1
 media() {
-  adb shell dumpsys media_session | grep -A18 -m1 'AURA vn.aura.offline.mint/AURA'
+  adb shell dumpsys media_session | grep -A18 -m1 'AURA vn.aura.music.player/AURA'
 }
 expect_session() {
   local out
@@ -21,6 +21,10 @@ expect_session() {
 }
 key() { adb emu event send "EV_KEY:$1:1" "EV_KEY:$1:0"; sleep 2; }
 expect_session 3 'Gió qua đồi'
+adb shell input keyevent KEYCODE_HOME
+sleep 2
+expect_session 3 'Gió qua đồi'
+echo "PASS background playback after Home"
 key KEY_POWER
 trap 'key KEY_POWER' EXIT
 power="$(adb shell dumpsys power)"

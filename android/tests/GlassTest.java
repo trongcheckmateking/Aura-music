@@ -1,12 +1,13 @@
-package vn.aura.offline.mint;
+package vn.aura.music.player;
 public final class GlassTest {
   static void check(boolean ok) { if (!ok) throw new AssertionError(); }
   public static void main(String[] args) {
     for (int i=-5; i<=105; i++) {
-      check(Glass.opacity(i)>=177 && Glass.opacity(i)<=249);
+      check(Glass.opacity(i)>=22 && Glass.opacity(i)<=235);
       check(Glass.opacity(i+1)<=Glass.opacity(i) && Glass.edge(i+1)>=Glass.edge(i));
     }
     check(Glass.opacity(0)>Glass.opacity(100) && Glass.edge(100)>Glass.edge(0));
+    check(Glass.opacity(100)==22 && Glass.opacity(90)<40 && Glass.opacity(0)==235);
     Glass g=new Glass();
     check(!g.scroll(12,0,20,false));
     check(g.scroll(54,12,20,false));

@@ -13,9 +13,9 @@ Website tiếng Việt cho nghệ sĩ tự phát hành và người nghe tìm nh
 
 Xem [cách bật tìm kiếm và kiểm soát hạn mức](docs/SOURCES.md).
 
-## Android ngoại tuyến
+## Ứng dụng Android
 
-[AURA Mint 1.2.0](android/README.md) là bản cài song song cho Android 8 trở lên, dành cho người muốn nghe tệp từ máy. Trình phát dùng MediaSession, có điều khiển màn hình khóa, bộ chỉnh âm, hẹn giờ và tuyển tập. Dữ liệu lưu trên máy. APK không xin quyền Internet. Mỗi bản thử do GitHub Actions dựng dùng một khóa tạm. Không phát hành bản thử này lên cửa hàng. Xem hướng dẫn trong thư mục Android để dùng khóa riêng khi phát hành các bản cập nhật.
+[AURA Music 1.3.0](android/README.md) cài song song với Mint 1.2.0 trên Android 8+. Ứng dụng phát nhạc máy và chín bản mẫu, hỗ trợ nghe nền, điều khiển màn hình khóa, EQ và hẹn giờ. Chọn **Nhạc online** để dùng trình phát chính thức của YouTube hoặc Jamendo. Tìm bằng tên dùng chung API AURA với web. Bản thử trên GitHub Actions dùng khóa ký tạm, cần khóa riêng ổn định khi phát hành.
 
 ## Nghe và quản lý nhạc
 
