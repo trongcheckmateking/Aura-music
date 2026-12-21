@@ -11,7 +11,7 @@ export async function downloaded(check=false){
   const paths=new Set((await cache.keys()).map(r=>new URL(r.url).pathname));
   for(const path of paths){
     if(!path.startsWith("/__aura/item/"))continue;
-    const song=await (await cache.match(path))?.json();
+    const song=await (await cache.match(path))?.json().catch(()=>null);
     if(!song||path!==entry(song.id)||song.source!==key(song.id))continue;
     if(!paths.has(song.source)){await erase(cache,song.id,song.cover);continue}
     if(check){
@@ -28,6 +28,7 @@ export async function removeTrack(song){
   await erase(await caches.open(cacheName),song.id,song.cover);
 }
 export async function storeTrack(song,signal){
+  signal?.throwIfAborted();
   if(!/^[a-f0-9-]{36}$/.test(song.id)||song.source!==key(song.id)||!song.published)
     throw Error("Bài chưa hỗ trợ tải về.");
   const cache=await caches.open(cacheName);
@@ -59,6 +60,7 @@ export async function storeTrack(song,signal){
         await cache.put(song.cover,image);cover=song.cover;
       }
     }
+    signal?.throwIfAborted();
     const {id,title,name,handle,genre,format,detail,source,duration,published,lossless_verified}=song;
     const item={id,title,name,handle,genre,album:song.album||null,format,detail,source,duration,published,
       lossless_verified,cover,bytes,coverBytes,avatar:null};
@@ -85,6 +87,7 @@ export async function eraseSample(song){
   await Promise.all([song.source,song.cover,sampleKey(song.id)].map(path=>cache.delete(path,{ignoreVary:true})));
 }
 export async function storeSample(song,signal){
+  signal?.throwIfAborted();
   const cache=await caches.open(samples);
   const previous=await cache.match(sampleKey(song.id));
   if(previous && await cache.match(song.source,{ignoreVary:true}) && await cache.match(song.cover,{ignoreVary:true}))
@@ -109,6 +112,7 @@ export async function storeSample(song,signal){
   try{
     const coverBytes=await store(song.cover,false);
     const bytes=await store(song.source,true);
+    signal?.throwIfAborted();
     await cache.put(sampleKey(song.id),Response.json({bytes,coverBytes}));
     return {...song,bytes,coverBytes};
   }catch(error){

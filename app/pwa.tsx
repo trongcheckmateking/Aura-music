@@ -22,7 +22,8 @@ const display = "(display-mode: standalone), (display-mode: fullscreen), (displa
 export function usePwa() {
   const t=useText();
   const [tracks,setTracks]=useState<Array<Song & {coverBytes?:number}>>([]);
-  const [saving,setSaving]=useState(false);
+  const [operation,setOperation]=useState<"idle"|"downloading"|"stopping"|"erasing">("idle");
+  const saving=operation!=="idle";
   const [app,setApp]=useState(false);
   const [canPrompt,setPrompt]=useState(false);
   const [worker,setWorker]=useState<"preparing"|"ready"|"unavailable">("preparing");
@@ -94,7 +95,7 @@ export function usePwa() {
     const ctl=new AbortController();
     task.current=ctl;
     revision.current++;
-    setSaving(true);
+    setOperation("downloading");
     try{
       for(const [i,s] of pending.entries()){
         ctl.signal.throwIfAborted();
@@ -106,16 +107,21 @@ export function usePwa() {
       }
       report(t("Đã lưu trên thiết bị này."));
     }catch(e){
-      if(!ctl.signal.aborted)report(e instanceof DOMException && e.name==="QuotaExceededError"
+      report(ctl.signal.aborted ? t("Đã dừng tải. Các bài đã lưu vẫn còn trên máy.") : e instanceof DOMException && e.name==="QuotaExceededError"
         ? t("Thiết bị thiếu dung lượng. Hãy giải phóng bộ nhớ rồi tải tiếp.")
         : t("Tải chưa xong. Kiểm tra mạng, dung lượng và thử lại."));
-    }finally{task.current=null;setSaving(false);setWorking("")}
+    }finally{task.current=null;setOperation("idle");setWorking("")}
+  }
+  function cancelDownload(){
+    if(operation!=="downloading" || !task.current)return;
+    setOperation("stopping");
+    task.current.abort();
   }
   async function erase(songs:Song[]){
     if(task.current)return;
     task.current=new AbortController();
     revision.current++;
-    setSaving(true);
+    setOperation("erasing");
     try{
       for(const song of songs){
         const sample=sampleFor(song);
@@ -125,9 +131,9 @@ export function usePwa() {
       }
       report(t("Đã gỡ bản tải về."));
     }catch{report(t("Không thể gỡ bản tải về."))}
-    finally{task.current=null;setSaving(false)}
+    finally{task.current=null;setOperation("idle")}
   }
-  return {tracks,save,erase,saving,working,app,canPrompt,worker,message,online,clear:()=>{if(!task.current)report("")}};
+  return {tracks,save,erase,saving,operation,cancelDownload,working,app,canPrompt,worker,message,online,clear:()=>{if(!task.current)report("")}};
 }
 type Pwa=ReturnType<typeof usePwa>;
 

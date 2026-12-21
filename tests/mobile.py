@@ -62,8 +62,27 @@ try:
             expect(button("Tải cả album")).to_have_count(0)
             expect(page.locator(".deviceLine")).to_contain_text("1 bài")
             button("Mở album Màu của đêm · Nhạc thử").click()
-            expect(button("Tải cả album")).to_be_enabled()
-            button("Tải cả album").tap()
+            expect(button("Tải tiếp album")).to_be_enabled()
+            # Hold the uncompleted audio request until the user's Cancel aborts it.
+            page.evaluate("""() => {
+                const original = window.fetch;
+                window.restoreAlbumFetch = () => { window.fetch = original; delete window.restoreAlbumFetch; };
+                window.fetch = (url, options) => {
+                    if (typeof url !== 'string' || !url.startsWith('/api/listen/') || !options?.signal) {
+                        return original(url, options);
+                    }
+                    return new Promise((resolve, reject) => {
+                        if (options.signal.aborted) reject(options.signal.reason);
+                        else options.signal.addEventListener('abort', () => reject(options.signal.reason), {once:true});
+                    });
+                };
+            }""")
+            button("Tải tiếp album").tap()
+            button("Dừng tải nhạc").tap()
+            expect(dialog.get_by_text("Đã dừng tải. Các bài đã lưu vẫn còn trên máy.",exact=True)).to_be_visible()
+            expect(dialog.locator(".albumSave.stored")).to_have_count(1)
+            page.evaluate("() => window.restoreAlbumFetch()")
+            button("Tải tiếp album").tap()
             expect(button("Gỡ bản tải của album")).to_be_enabled()
             expect(dialog.locator(".albumSave.stored")).to_have_count(2)
             button("Gỡ bản tải của album").click()

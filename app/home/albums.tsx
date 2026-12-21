@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Check, Disc3, Download, FileInput, Headphones, Heart, ListMusic,
-  LoaderCircle, Music2, Smartphone, Trash2, Undo2 } from "lucide-react";
+  LoaderCircle, Music2, Smartphone, Trash2, Undo2, X } from "lucide-react";
 import { Box } from "@/app/dialogs";
 import { Playlists } from "@/app/library";
 import { useLook } from "@/app/preferences";
@@ -165,10 +165,14 @@ export function AlbumSheet({view,request}:HomeProps & {request:AlbumRequest}){
         {player.playIcon(playing?player.current:first)}{t(playing?"Tạm dừng":"Phát tất cả")}</button>
       {list.length>1&&!!pending.length&&phase==="ready"&&
         <button className="btn soft" disabled={unavailable||pwa.saving} onClick={()=>pwa.save(list)}>
-          <Download/>{t("Tải cả album")}</button>}
+          <Download/>{t(saved.length?"Tải tiếp album":"Tải cả album")}</button>}
       {saved.length>1&&!pending.length&&<button className="btn soft" disabled={pwa.saving} onClick={()=>ask(true)}>
         <Trash2/>{t("Gỡ bản tải của album")}</button>}
     </div>}
+    {(pwa.operation==="downloading"||pwa.operation==="stopping")&&
+      <button className="btn soft compact" disabled={pwa.operation==="stopping"} onClick={pwa.cancelDownload}>
+        <X aria-hidden="true"/>{t(pwa.operation==="stopping"?"Đang dừng tải…":"Dừng tải nhạc")}
+      </button>}
     {confirm&&<div className="albumConfirm" role="group" aria-label={t("Gỡ bản tải của album")}>
       <p>{t("Gỡ các bản trên máy? Bài yêu thích và danh sách phát vẫn được giữ.")}</p>
       <button className="btn soft compact" onClick={()=>ask(false)}><Undo2/>{t("Hủy")}</button>

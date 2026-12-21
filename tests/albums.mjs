@@ -59,3 +59,38 @@ test("Sample downloads require a complete audio/cover pair, resume without dupli
   assert.equal((await savedSamples(originals))[0].bytes,5);
   assert.equal(calls,6);
 });
+
+test("Stopping an album download keeps complete songs, drops unfinished audio, and retries one track",async t=>{
+  const map=new Map();
+  t.mock.method(globalThis,"fetch",async (url,{signal}={})=>{
+    calls.push(url);
+    if(url===two.cover&&stop)ctl.abort();
+    if(url===two.cover)signal?.throwIfAborted();
+    return new Response(url===two.cover?"cover":"music",{
+      headers:{"content-type":url===two.cover?"image/webp":"audio/flac"}
+    });
+  });
+  const helper={keys:async()=>[...map.keys()].map(path=>({url:"https://test.local"+path})),
+    match:async path=>map.get(path)?.clone(),delete:async path=>map.delete(path),
+    put:async(path,res)=>{map.set(path,new Response(await res.arrayBuffer(),{headers:res.headers}));}};
+  const existing=globalThis.caches;
+  globalThis.caches={open:async()=>helper};
+  t.after(()=>{globalThis.caches=existing;});
+  const {downloaded, storeTrack}=await import("../public/pwa/collection.js");
+  const a="1".repeat(36),b="2".repeat(36);
+  const one={id:a,source:"/api/listen/"+a,bytes:5,published:1,title:"One"};
+  const two={id:b,source:"/api/listen/"+b,bytes:5,published:1,title:"Two",cover:"/api/art/"+b};
+  const ctl=new AbortController(),calls=[];
+  let stop=true;
+  await storeTrack(one,ctl.signal);
+  await assert.rejects(storeTrack(two,ctl.signal),{name:"AbortError"});
+  assert.equal(map.has(two.source),false);
+  assert.equal(map.has("/__aura/item/"+b),false);
+  map.set("/__aura/item/bad",new Response("truncated{"));
+  const stored=await downloaded();
+  assert.deepEqual(stored.map(x=>x.id),[a]);
+  stop=false;
+  for(const track of remaining([one,two],stored))await storeTrack(track);
+  assert.deepEqual((await downloaded()).map(x=>x.id),[a,b]);
+  assert.deepEqual(calls,[one.source,two.source,two.cover,two.source,two.cover]);
+});
