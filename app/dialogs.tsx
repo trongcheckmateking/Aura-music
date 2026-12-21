@@ -281,6 +281,7 @@ export function UploadBox({
     ),
     [title, setTitle] = useState(""),
     [pic, setPic] = useState<Blob | null>(null),
+    [album,setAlbum]=useState(""),
     [mood,setMood]=useState("Khác"),
     [genre, setGenre] = useState(genres[0]),
     [pct, progress] = useState(-1),
@@ -328,7 +329,7 @@ export function UploadBox({
             const track = await uploadSong(
               file,
               pic,
-              { owner:me.handle,title, genre, mood, rights: checked, terms: UPLOAD_TERMS_VERSION, basis, credit, licenseUrl, ...meta },
+              { owner:me.handle,title, genre, mood, ...(album.trim()?{album:album.trim()}:{}), rights: checked, terms: UPLOAD_TERMS_VERSION, basis, credit, licenseUrl, ...meta },
               progress,
               c.signal,
             );
@@ -439,6 +440,10 @@ export function UploadBox({
             </label>
           </div>
         </div>
+        <label>{t("Tên album (tùy chọn)")}
+          <input value={album} disabled={locked} maxLength={100}
+            placeholder={t("Để trống nếu là đĩa đơn")} onChange={e=>setAlbum(e.target.value)}/>
+        </label>
         <label>{t("Tâm trạng")}<select disabled={locked} value={mood} onChange={e=>setMood(e.target.value)}>
           {moods.map(m=><option key={m} value={m}>{t(m)}</option>)}</select></label>
         <p className="muted">{t("Tải gián đoạn? Chọn lại cùng tệp và thông tin trong 24 giờ để gửi tiếp trên máy này.")}</p>

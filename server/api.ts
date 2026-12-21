@@ -42,7 +42,7 @@ const json = (value: unknown, status = 200) =>
       "X-Content-Type-Options": "nosniff",
     },
   });
-const songSQL = `SELECT s.id,s.title,s.genre,s.mood,s.bytes,s.opus_bytes,s.cover,s.format,s.lossless_verified,s.detail,s.duration,s.published,a.handle,a.name,a.avatar,s.credit,s.license_url licenseUrl,
+const songSQL = `SELECT s.id,s.title,s.album,s.genre,s.mood,s.bytes,s.opus_bytes,s.cover,s.format,s.lossless_verified,s.detail,s.duration,s.published,a.handle,a.name,a.avatar,s.credit,s.license_url licenseUrl,
  '/api/listen/'||s.id source FROM songs s JOIN artists a ON a.uid=s.owner WHERE s.published IS NOT NULL AND s.moderation IN ('legacy','approved') AND a.deleting IS NULL AND a.suspended IS NULL `;
 const clean = (x: unknown, n: number, min = 0) => {
   ensure(typeof x === "string", "Hãy kiểm tra lại thông tin đã nhập.");
@@ -183,6 +183,19 @@ async function handle(req: Request, env:Bindings, metrics:RequestCounts) {
     ).all<{handle: string; name: string}>()).results : [];
     return json({ authenticated: !!uid, profile: person?.deleting ? null : person,
       deleting: !!person?.deleting, moderator, admin, suspended: !!person?.suspended, likes: person?.deleting ? [] : likes, blocked });
+  }
+  if (get && op === "album" && id && !param) {
+    // Resolve from a visible track, not an artist name supplied by the browser.
+    // NULL albums are independent singles. Each artist can publish at most 100 tracks.
+    const visible = songSQL+
+      " AND NOT EXISTS (SELECT 1 FROM blocked_artists b WHERE b.artist=s.owner AND b.listener=?)";
+    const songs=(await sql(
+      "WITH anchor AS ("+visible+" AND s.id=?) "+visible+
+      " AND s.owner=(SELECT uid FROM artists WHERE handle=(SELECT handle FROM anchor))"+
+      " AND (s.album=(SELECT album FROM anchor) OR s.id=(SELECT id FROM anchor))"+
+      " ORDER BY s.published,s.id",uid,id,uid).all<Song>()).results;
+    ensure(songs.length,nf,404);
+    return json({songs});
   }
   if (get && op === "catalog") {
     const q = normalize((url.searchParams.get("q") || "").slice(0, 128));
@@ -641,6 +654,7 @@ async function handle(req: Request, env:Bindings, metrics:RequestCounts) {
     ensure(intake, "AURA chưa mở nhận nhạc mới. Hãy thử lại khi có người duyệt.", 503);
     const data = await body(req),
       title = clean(data.title, 120, 1),
+      album = clean(data.album ?? "", 100).replace(/\s+/gu," ") || null,
       genre = clean(data.genre, 32),
       mood = clean(data.mood||"Khác",32),
       bytes = Number(data.bytes),
@@ -681,13 +695,14 @@ async function handle(req: Request, env:Bindings, metrics:RequestCounts) {
     for (const s of stale) await discard(s);
     const next = crypto.randomUUID();
     const res = await sql(
-      `INSERT INTO songs(id,owner,title,keywords,genre,mood,bytes,duration,format,created,rights_at,terms_version,moderation,rights_basis,license_url,credit)
-    SELECT ?,?,?,?,?,?,?,?,?,?,?,?,'draft',?,?,? WHERE EXISTS(SELECT 1 FROM artists WHERE uid=? AND deleting IS NULL) AND (SELECT coalesce(sum(bytes),0) FROM songs WHERE owner=?)+?<=?
+      `INSERT INTO songs(id,owner,title,album,keywords,genre,mood,bytes,duration,format,created,rights_at,terms_version,moderation,rights_basis,license_url,credit)
+    SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,'draft',?,?,? WHERE EXISTS(SELECT 1 FROM artists WHERE uid=? AND deleting IS NULL) AND (SELECT coalesce(sum(bytes),0) FROM songs WHERE owner=?)+?<=?
     AND EXISTS (SELECT 1 FROM storage_state WHERE id=1 AND paused=0 AND used+external_bytes+?<=?)
     AND (SELECT count(*) FROM songs WHERE owner=? AND moderation='draft')<4 AND (SELECT count(*) FROM songs WHERE owner=?)<100`,
       next,
       uid,
       title,
+      album,
       normalize(title),
       genre,
       mood,

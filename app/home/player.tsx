@@ -20,7 +20,6 @@ export function Player({view}:HomeProps){
   const { current, queue, playing, setPlaying, total, length, volume, shuffled, shuffle, loop, repeat, loading, buffer, studio, audio, qualityMode, start, play, jump, sound, ready, playIcon } = view.player;
   const { needProfile, heart } = view.account;
   const { songRow } = view.tracks;
-  const pwa = view.pwa;
   const [lyrics,showLyrics]=useState(false);
   const [pinned,pin]=useState(false);
   const mix=view.player.mix;
@@ -191,8 +190,8 @@ export function Player({view}:HomeProps){
             <option value="original">{t("Gốc")}</option><option value="opus">{t("Tiết kiệm dữ liệu · Opus")}</option>
           </select></label>
           <p className="muted">{qualityMode.url(current)===current.source?t("Phát bản gốc"):t("Phát Opus")}{t(". AURA dùng bản gốc nếu chưa có Opus hoặc thiết bị chưa hỗ trợ.")}</p>
-          {current.published>0&&<><button className="btn soft" onClick={()=>{select(current);if(!needProfile())open("playlist")}}>{t("Thêm vào danh sách")}</button>
-          <button className="btn soft" disabled={pwa.saving} onClick={()=>{close();void pwa.save([current])}}>{t("Tải về máy")}</button></>}
+          {current.published>0&&<button className="btn soft" onClick={()=>{select(current);if(!needProfile())open("playlist")}}>{t("Thêm vào danh sách")}</button>}
+          <button className="btn soft" onClick={()=>view.navigation.showAlbum({anchor:current})}>{t("Xem album")}</button>
         </Box>
       )}
       {modal === "player" && (

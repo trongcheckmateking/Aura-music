@@ -14,6 +14,7 @@ Sao lưu và kiểm tra khả năng khôi phục trước khi chạy trên dữ 
 | 0006_plays.sql | Bộ đếm ngày, phiên chống đếm lặp và muối riêng của D1 | Kiểm tra mốc 30 giây, lượt lặp, ngày UTC+7. Không xuất bảng app_secret. |
 | 0007_operations.sql | Hồ sơ bản quyền và hạn mức | Kiểm tra hạn mức và quyền truy cập hàng chờ. |
 | 0008_storage.sql | Dung lượng giữ chỗ, khóa nộp bài và thống kê ngày | So sánh `storage_state.used` với `sum(bytes)` từ `storage_objects`. Kiểm kê R2 trước khi mở lại đăng bài. |
+| 0009_albums.sql | Tên album tùy chọn và chỉ mục theo nghệ sĩ | Thử trùng tên giữa hai nghệ sĩ, ẩn một bài và kiểm tra đĩa đơn cũ. |
 
 Kiểm tra số bản thu, trạng thái và liên kết R2 trước và sau. Khi lỗi, dừng chuyển lưu lượng và sửa tiến bằng migration mới, hoặc quay về Worker tương thích. Không xóa dữ liệu để chạy lại. Dùng [hướng dẫn kiểm thử](../README.md) cho từng lần phát hành.
 

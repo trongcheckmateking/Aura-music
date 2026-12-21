@@ -12,6 +12,7 @@ export type Song = {
   avatar: string | null;
   genre: string;
   mood?: string;
+  album?: string | null;
   opus_bytes?: number;
   bytes?: number;
   cover: string | null;

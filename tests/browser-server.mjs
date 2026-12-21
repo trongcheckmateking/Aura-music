@@ -18,6 +18,7 @@ for(let i=0;i<3;i++){
   await db.prepare(`INSERT INTO songs(id,owner,title,keywords,genre,mood,bytes,duration,format,created,published,rights_at,moderation,lossless_verified)
     VALUES(?,?,?,?,?, ?,?,38,'FLAC',1,?,1,'approved',?)`)
     .bind(id,i===2?"artist2":"testartist","Bài thử "+i,"bai thu "+i,i?"Indie":"Bolero",i?"Vui vẻ":"Thư giãn",media.length,5-i,i?0:1).run();
+  await db.prepare("UPDATE songs SET album=? WHERE id=?").bind("Màu của đêm",id).run();
 }
 const origin="http://127.0.0.1:8764";
 const mime={js:"text/javascript",css:"text/css",html:"text/html",png:"image/png",flac:"audio/flac",mp3:"audio/mpeg",webp:"image/webp",svg:"image/svg+xml",woff:"font/woff",wasm:"application/wasm",webmanifest:"application/manifest+json",json:"application/json"};

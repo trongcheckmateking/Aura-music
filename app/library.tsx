@@ -3,6 +3,7 @@ import {useText} from "@/app/preferences";
 import {useEffect,useState} from "react";
 import {call} from "@/lib/client";
 import type {Song,Profile} from "@/lib/music";
+import type {AlbumRequest} from "@/lib/albums";
 import {Box} from "./dialogs";
 
 type List={id:string;name:string;revision:number};
@@ -17,7 +18,7 @@ export function Follow({person,need}:{person:Profile;need:()=>boolean}){
     catch(e){fail((e as Error).message)}
   }}>{active?t("Bỏ theo dõi"):t("Theo dõi")}</button>{error&&<span role="alert">{error}</span>}</>
 }
-export function Playlists({add,close,play,save}:{add?:Song;close?:()=>void;play:(s:Song,list:Song[])=>void;save:(songs:Song[])=>void}){
+export function Playlists({add,close,play,album}:{add?:Song;close?:()=>void;play:(s:Song,list:Song[])=>void;album?:(request:AlbumRequest)=>void}){
   const t=useText();
   const [lists,set]=useState<List[]>([]),[list,select]=useState<Detail>(),[artists,follow]=useState<Profile[]>([]);
   const [name,rename]=useState(""),[busy,lock]=useState(false),[error,fail]=useState("");
@@ -60,7 +61,8 @@ export function Playlists({add,close,play,save}:{add?:Song;close?:()=>void;play:
     {!list&&<div className="group">{lists.map(p=><button key={p.id} className="btn soft compact" disabled={busy} onClick={()=>task(()=>choose(p.id))}>{p.name}</button>)}</div>}
     {list&&<><div className="group">
       <button className="btn soft compact" disabled={!list.songs.length} onClick={()=>play(list.songs[0],list.songs)}>{t("Phát tất cả")}</button>
-      <button className="btn soft compact" disabled={!list.songs.length} onClick={()=>save(list.songs)}>{t("Tải cả danh sách")}</button>
+      {album&&<button className="btn soft compact" disabled={!list.songs.length}
+        onClick={()=>album({anchor:list.songs[0],playlist:{title:list.name,songs:list.songs}})}>{t("Xem dạng album")}</button>}
       </div>{list.songs.map((s,i)=><div className="collectionRow" key={s.id}>
         <button className="songTitle" onClick={()=>play(s,list.songs)}>{s.title} · {s.name}</button>
         <button aria-label={t("Đưa lên")+" "+s.title} disabled={busy||!i} onClick={()=>move(i,i-1)}>↑</button>

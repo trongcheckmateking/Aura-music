@@ -4,7 +4,7 @@ import { globSync,readFileSync } from "node:fs";
 export async function upgradeFixture(db,mf,production){
   const dir=production?"dist/.openai/drizzle":"drizzle";
   const files=globSync(dir+"/*.sql").sort();
-  assert.ok(files.length>=8);
+  assert.ok(files.length>=9);
   for(const file of files){
     const name=file.split("/").pop();
     const sql=readFileSync(file,"utf8");

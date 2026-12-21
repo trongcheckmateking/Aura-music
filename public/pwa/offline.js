@@ -9,11 +9,11 @@ try {
 } catch {}
 // This shell is served from Cache Storage without loading React or the catalog.
 const labels={
-  vi:["Ngoại tuyến","Kết nối lại","Đang tìm nhạc trên thiết bị…","Bài trước","Bài tiếp","bài trên thiết bị","Chưa có nhạc trên thiết bị. Khi có mạng, mở Thư viện và chọn Tải về để nghe ngoại tuyến.","Hãy chạm phát hoặc chọn bài khác.","Không đọc được nhạc đã lưu. Hãy kết nối lại rồi mở Thư viện."],
-  en:["Offline","Reconnect","Finding downloads…","Previous","Next","saved tracks","Nothing saved. When online, open Library and select Download.","Tap play or choose another song.","Could not read downloads. Reconnect and open Library."],
-  ja:["オフライン","再接続","ダウンロードを検索中…","前の曲","次の曲","曲を保存済み","保存した曲がありません。オンラインでライブラリからダウンロードしてください。","再生をタップするか、別の曲を選んでください。","読み込めません。再接続してライブラリを開いてください。"],
-  ko:["오프라인","다시 연결","저장한 음악 찾는 중…","이전 곡","다음 곡","곡 저장됨","저장한 곡이 없어요. 온라인에서 보관함을 열고 다운로드하세요.","재생을 누르거나 다른 곡을 선택하세요.","다시 연결한 후 보관함을 열어 주세요."],
-  "zh-Hans":["离线","重新连接","正在查找下载…","上一首","下一首","首已下载","暂无音乐。联网后在曲库中选择下载。","请点击播放或选择另一首歌曲。","无法读取，请重新连接后打开曲库。"]
+  vi:["Ngoại tuyến","Kết nối lại","Đang tìm nhạc trên thiết bị…","Bài trước","Bài tiếp","bài trên thiết bị","Chưa có nhạc trên thiết bị. Khi có mạng, vào Thư viện, mở album rồi chọn tải cả album hoặc từng bài.","Hãy chạm phát hoặc chọn bài khác.","Không đọc được nhạc đã lưu. Hãy kết nối lại rồi mở Thư viện."],
+  en:["Offline","Reconnect","Finding downloads…","Previous","Next","saved tracks","Nothing saved. When online, open an album in Library to download all or individual tracks.","Tap play or choose another song.","Could not read downloads. Reconnect and open Library."],
+  ja:["オフライン","再接続","ダウンロードを検索中…","前の曲","次の曲","曲を保存済み","保存した曲がありません。オンラインでライブラリからアルバムを開き、アルバム全体または曲を保存してください。","再生をタップするか、別の曲を選んでください。","読み込めません。再接続してライブラリを開いてください。"],
+  ko:["오프라인","다시 연결","저장한 음악 찾는 중…","이전 곡","다음 곡","곡 저장됨","저장한 곡이 없어요. 온라인에서 보관함에서 앨범을 열고 앨범 전체 또는 곡을 다운로드하세요.","재생을 누르거나 다른 곡을 선택하세요.","다시 연결한 후 보관함을 열어 주세요."],
+  "zh-Hans":["离线","重新连接","正在查找下载…","上一首","下一首","首已下载","暂无音乐。联网后在曲库中打开专辑，下载整张专辑或单曲。","请点击播放或选择另一首歌曲。","无法读取，请重新连接后打开曲库。"]
 };
 const root=document.documentElement;
 try {

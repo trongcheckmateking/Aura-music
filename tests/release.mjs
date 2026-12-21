@@ -147,7 +147,9 @@ try {
     400,
   );
   await req("one", "upload", "POST", { ...form, terms: "old" }, 400);
-  const { id } = await req("one", "upload", "POST", form);
+  await req("one","upload","POST",{...form,album:"z".repeat(101)},400);
+  const { id } = await req("one", "upload", "POST", {...form,album:"  Chạm mùa  "});
+  await req(null,"album/"+id,"GET",null,404);
   await req("two", "upload/" + id + "/1", "PUT", Buffer.from("forbidden"), 404);
   assert.equal((await req("two", "catalog?q=chieu")).songs.length, 0);
   await req(
@@ -194,6 +196,18 @@ try {
   await req(null,"listen/"+id+"/opus","GET",null,404);
   await req("reviewer","moderation/"+id,"POST",{action:"approve",reason:"Đã kiểm tra nguồn",lossless_verified:true});
   const approved = (await req(null,"catalog?song="+id)).songs[0];
+  assert.equal(approved.album,"Chạm mùa");
+  assert.deepEqual((await req(null,"album/legacy-track")).songs.map(s=>s.id),["legacy-track"]);
+  // Matching titles on a different artist or an unapproved song do not belong in this album.
+  for(const [other,owner,state] of [["disc-two","one","approved"],["disc-else","two","approved"],["disc-hidden","one","hidden"]]){
+    await db.prepare("INSERT INTO songs(id,owner,title,album,keywords,genre,mood,bytes,duration,format,created,published,rights_at,moderation) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+      .bind(other,owner,"Test",approved.album,"test","Lo-fi","Khác",4,10,"MP3",1,approved.published+1,1,state).run();
+  }
+  assert.deepEqual((await req(null,"album/disc-two")).songs.map(s=>s.id),[id,"disc-two"]);
+  assert.deepEqual((await req(null,"album/disc-else")).songs.map(s=>s.id),["disc-else"]);
+  await req(null,"album/disc-hidden","GET",null,404);
+  await db.prepare("DELETE FROM songs WHERE id IN ('disc-two','disc-else','disc-hidden')").run();
+  console.log("PASS albums preserve singles and isolate artists, approval, length and track order");
   assert.deepEqual((await req(null, "catalog?saved=" + id)).songs.map(x=>x.id), [id]);
   const page=async pathname=>{
     const r=await mf.dispatchFetch("https://test.local"+pathname,{headers:{accept:"text/html","user-agent":"Twitterbot"}});
@@ -347,6 +361,7 @@ try {
   assert.deepEqual((await req("two",lp)).songs,[]);
   assert.deepEqual(await req("two","trending"),[]);
   assert.equal((await req("two","catalog?artist=nghet")).person,null);
+  await req("two","album/"+id,"GET",null,404);
   await req("two",stream,"GET",null,404);
   assert.equal((await req(null,stream)).status,200);
   await req("two","block/nghet","DELETE");

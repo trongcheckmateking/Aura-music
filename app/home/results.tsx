@@ -10,6 +10,7 @@ export function Results({view}:HomeProps){
   const { current, playing, play, playIcon } = view.player;
   const { feed, busy, feedErr, person, more, all } = view.catalog;
   const { songRow } = view.tracks;
+  if (liked && view.navigation.libraryTab!=="likes") return null;
   return (<>
         {!personal && !isHome && !isSong && (
           <>

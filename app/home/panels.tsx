@@ -8,6 +8,7 @@ import { call } from "@/lib/client";
 import { Box, UploadBox, ProfileBox } from "@/app/dialogs";
 import { MaterialSettings } from "@/app/material";
 import { Settings } from "@/app/settings";
+import {AlbumSheet} from "./albums";
 import { Playlists } from "@/app/library";
 import { InstallGuide } from "@/app/pwa";
 import { img } from "./shared";
@@ -23,8 +24,9 @@ export function Panels({view}:HomeProps){
       <aside className="aura-policy-links" aria-label={t("Chính sách AURA")}>
         <a href="/rieng-tu">{t("Quyền riêng tư")}</a><a href="/dieu-khoan">{t("Điều khoản")}</a><a href="/xoa-tai-khoan">{t("Xóa tài khoản AURA")}</a>
       </aside>
-      {modal==="playlist" && <Playlists add={selected} close={close} play={play} save={pwa.save}/>}
-      {pwa.message && !liked && !notice && <button className="toast" onClick={()=>go("library")} role="status">{pwa.message} {t("· Thư viện")}</button>}
+      {modal==="playlist" && <Playlists add={selected} close={close} play={play}/>}
+      {modal==="album"&&view.navigation.album&&<AlbumSheet view={view} request={view.navigation.album}/>}
+      {pwa.message && !modal && !notice && <button className="toast" onClick={()=>go("library")} role="status">{pwa.message} {t("· Thư viện")}</button>}
       {notice && (
         <div className="toast" role="status">
           {notice}

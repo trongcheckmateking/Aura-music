@@ -1,6 +1,7 @@
 import {strict as assert} from "node:assert";
 import {test} from "node:test";
 import "./brand.mjs";
+import "./albums.mjs";
 import {readFileSync, existsSync} from "node:fs";
 import {runInNewContext} from "node:vm";
 import {originals} from "../lib/music.ts";
@@ -140,7 +141,7 @@ test("Range streams only required chunks of a real song, then cancels the reader
 test("Offline originals appear once, survive temporary failures and are pruned on 404",async t=>{
   const {downloaded,storeTrack,removeTrack}=await import("../public/pwa/collection.js");
   const map=new Map(),id=crypto.randomUUID();
-  const song={id,title:"Thử",name:"Test",bytes:3,published:1,source:"/api/listen/"+id};
+  const song={id,title:"Thử",name:"Test",album:"Bình minh",bytes:3,published:1,source:"/api/listen/"+id};
   const old=globalThis.caches;
   globalThis.caches={open:async()=>({
     keys:async()=>Array.from(map.keys(),k=>({url:"https://test.local"+k})),
@@ -155,6 +156,7 @@ test("Offline originals appear once, survive temporary failures and are pruned o
   await storeTrack(song);await storeTrack(song);
   assert.equal((await downloaded(true)).length,1);
   assert.equal((await downloaded())[0].bytes,3);
+  assert.equal((await downloaded())[0].album,"Bình minh");
   assert.equal(map.get(song.source).headers.get("Content-Length"),"3");
   status=404;
   assert.deepEqual(await downloaded(true),[]);

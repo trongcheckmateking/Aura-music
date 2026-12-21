@@ -1,11 +1,13 @@
 "use client";
 
+import type {AlbumRequest} from "@/lib/albums";
 import { linkFor, go, path, navigate } from "@/lib/routes";
 import { useState, useRef, useEffect } from "react";
 import { originals, type Profile, type Song } from "@/lib/music";
 
 type Modal =
   | "playlist"
+  | "album"
   | "profile"
   | "upload"
   | "queue"
@@ -33,6 +35,9 @@ export function useNavigation() {
     [error, setError] = useState(""),
     [notice, say] = useState("");
   const [reportedArtist, setReportedArtist] = useState<Profile | null>(null);
+  const [libraryTab,setLibraryTab]=useState<"albums"|"likes"|"lists">("albums");
+  const [album,setAlbum]=useState<AlbumRequest>();
+  const showAlbum=(request:AlbumRequest)=>{setAlbum(request);open("album")};
   const searchRef = useRef<HTMLInputElement>(null);
   const isHome = route === "home",
     artist = route.startsWith("@"),
@@ -41,6 +46,7 @@ export function useNavigation() {
     liked = route === "library",
     personal = route === "personal";
   const close = () => {
+    setAlbum(undefined);
     open(null);
     setError("");
   };
@@ -90,6 +96,6 @@ export function useNavigation() {
     );
     setRoute(slug);
   };
-  return { route, query, setQuery, version, modal, open, selected, select, share, error, setError, notice, say, reportedArtist, setReportedArtist, searchRef, isHome, artist, isSong, isSearch, liked, personal, close, refresh, openArtist, sharing, search };
+  return { album,showAlbum,libraryTab,setLibraryTab,route, query, setQuery, version, modal, open, selected, select, share, error, setError, notice, say, reportedArtist, setReportedArtist, searchRef, isHome, artist, isSong, isSearch, liked, personal, close, refresh, openArtist, sharing, search };
 }
 export type Navigation = ReturnType<typeof useNavigation>;
