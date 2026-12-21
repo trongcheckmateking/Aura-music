@@ -2,31 +2,31 @@
    Tune the veil and panel together to keep the title readable on bright covers. */
 :root {
   --photo-text:#ffffff;
-  --photo-detail:#f5f8f7;
-  --photo-accent:#caffdf;
-  --photo-shade:rgba(6,11,18,.36);
-  --photo-frost:linear-gradient(140deg,#ffffff12,transparent 49%,#cedfff0b);
+  --photo-detail:#fafafa;
+  --photo-accent:#ffffff;
+  --photo-shade:rgba(0,0,0,.42);
+  --photo-frost:linear-gradient(140deg,#ffffff12,transparent 49%,#ffffff09);
   --photo-edge:rgba(255,255,255,.30);
-  --photo-shadow:0 10px 26px #07091030,0 2px 4px #07091118;
+  --photo-shadow:0 10px 26px #09090930,0 2px 4px #09090918;
   --photo-rim:inset 0 1px 1px #ffffffa1,inset 1px 0 1px #ffffff4d,
               inset -1px -1px 1px #fff2,inset 0 -3px 8px #fff1;
-  --photo-solid:#182222;
-  --photo-filter:blur(18px) saturate(145%);
-  --photo-blend:rgba(13,17,25,.55);
+  --photo-solid:#161616;
+  --photo-filter:grayscale(1) blur(18px);
+  --photo-blend:rgba(0,0,0,.50);
   --photo-edge-quiet:#ffffff38;
 }
 :root[data-theme="light"] {
-  --photo-text:#0c1916;
-  --photo-detail:#1b312a;
-  --photo-accent:#003e2b;
+  --photo-text:#0d0d0d;
+  --photo-detail:#181818;
+  --photo-accent:#121212;
   --photo-shade:rgba(255,255,255,.30);
   --photo-frost:linear-gradient(140deg,#ffffff5e,transparent 55%,#ffffff26);
   --photo-edge:#ffffffa1;
-  --photo-shadow:0 10px 24px #182b321c,0 1px 3px #0e190e16;
+  --photo-shadow:0 10px 24px #2727271c,0 1px 3px #16161616;
   --photo-rim:inset 0 1px 1px #fffffff5,inset 1px 0 1px #ffffff8a,
               inset -1px -1px 1px #fff8,inset 0 -4px 8px #fff3;
-  --photo-solid:#f3f8f5;
-  --photo-filter:blur(24px) saturate(140%);
+  --photo-solid:#f6f6f6;
+  --photo-filter:grayscale(1) blur(24px);
   --photo-blend:rgba(255,255,255,.56);
   --photo-edge-quiet:#ffffff87;
 }
@@ -179,8 +179,8 @@
 }
 .btn.mint,.controls .playBig {
   background:linear-gradient(160deg,#ffffff61,transparent 62%),var(--mint);
-  border:1px solid #beffcc96;
-  box-shadow:inset 0 1px 2px #fffb,inset 0 -2px 4px #007b5833,0 3px 10px #0d281b1f;
+  border:1px solid #ffffff96;
+  box-shadow:inset 0 1px 2px #fffb,inset 0 -2px 4px #00000033,0 3px 10px #0000001f;
 }
 :root[data-theme="light"] .featurePane .btn.mint {
   background:linear-gradient(140deg,#19674f,#10281f);
@@ -351,8 +351,8 @@ header .desktopGlass {
   header[data-over-content="true"] {
     background:color-mix(in srgb,var(--bg) 76%,transparent);
     border-bottom-color:var(--line);
-    -webkit-backdrop-filter:blur(18px) saturate(145%);
-    backdrop-filter:blur(18px) saturate(145%);
+    -webkit-backdrop-filter:grayscale(1) blur(18px);
+    backdrop-filter:grayscale(1) blur(18px);
   }
 }
 @media (min-width:701px) {main.shell {padding-top:15px;}}
@@ -380,16 +380,16 @@ header .desktopGlass {
 }
 .player.glass,.mobileNav.glass {
   --glass-bg:linear-gradient(144deg,#ffffff16,transparent 45%,#fff1);
-  --glass-base:rgba(8,14,20,.68);
-  --glass-filter:blur(20px) saturate(155%);
+  --glass-base:rgba(0,0,0,.68);
+  --glass-filter:grayscale(1) blur(20px);
   --glass-rim:var(--photo-rim);
   --glass-shadow:0 12px 35px #0004,0 1px 3px #0002;
   --track:#ffffff59;
 }
 :root[data-theme="light"] :is(.player,.mobileNav).glass {
   --glass-base:rgba(255,255,255,.78);
-  --glass-shadow:0 10px 26px #182b321f,0 1px 4px #1d3a231a;
-  --track:#17352642;
+  --glass-shadow:0 10px 26px #2727271f,0 1px 4px #3232321a;
+  --track:#00000042;
 }
 :is(.player,.mobileNav).glass.glass-surface {
   -webkit-backdrop-filter:var(--glass-filter);
@@ -421,7 +421,7 @@ header .desktopGlass {
 .glassAmbient::after {background:linear-gradient(transparent,var(--bg));height:45%;}
 .player.glass::before,.mobileNav.glass::before {
   background:radial-gradient(ellipse at 18% -52%,#ffffff45,transparent 56%),
-             radial-gradient(ellipse at 83% 157%,#ffd1f62b,transparent 53%);
+             radial-gradient(ellipse at 83% 157%,#ffffff2b,transparent 53%);
   box-shadow:none;
 }
 dialog.glass.listening .dialogInner {
@@ -439,7 +439,7 @@ dialog.glass.listening .dialogInner {
   opacity:.54;
   z-index:-1;
 }
-.coverGlow img {filter:blur(35px) saturate(165%);transform:scale(1.18);}
+.coverGlow img {filter:grayscale(1) blur(35px) brightness(.65);transform:scale(1.18);}
 .listening .bigArt {
   width:min(88%,36dvh,340px);
   box-shadow:inset 0 1px 1px #ffffffb0,0 12px 34px #0004;
@@ -451,10 +451,10 @@ dialog.glass.listening .dialogInner {
 .listening .controls .icon:not(.playBig) {width:40px;height:44px;}
 .listening .dialogInner .between > h2 {font-size:20px;}
 @media(max-width:1000px) {
-  .player.glass,.mobileNav.glass {--glass-filter:blur(14px) saturate(145%);}
+  .player.glass,.mobileNav.glass {--glass-filter:grayscale(1) blur(14px);}
   .glassAmbient {height:193px;}
   .caption {padding-block:6px;}
-  .filmstrip,.caption {--photo-filter:blur(13px) saturate(134%);}
+  .filmstrip,.caption {--photo-filter:grayscale(1) blur(13px);}
   .player .center .controls {gap:4px;}
   .player .now .miniCover {border-radius:16px;}
   .player.glass .now .sub {display:block;font-size:12px;}
@@ -532,12 +532,12 @@ dialog.glass.listening .dialogInner {
 }
 @media (prefers-reduced-transparency:no-preference) and (forced-colors:none) {
   .filterStrip button {
-    background-image:linear-gradient(158deg,#ffffff0f,transparent 58%,#aaffee08);
+    background-image:linear-gradient(158deg,#ffffff0f,transparent 58%,#ffffff08);
     box-shadow:inset 0 1px 1px var(--glint),inset 0 -2px 3px #0000000b;
   }
   .filterStrip button[aria-pressed=true] {
     background-image:linear-gradient(158deg,#ffffff65,transparent 62%);
-    box-shadow:inset 0 1px 2px white,inset 0 -2px 4px #007b582e,0 2px 5px #8de7bf21;
+    box-shadow:inset 0 1px 2px white,inset 0 -2px 4px #0000002e,0 2px 5px #ffffff21;
   }
 }
 .collection {display:grid;gap:14px;margin-block:18px;max-width:100%;min-width:0}

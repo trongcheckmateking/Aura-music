@@ -104,17 +104,17 @@ Trên pull request, CI còn dùng Playwright trong môi trường Python tạm v
 
 ### Giao diện Khám phá
 
-- Phần Tiêu điểm và chú thích trên bìa dùng kính màu theo ảnh. Phối màu sáng và tối nằm trong `app/discover.css`, dựa trên [hướng dẫn về các lớp kính của ColorME](https://colorme.vn/blog/liquid-glass-la-gi-hieu-ung-kinh-kieu-apple-cach-tao-bang-css). Trên trình duyệt thiếu bộ lọc phông nền, bề mặt chuyển sang màu đặc.
+- Kính ở Tiêu điểm, chú thích, thanh phát và thanh điều hướng dùng phản xạ đen trắng. Ảnh bìa và nút nhấn chính vẫn có màu. Phối màu sáng và tối nằm trong `app/discover.css`, dựa trên [hướng dẫn về các lớp kính của ColorME](https://colorme.vn/blog/liquid-glass-la-gi-hieu-ung-kinh-kieu-apple-cach-tao-bang-css). Trên trình duyệt thiếu bộ lọc phông nền, bề mặt chuyển sang màu đặc.
 - `Spotlight` trong `app/liquid-glass.tsx` nhận thao tác vuốt ngang trên vùng ảnh hoặc chữ. Thay đổi tiêu điểm không đổi hàng chờ và không tự phát nhạc. Phản sáng dùng biến CSS cập nhật theo khung hình và tắt khi người dùng yêu cầu giảm chuyển động.
 - Chạy `node tests/glass-contrast.mjs` để kiểm tra phối màu mô phỏng trên nền rất sáng và rất tối. Kiểm tra thêm bằng mắt với ảnh bìa thực tế vì độ chói thay đổi theo vị trí và bộ lọc của trình duyệt.
 
 ### Kính và chuyển động
 
 - Ánh phản chiếu đi theo con trỏ và gợn nhẹ khi chạm, kể cả trên vùng trống và trong hộp thoại. Lớp này không nhận sự kiện nhấn. Cuộn sẽ ẩn hiệu ứng. Chế độ giảm chuyển động, giảm trong suốt hoặc màu tương phản bắt buộc sẽ tắt lớp phản chiếu.
-- Mở **Cá nhân → Kính và chuyển động** để xem trước độ trong với ảnh của bài đang chọn. Mặc định độ trong 70% và độ nảy 65%. Thanh độ trong điều chỉnh sắc độ, độ mờ và cường độ khúc xạ. Kéo thanh Độ nảy để xem phản hồi ngay trên tấm kính. Mức 0% cho viên kính trượt êm, mức 100% cho độ nảy lớn nhất. Giảm chuyển động được ưu tiên và tắt thanh chỉnh độ nảy. Tên bài vẫn nằm trên một lớp riêng. Tùy chọn chỉ lưu trong trình duyệt ở `aura:material`. Thiết lập giảm chuyển động và giảm độ trong của hệ điều hành được ưu tiên nếu trình duyệt hỗ trợ.
+- Mở **Cá nhân → Kính và chuyển động** để xem trước độ trong với ảnh của bài đang chọn. Mặc định độ trong 82% và độ nảy 65%. Thanh độ trong điều chỉnh sắc độ, độ mờ và cường độ khúc xạ. Kéo thanh Độ nảy để xem phản hồi ngay trên tấm kính. Mức 0% cho viên kính trượt êm, mức 100% cho độ nảy lớn nhất. Giảm chuyển động được ưu tiên và tắt thanh chỉnh độ nảy. Khi kéo, trình duyệt cập nhật mẫu kính và số phần trăm tối đa một lần mỗi khung hình. Thả tay để áp dụng toàn trang. Giá trị cũ được giữ lại cho tới khi bạn thay đổi hoặc khôi phục mặc định. Tùy chọn chỉ lưu trong trình duyệt ở `aura:material`. Thiết lập giảm chuyển động và giảm độ trong của hệ điều hành được ưu tiên nếu trình duyệt hỗ trợ.
 - Lấy cảm hứng từ các phần về ánh sáng, phản hồi khi chạm và chuyển động đàn hồi trong [Meet Liquid Glass](https://developer.apple.com/videos/play/wwdc2025/219/) và phần trình phát thu nhỏ trong [Build a UIKit app with the new design](https://developer.apple.com/videos/play/wwdc2025/284/). Phiên bản web dùng lò xo có giảm chấn cho vị trí và lực nhấn của viên kính, Web Animations cho nút và trình phát, cùng lớp ảnh riêng để khúc xạ viền. Khi viên kính chạm mép thanh tab, phần chuyển động vượt đích chuyển thành độ nén.
 - Cách dùng trường dịch chuyển theo hai trục tham khảo [Liquid Glass in the Browser](https://kube.io/blog/liquid-glass-css-svg/). AURA tính biên theo kích thước của từng tấm kính rồi lưu đệm bản đồ. Lớp SVG chỉ chứa bản sao của ảnh hiển thị. Khung hình khi kéo tab không cần vẽ lại bản đồ.
-- Chạy `node --test tests/optics.mjs` trên Node 24 để kiểm tra chuyển động theo thời gian, đổi hướng và độ cong viền. `node tests/glass-contrast.mjs` kiểm tra mô hình màu tại 101 mức cho cả hai giao diện. Cần kiểm tra riêng trên điện thoại để đo tốc độ khung hình thực.
+- Chạy `node --test tests/optics.mjs` trên Node 24 để kiểm tra chuyển động theo thời gian, đổi hướng và độ cong viền. `node tests/glass-contrast.mjs` kiểm tra mô hình màu tại 1.001 mức cho cả hai giao diện. Cần kiểm tra riêng trên điện thoại để đo tốc độ khung hình thực.
 
 ## Bộ nhớ đệm và tìm kiếm
 

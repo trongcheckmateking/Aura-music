@@ -10,7 +10,7 @@ dialog > .auraLight {position:absolute;border-radius:inherit;}
   inset:-75px auto auto -75px;width:150px;height:150px;
   transition:opacity .34s ease-out;
   background:radial-gradient(ellipse at 45% 42%,#ffffff18 0%,transparent 40%),
-    radial-gradient(closest-side,color-mix(in srgb,var(--accent) var(--spot-alpha),transparent),transparent);
+    radial-gradient(closest-side,color-mix(in srgb,var(--glass-text) var(--spot-alpha),transparent),transparent);
 }
 .auraDrop {
   margin:-48px;width:96px;height:96px;
@@ -41,25 +41,12 @@ dialog > .auraLight {position:absolute;border-radius:inherit;}
 :root[data-palette] {
   --mint:var(--chosen);
   --accent:var(--chosen-pale);
-  --photo-accent:color-mix(in srgb,var(--chosen-pale),white 50%);
   --aura-focus:var(--accent);
-  --haze:color-mix(in srgb,var(--accent) 12%,transparent);
-  --play-halo:0 3px 16px color-mix(in srgb,var(--chosen) 28%,transparent),0 1px 5px #0002;
 }
 :root[data-theme=light][data-palette] {
   --accent:var(--chosen-deep);
-  --photo-accent:color-mix(in srgb,var(--chosen-deep),black 35%);
 }
 :root[data-palette] .personalBanner {--accent:var(--chosen-pale);}
-:root[data-palette] .glassNav {
-  --tab-ink:color-mix(in srgb,var(--chosen-pale),white 72%);
-  --tab-tint:color-mix(in srgb,var(--chosen) 14%,#07101de6);
-  --tab-halo:color-mix(in srgb,var(--chosen-pale) 24%,transparent);
-}
-:root[data-palette][data-theme=light] .glassNav {
-  --tab-ink:color-mix(in srgb,var(--chosen-deep),black 37%);
-  --tab-tint:color-mix(in srgb,var(--chosen-pale) 74%,#ffffffba);
-}
 :root[data-palette] :is(.btn.mint,.controls .icon.playBig,.filterStrip button[aria-pressed=true],.audition) {
   color:var(--chosen-ink);
   background:var(--chosen);
@@ -76,9 +63,7 @@ dialog > .auraLight {position:absolute;border-radius:inherit;}
 }
 :root[data-palette] .cover span {color:var(--chosen-ink);}
 :root[data-palette] .studio .power[aria-checked="true"] svg {background:var(--chosen-ink);color:var(--chosen);}
-:root[data-palette] .player.playing .miniCover {box-shadow:var(--play-halo),0 0 0 1px var(--accent);}
 :root[data-palette] .mark {border-color:color-mix(in srgb,currentColor 42%,transparent);}
-:root[data-palette] .glassAmbient::after {background:radial-gradient(ellipse at 23% 110%,var(--haze),transparent 66%);}
 .personalLinks .openSettings {
   color:var(--accent);background:var(--haze);
   box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 16%,transparent);

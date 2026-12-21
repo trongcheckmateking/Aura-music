@@ -1,45 +1,79 @@
-/* Clarity controls the tint and diffusion of the material. The foreground
-   and focus rings always have their own opaque colors. */
-:root { --clarity:.7; }
+/* Keep the photographic layer in color. Only its reflection and the pixels
+   behind the glass lose saturation. Limit extreme backdrops beneath text. */
+:root {
+  --clarity:.82;
+  --glass-depth:inset 0 1px 1px #ffffffcf,inset 1px 0 1px #ffffff54,
+    inset -1px -1px 1px #ffffff4d,inset 0 -4px 8px #ffffff17,
+    inset 0 3px 5px #ffffff0d,0 2px 5px -2px #0009;
+  --lifted-glass:0 19px 34px -12px #000b,0 4px 10px -3px #0007;
+}
+:root[data-theme="light"] {
+  --glass-depth:inset 0 1px 1px #fff,inset 1px 0 2px #fffe,
+    inset -1px -1px 1px #ffffffbc,inset 0 -4px 8px #0000000d,
+    inset 0 4px 6px #ffffff65,0 2px 4px -2px #0004;
+  --lifted-glass:0 17px 30px -12px #0005,0 4px 9px -4px #0003;
+}
 :root .optic {
   isolation:isolate;
-  --photo-blend:rgb(9 15 21 / calc(.96 - .52 * var(--clarity)));
-  --photo-filter:blur(calc(25px - 21px * var(--clarity))) saturate(160%);
+  --photo-blend:rgb(0 0 0 / calc(.98 - .62 * var(--clarity)));
+  --photo-filter:grayscale(1) blur(calc(23px - 19px * var(--clarity))) brightness(.88);
 }
 :root[data-theme="light"] .optic {
-  --photo-blend:rgb(255 255 255 / calc(.98 - .50 * var(--clarity)));
+  --photo-blend:rgb(255 255 255 / calc(.99 - .63 * var(--clarity)));
+  --photo-filter:grayscale(1) blur(calc(23px - 19px * var(--clarity)));
 }
-:root :is(.caption,.filmstrip,.samplePlate) {
-  --photo-filter:blur(calc(19px - 14px * var(--clarity))) saturate(158%);
+:root :is(.caption,.filmstrip) {
+  --photo-filter:grayscale(1) blur(calc(17px - 13px * var(--clarity))) brightness(.88);
 }
+:root[data-theme="light"] :is(.caption,.filmstrip) {
+  --photo-filter:grayscale(1) blur(calc(17px - 13px * var(--clarity)));
+}
+/* The small sample keeps a fixed blur during input. Alpha and rim intensity
+   change locally without rebuilding full-screen backdrop filters. */
+:root .glassSample .samplePlate {--photo-filter:grayscale(1) blur(5px) brightness(.88);}
+:root[data-theme="light"] .glassSample .samplePlate {--photo-filter:grayscale(1) blur(5px);}
 :root :is(.player,.mobileNav).glass {
-  --glass-base:rgb(5 9 15 / calc(.97 - .31 * var(--clarity)));
-  --glass-bg:linear-gradient(141deg,#ffffff10,transparent 40%,#ffffff07 72%,#ffffff13);
-  --glass-filter:blur(calc(27px - 17px * var(--clarity))) saturate(172%);
-  --glass-rim:inset 0 1px 1px #ffffffc9,inset 1px 0 1.4px #ffffff6e,
-    inset -1px -1px 1px #ffffff57,inset 0 -4px 8px #c4fff51c,
-    inset 0 3px 7px #ffffff12, 0 5px 9px -4px #0009;
-  --glass-secondary:#e3efe8;
-  --lens-art-opacity:calc(.78 * var(--clarity));
+  --glass-base:rgb(0 0 0 / calc(.98 - .55 * var(--clarity)));
+  --glass-bg:linear-gradient(141deg,#ffffff10,transparent 40%,#ffffff05 72%,#ffffff10);
+  --glass-filter:grayscale(1) blur(calc(24px - 18px * var(--clarity))) brightness(.60);
+  --glass-rim:var(--glass-depth);
+  --glass-shadow:var(--lifted-glass);
+  --glass-secondary:#f6f6f6;
+  --lens-art-opacity:calc(.75 * var(--clarity));
 }
 :root[data-theme="light"] :is(.player,.mobileNav).glass {
-  --glass-base:rgb(255 255 255 / calc(.99 - .27 * var(--clarity)));
-  --glass-rim:var(--photo-rim),inset 0 -5px 8px #426f6521,0 5px 10px -5px #132f2745;
-  --glass-secondary:#273e34;
+  --glass-base:rgb(255 255 255 / calc(.98 - .53 * var(--clarity)));
+  --glass-filter:grayscale(1) blur(calc(24px - 18px * var(--clarity))) contrast(.64);
+  --glass-rim:var(--glass-depth);
+  --glass-shadow:var(--lifted-glass);
+  --glass-secondary:#161616;
   --lens-art-opacity:calc(.58 * var(--clarity));
 }
-.glassAmbient, :root[data-theme="light"] .glassAmbient {opacity:calc(.95 * var(--clarity));}
+.glassAmbient, :root[data-theme="light"] .glassAmbient {opacity:calc(.88 * var(--clarity));}
 .glassAmbient img {width:min(92vw,830px);height:183px;bottom:-57px;left:1%;}
 .player.glass::before, .mobileNav.glass::before {
   background:
-    radial-gradient(ellipse 24% 5px at 24% 0,#fffe,transparent),
-    radial-gradient(ellipse 22% 6px at 75% 100%,#ffffffa6,transparent),
-    radial-gradient(ellipse at 23% -68%,#ffffff48,transparent 54%),
-    radial-gradient(ellipse at 85% 172%,#bcffee3d,transparent 54%);
+    radial-gradient(ellipse 25% 4px at 23% 0,#fffe,transparent),
+    radial-gradient(ellipse 22% 5px at 75% 100%,#ffffffa6,transparent),
+    radial-gradient(ellipse 57% 56% at 16% -33%,#ffffff40,transparent),
+    radial-gradient(ellipse 55% 52% at 85% 134%,#ffffff35,transparent);
 }
 .glassNav[data-lens-drag] .glassSelection {
-  box-shadow:inset 0 2px 4px #fff9,inset 0 -2px 4px #fff5,
-    0 0 14px var(--tab-halo),0 4px 12px #06161047;
+  box-shadow:inset 0 2px 4px #fffa,inset 0 -2px 4px #fff6,
+    0 0 15px var(--tab-halo),0 7px 14px #0005;
+}
+@media not (prefers-reduced-transparency:reduce) {
+  :root {
+    --photo-shadow:var(--lifted-glass);
+    --photo-rim:var(--glass-depth);
+  }
+  :root[data-theme="light"] {
+    --photo-shadow:var(--lifted-glass);
+    --photo-rim:var(--glass-depth);
+  }
+  .caption.optic,.samplePlate.optic {
+    box-shadow:var(--photo-rim),0 9px 16px -5px #0006;
+  }
 }
 /* The bevel is a narrow cut-out. Keep the SVG off the control itself and
    match the same crop used by the artwork behind it. */
@@ -63,6 +97,7 @@
 .glassEdge .edgeDef {position:absolute;width:0;height:0;}
 .edgeImage {position:absolute;inset:0;overflow:hidden;border-radius:inherit;}
 .edgeImage img {
+  filter:grayscale(1);
   position:absolute;
   width:var(--art-width);
   height:var(--art-height);
@@ -141,7 +176,7 @@ dialog.listening[open] {animation:none;transform-origin:center;}
 .spotlight[data-pulling] .inView {transform:translate3d(var(--parallax,0px),0,0) scale(1.085);transition-duration:120ms;}
 .spotlight[data-pulling] .featurePane::after {transition-duration:90ms;}
 .spotlight .edgeImage img {animation:fadeIn .5s ease;}
-.player.playing .miniCover {box-shadow:0 0 11px #b4ffd84a,0 0 0 1px #c7ffe17d;}
+.player.playing .miniCover {box-shadow:0 0 11px #ffffff36,0 0 0 1px #ffffff70;}
 .release {transition:transform .39s var(--glass-spring);}
 .release .caption {transition:transform .36s var(--glass-spring);}
 @media(hover:hover) and (pointer:fine) {
@@ -167,35 +202,24 @@ dialog.listening[open] {animation:none;transform-origin:center;}
   100% {transform:none;}
 }
 @media not (prefers-reduced-transparency:reduce) {
-  :root {
-    --photo-shadow:0 15px 33px -9px #01090da3,0 3px 7px #02121a36;
-    --photo-rim:inset 0 1px 1px #ffffffc9,inset 1px 0 1px #ffffff54,
-      inset -1px -1px 1px #ffffff47,inset 0 -5px 8px #defff719;
-  }
-  :root[data-theme="light"] {
-    --photo-shadow:0 15px 28px -10px #152b395c,0 2px 5px #0e190e1f;
-  }
-  .caption.optic,.samplePlate.optic {
-    box-shadow:var(--photo-rim),0 5px 10px -3px #0004;
-  }
   .featurePane::after {
     background:radial-gradient(ellipse 48% 4px at 50% 0%,#fff,transparent),
       radial-gradient(ellipse 46% 34% at 50% 0%,#ffffff30,transparent);
     opacity:.92;
   }
   .featurePane::before,.filmstrip::before,.caption::before {
-    background:linear-gradient(129deg,#fff 1%,#fff4 19%,transparent 30% 60%,#edfffdbd 89%,#fff);
+    background:linear-gradient(129deg,#fff 1%,#fff4 19%,transparent 30% 60%,#fbfbfbbd 89%,#fff);
   }
   .playbackGlint {position:absolute;inset:0;pointer-events:none;}
   .playbackGlint::before,.playbackGlint::after {
     content:"";position:absolute;inset:0 auto auto 0;
     opacity:0;width:29%;height:12px;
     background:radial-gradient(ellipse 50% 27% at 50% 0%,#fff,#fff9 35%,transparent),
-      radial-gradient(ellipse at 50% 0%,#cefff995,transparent 69%);
+      radial-gradient(ellipse at 50% 0%,#f4f4f495,transparent 69%);
   }
   .playbackGlint::after {
     inset:auto auto 0 0;
-    background:radial-gradient(ellipse 48% 38% at 50% 100%,#fff,#cbffdfa1 25%,transparent);
+    background:radial-gradient(ellipse 48% 38% at 50% 100%,#fff,#f2f2f2a1 25%,transparent);
   }
 }
 @media(prefers-reduced-motion:no-preference) {
@@ -228,7 +252,6 @@ dialog.listening[open] {animation:none;transform-origin:center;}
 }
 @media (prefers-reduced-transparency:reduce),(forced-colors:active) {
   .playbackGlint,.lensGlint {display:none;}
-  .caption.optic,.samplePlate.optic {box-shadow:none;}
 }
 
 /* Live material preview in the personal page. */
@@ -236,43 +259,86 @@ dialog.listening[open] {animation:none;transform-origin:center;}
   isolation:isolate;
   position:relative;
   overflow:hidden;
-  border-radius:21px;
-  height:clamp(120px,25dvh,216px);
-  border:1px solid var(--line);
+  border-radius:22px;
+  height:clamp(125px,26dvh,222px);
+  border:1px solid var(--glass-stroke);
+  contain:layout paint;
 }
+.glassSample > img {display:block;width:100%;height:100%;object-fit:cover;}
 .glassSample::before {
   position:absolute;
   content:"";
   inset:0;
-  background:linear-gradient(transparent 27%,var(--photo-shade) 58%);
+  background:linear-gradient(transparent 27%,var(--photo-shade) 54%);
 }
 .samplePlate {
   display:flex;
   gap:12px;
   align-items:center;
   position:absolute;
-  inset:auto 12px 12px;
-  padding:16px 18px;
-  border-radius:17px;
+  inset:auto 14px 15px;
+  padding:17px 18px;
+  border-radius:19px;
   font-size:1.05rem;
+  overflow:hidden;
 }
 .samplePlate b {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.samplePlate > svg,.clarityControl strong {color:var(--photo-accent);}
+.samplePlate > svg {color:var(--photo-text);}
+.samplePlate::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  background:radial-gradient(ellipse 36% 5px at 28% 0%,#fffe,transparent),
+    radial-gradient(ellipse 25% 4px at 73% 100%,#fffb,transparent);
+}
+.materialSettings {--aura-focus:var(--glass-text);}
 .materialSettings .dialogInner h2 {font-size:clamp(17px,4.6vw,23px);}
 .materialSettings .dialogInner label {font-weight:600;font-size:.96rem;}
-.clarityControl strong {font-variant-numeric:tabular-nums;font-size:.94rem;}
-.clarityControl input[type="range"] {height:32px;}
-.clarityControl input::-webkit-slider-runnable-track {height:7px;}
-.clarityControl input[type="range"]::-webkit-slider-thumb {
-  height:23px;
-  width:23px;
-  margin-top:-9.5px;
-  opacity:1;
-  border:1px solid #aac6b9;
-  background:white;
-  box-shadow:0 2px 6px #00150c55,inset 0 -2px 3px #061a1226;
+.materialSettings .dialogInner .clarityControl {gap:2px;}
+.clarityControl strong {font-variant-numeric:tabular-nums;font-size:.94rem;color:var(--glass-text);}
+.materialSettings .clarityControl input[type="range"] {
+  --accent:var(--glass-text);
+  --track:#ffffff36;
+  height:44px;
+  cursor:grab;
+  touch-action:none;
+  -webkit-tap-highlight-color:transparent;
+  outline-color:var(--glass-text);
 }
-.clarityControl input::-moz-range-thumb {width:21px;height:21px;border-radius:50%;background:white;}
+:root[data-theme="light"] .clarityControl input[type="range"] {--track:#0003;}
+.materialSettings .clarityControl input[type="range"]:active {cursor:grabbing;}
+.materialSettings .clarityControl input[type="range"]:disabled {cursor:default;opacity:.55;}
+.clarityControl input[type="range"]::-webkit-slider-runnable-track {
+  height:6px;
+  box-shadow:inset 0 1px 2px #0003,0 1px 1px #ffffff26;
+}
+.clarityControl input[type="range"]::-moz-range-track {
+  height:6px;
+  background:linear-gradient(to right,var(--accent) var(--pos),var(--track) var(--pos));
+}
+.clarityControl input[type="range"]::-webkit-slider-thumb {
+  height:24px;
+  width:24px;
+  margin-top:-9px;
+  opacity:1;
+  border:1px solid #0003;
+  background:linear-gradient(150deg,#fff 29%,#e8e8e8);
+  box-shadow:0 3px 8px #0005,inset 0 1px 2px #fff,inset 0 -2px 2px #0002;
+}
+.clarityControl input[type="range"]::-moz-range-thumb {
+  width:22px;height:22px;border-radius:50%;border:1px solid #0003;
+  background:linear-gradient(150deg,#fff 29%,#e8e8e8);
+  box-shadow:0 3px 8px #0005,inset 0 1px 2px #fff,inset 0 -2px 2px #0002;
+}
+@media (prefers-reduced-transparency:reduce),(forced-colors:active) {
+  .samplePlate::after {display:none;}
+  .caption.optic,.samplePlate.optic {box-shadow:none;}
+}
+@media (forced-colors:active) {
+  .materialSettings .clarityControl input[type="range"] {appearance:auto;forced-color-adjust:auto;}
+}
 .dialogInner .motionChoice {
   display:flex;
   flex-direction:row;
@@ -295,7 +361,8 @@ dialog.listening[open] {animation:none;transform-origin:center;}
   background:var(--track);
   transition:background .24s ease;
 }
-.motionChoice input:checked {background:var(--accent);}
+.motionChoice input:checked {background:var(--glass-text);}
+.motionChoice input:checked::before {background:var(--bg);}
 .motionChoice input::before {
   content:"";
   display:block;

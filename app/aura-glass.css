@@ -13,26 +13,27 @@
   --radius-pill: 999px;
   --glass-padding: 8px;
   --radius-nested: calc(var(--radius-panel) - var(--glass-padding));
-  --glass-base: rgba(14, 23, 20, .82);
-  --glass-solid: rgba(20, 24, 22, .92);
+  --glass-base: rgba(0, 0, 0, .78);
+  --glass-solid: #141414;
   --glass-bg: linear-gradient(135deg, rgba(255,255,255,.14), rgba(255,255,255,.04));
-  --glass-stroke: rgba(229,255,240,.24);
+  --glass-stroke: rgba(255,255,255,.28);
   --glass-rim: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -1px 0 rgba(255,255,255,.05);
   --glass-shadow: 0 8px 32px rgba(0,0,0,.35), 0 2px 6px rgba(0,0,0,.2);
-  --glass-text: #f4fff9;
-  --glass-secondary: #cee1d6;
-  --glass-sheet-base: rgba(12, 22, 17, .84);
+  --glass-text: #ffffff;
+  --glass-secondary: #eeeeee;
+  --glass-sheet-base: rgb(0 0 0 / calc(.98 - .39 * var(--clarity)));
   --glass-spring: cubic-bezier(.20,.84,.25,1.08);
   --glass-time: 350ms;
-  --glass-filter: blur(24px) saturate(180%);
+  --glass-filter: grayscale(1) blur(19px) brightness(.66);
 }
 :root[data-theme="light"] {
-  --glass-base: rgba(241, 250, 245, .87);
-  --glass-solid: rgba(248, 252, 249, .97);
-  --glass-text: #15241b;
-  --glass-secondary: #3b5548;
-  --glass-stroke: rgba(29,66,43,.27);
-  --glass-sheet-base: rgba(244, 253, 248, .94);
+  --glass-base: rgba(255, 255, 255, .80);
+  --glass-solid: #fafafa;
+  --glass-text: #101010;
+  --glass-secondary: #242424;
+  --glass-stroke: rgba(0,0,0,.20);
+  --glass-sheet-base: rgb(255 255 255 / calc(.99 - .36 * var(--clarity)));
+  --glass-filter:grayscale(1) blur(19px) contrast(.72);
 }
 .glass, dialog.glass {
   color: var(--glass-text);
@@ -42,9 +43,10 @@
   box-shadow: var(--glass-rim), var(--glass-shadow);
 }
 .glass.glass-surface, dialog.glass.glass-surface {
+  -webkit-backdrop-filter: var(--glass-filter);
   backdrop-filter: var(--glass-filter);
 }
-@supports not (backdrop-filter:blur(1px)) {
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
   .glass, dialog.glass {
     background: var(--glass-solid);
     --glass-filter:none;
@@ -127,7 +129,7 @@ h1,h2,h3,.songTitle {font-weight:650;letter-spacing:-.02em;}
   inset: auto auto -52px 6%;
   object-fit: cover;
   border-radius: 50%;
-  filter: blur(38px) saturate(148%);
+  filter: grayscale(1) blur(32px);
   opacity: .72;
 }
 .glassAmbient::after {
@@ -135,7 +137,7 @@ h1,h2,h3,.songTitle {font-weight:650;letter-spacing:-.02em;}
   position: absolute;
   inset: auto 0 0;
   height: 90%;
-  background: radial-gradient(ellipse at 18% 100%, #98f5c032, transparent 70%);
+  background: radial-gradient(ellipse at 18% 100%, #ffffff28, transparent 70%);
 }
 :root[data-theme="light"] .glassAmbient {opacity:.62;}
 .glass.glass-surface:is(.player,.mobileNav) {border-radius:var(--radius-panel);}
@@ -258,10 +260,10 @@ dialog.studio.glass {
   min-height:34px;
 }
 .studio.glass .presets button[aria-pressed="true"] {
-  background:color-mix(in srgb,var(--mint) 20%,var(--glass-solid));
+  background:var(--glass-solid);
   color:var(--glass-text);
   border-color:var(--eq-curve);
-  box-shadow:var(--glass-rim),0 0 10px color-mix(in srgb,var(--mint) 24%,transparent);
+  box-shadow:var(--glass-rim),0 0 10px #ffffff27;
   font-weight:700;
 }
 .studio .graphicEQ.eqGlass {
@@ -357,11 +359,11 @@ dialog.studio.glass {
   height:var(--eq-thumb);
   transform:translate(-50%,-50%);
   border-radius:50%;
-  border:1px solid #ddffeb91;
+  border:1px solid #f6f6f691;
   background:
-    radial-gradient(ellipse at 38% 18%, #f0fff6c9, transparent 55%),
-    linear-gradient(148deg,#d5f5e2,#82a596 88%);
-  box-shadow:inset 0 1px 1px #fffd,inset 0 -1px 1px #253a2e7d,0 3px 7px #0007;
+    radial-gradient(ellipse at 38% 18%, #fbfbfbc9, transparent 55%),
+    linear-gradient(148deg,#ededed,#9c9c9c 88%);
+  box-shadow:inset 0 1px 1px #fffd,inset 0 -1px 1px #3535357d,0 3px 7px #0007;
   transition:transform 200ms var(--glass-spring);
 }
 .eqValue {
@@ -461,11 +463,9 @@ dialog.studio.glass {
 .guestNote button {flex:none;}
 .player.glass {
   --lens-art-opacity:.45;
-  --lens-tint:#131e18;
 }
 :root[data-theme="light"] .player.glass {
   --lens-art-opacity:.32;
-  --lens-tint:#edf9f1;
 }
 .coverLens {
   position:absolute;
@@ -485,7 +485,7 @@ dialog.studio.glass {
   object-fit:cover;
   object-position:center 45%;
   transform:scaleX(1.07);
-  filter:url("#aura-cover-lens");
+  filter:url("#aura-cover-lens") grayscale(1);
   mask-image:linear-gradient(90deg,#000 22%,transparent 100%);
 }
 .player.glass::before, .mobileNav.glass::before {
@@ -495,9 +495,9 @@ dialog.studio.glass {
   inset:0;
   border-radius:inherit;
   background:
-    radial-gradient(ellipse at 26% -132%,#effff3a6,transparent 73%),
-    radial-gradient(ellipse at 83% 172%,#98f5c044,transparent 70%);
-  box-shadow:inset 0 1px 1px #effff35e,inset 1px 0 1px #effff321,inset -1px 0 1px #effff316;
+    radial-gradient(ellipse at 26% -132%,#fbfbfba6,transparent 73%),
+    radial-gradient(ellipse at 83% 172%,#dddddd44,transparent 70%);
+  box-shadow:inset 0 1px 1px #fbfbfb5e,inset 1px 0 1px #fbfbfb21,inset -1px 0 1px #fbfbfb16;
 }
 .player.glass .playerInside {position:relative;}
 body:has(dialog[open]) .coverLens {visibility:hidden;}

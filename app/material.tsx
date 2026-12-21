@@ -1,7 +1,8 @@
 "use client";
 import {useText} from "@/app/preferences";
 
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { bindClarity, defaultClarity as defaults } from "./clarity";
+import { useEffect, useLayoutEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { AudioLines, RotateCcw } from "lucide-react";
 import { defaultBounce, releaseFrames, rimField } from "./optics";
 
@@ -118,11 +119,13 @@ export function playerOrigin(dialog: HTMLDialogElement) {
   return `translate3d(${dx}px,${dy}px,0) scale(${scale})`;
 }
 
-const defaults = 70;
 export function MaterialSettings({src,title}:{src:string;title:string}) {
   const t=useText();
   const [level, setLevel] = useState(() =>
-    Math.round(100 * Number(document.documentElement.style.getPropertyValue("--clarity") || defaults/100)));
+    Math.round(1000 * Number(document.documentElement.style.getPropertyValue("--clarity") || defaults/100))/10);
+  const slider=useRef<HTMLInputElement>(null);
+  const percent=useRef<HTMLElement>(null);
+  const plate=useRef<HTMLDivElement>(null);
   const [bounce,setBounce] = useState(() => Math.round(100*bounceLevel()));
   const sample = useRef<HTMLDivElement>(null);
   const preview = useRef<Animation|null>(null);
@@ -144,12 +147,16 @@ export function MaterialSettings({src,title}:{src:string;title:string}) {
     if(system.still || still) preview.current?.cancel();
     return ()=>preview.current?.cancel();
   },[system.still,still]);
+  useLayoutEffect(()=>{
+    if(system.flat||!slider.current||!percent.current||!plate.current)return;
+    return bindClarity(slider.current,percent.current,plate.current,level,v=>change(v,still));
+  },[level,still,system.flat,bounce]);
   function change(value:number, reduced:boolean, amount=bounce) {
     setLevel(value); setStill(reduced); setBounce(amount);
     const root=document.documentElement;
-    root.style.setProperty("--clarity",String(value/100));
-    root.style.setProperty("--bounce-level",String(amount/100));
-    root.dataset.motion = reduced ? "reduce" : "normal";
+    if(value!==level)root.style.setProperty("--clarity",String(value/100));
+    if(amount!==bounce)root.style.setProperty("--bounce-level",String(amount/100));
+    if(reduced!==still)root.dataset.motion = reduced ? "reduce" : "normal";
     if (amount!==bounce && sample.current?.animate && !motionOff()) {
       preview.current?.cancel();
       preview.current=sample.current.animate(releaseFrames(amount/100),{duration:410,easing:"ease-out"});
@@ -157,7 +164,7 @@ export function MaterialSettings({src,title}:{src:string;title:string}) {
     try { localStorage.setItem("aura:material",JSON.stringify([value,reduced,amount])); } catch {}
   }
   return <>
-    <div className="glassSample">
+    <div className="glassSample" ref={plate}>
       <img src={src} alt="" />
       <div className="samplePlate optic" ref={sample}>
         <GlassEdge src={src}/>
@@ -165,11 +172,12 @@ export function MaterialSettings({src,title}:{src:string;title:string}) {
       </div>
     </div>
     <label className="clarityControl">
-      <span className="between">{t("Độ trong của kính")} <strong>{system.flat ? t("Theo thiết bị") : level+"%"}</strong></span>
-      <input type="range" min="0" max="100" step="1" value={system.flat ? 0 : level}
+      <span className="between">{t("Độ trong của kính")} <strong ref={percent}>{system.flat ? t("Theo thiết bị") : level+"%"}</strong></span>
+      <input ref={slider} type="range" min="0" max="100" step="0.1" key={system.flat?"flat":"clear"}
+        defaultValue={system.flat?0:level} aria-valuetext={system.flat?undefined:level+"%"}
         aria-label={t("Độ trong của kính")} disabled={system.flat}
         style={{"--pos":(system.flat ? 0 : level)+"%"} as CSSProperties}
-        onChange={e=>change(Number(e.target.value),still)} />
+        />
     </label>
     <label className="clarityControl">
       <span className="between">{t("Độ nảy")} <strong>{system.still || still ? t("Đã tắt") : bounce+"%"}</strong></span>

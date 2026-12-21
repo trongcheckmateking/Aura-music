@@ -199,6 +199,41 @@ try:
             settled(2)
             print("PASS owner storage, API counts, inventory, manual pause, reopening and upload quota")
             button("Kính và chuyển động").click()
+            clarity=page.get_by_role("slider",name="Độ trong của kính")
+            expect(clarity).to_have_value("82")
+            expect(clarity).to_be_enabled()
+            assert "grayscale(1)" in dialog.locator(".samplePlate").evaluate("e=>getComputedStyle(e).backdropFilter")
+            # The native thumb, preview and readout move before committing a single global update.
+            clarity.evaluate("""el=>{
+              window.materialWrites=0;
+              const save=Storage.prototype.setItem;
+              window.restoreSave=()=>Storage.prototype.setItem=save;
+              Storage.prototype.setItem=function(key,data){
+                if(key==="aura:material")window.materialWrites++;
+                return save.call(this,key,data)
+              };
+            }""")
+            rect=clarity.bounding_box()
+            assert rect["height"]>=44
+            y=rect["y"]+rect["height"]/2
+            page.mouse.move(rect["x"]+rect["width"]*.82,y)
+            page.mouse.down()
+            page.mouse.move(rect["x"]+rect["width"]*.13,y,steps=20)
+            page.wait_for_function("""()=>{
+              const el=document.querySelector('.clarityControl input');
+              const sample=document.querySelector('.glassSample');
+              return +el.value<20 && +sample.style.getPropertyValue('--clarity')===el.valueAsNumber/100;
+            }""")
+            page.mouse.move(rect["x"]+rect["width"]*.66,y,steps=14)
+            assert page.evaluate("window.materialWrites===0 && !document.documentElement.style.getPropertyValue('--clarity')")
+            page.mouse.up()
+            page.wait_for_function("window.materialWrites===1")
+            value=clarity.input_value()
+            assert 60<float(value)<72, value
+            expect(clarity).to_have_attribute("aria-valuetext",value+"%")
+            assert page.evaluate("JSON.parse(localStorage.getItem('aura:material'))[0]")==float(value)
+            page.evaluate("window.restoreSave()")
+            print("PASS 34 drag steps, live local preview, one write on release")
             setting=page.get_by_role("slider",name="Độ nảy")
             expect(setting).to_be_disabled()
             page.emulate_media(reduced_motion="no-preference")
@@ -210,8 +245,14 @@ try:
             settled(2)
             button("Kính và chuyển động").click()
             expect(setting).to_have_value("100")
+            expect(clarity).to_have_value(value)
+            clarity.press("End")
+            expect(clarity).to_have_value("100")
+            clarity.press("Home")
+            expect(clarity).to_have_value("0")
             button("Khôi phục mặc định").click()
             expect(setting).to_have_value("65")
+            expect(clarity).to_have_value("82")
             button("Đóng").click()
             # Optical feedback follows an empty point and can never intercept a click.
             page.mouse.move(8,132)
@@ -253,6 +294,14 @@ try:
             expect(html).to_have_attribute("data-theme","light")
             expect(button("Upload music")).to_be_visible()
             assert html.evaluate("e=>getComputedStyle(e).getPropertyValue('--chosen').trim()")=="#278ace"
+            assert rail.evaluate("""el=>{
+               const css=getComputedStyle(el);
+               const gray=str=>{const [r,g,b]=str.match(/[0-9.]+/g);return r===g&&g===b};
+               return css.backdropFilter.includes("grayscale(1)") && gray(css.backgroundColor)
+                 && gray(getComputedStyle(el.querySelector(".glassSelection")).backgroundColor)
+                 && gray(getComputedStyle(el.querySelector("[aria-current]")).color)
+            }""")
+            print("PASS neutral glass with a blue custom theme")
             page.set_viewport_size({"width":320,"height":844})
             assert page.locator(".personalLinks .installLink").evaluate("""el => {
                 const css=getComputedStyle(el);

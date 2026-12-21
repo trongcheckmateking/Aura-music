@@ -17,7 +17,7 @@
   --accent: var(--mint);
   --dim: #aaaaaa;
   --control: #cdcdcd;
-  --feature: linear-gradient(120deg, #0c1c15, #080b09 58%, #000);
+  --feature: linear-gradient(120deg, #181818, #0a0a0a 58%, #000);
   --error: #ffb1a9;
   --shadow: #0009;
   --veil: #000b;
@@ -28,22 +28,22 @@
 :root[data-theme="light"] {
   color-scheme: light;
   --bg: #ffffff;
-  --fg: #111715;
-  --surface: #f5f7f6;
-  --soft: #ebf1ee;
-  --hover: #e5ede9;
-  --line: #dfe5e2;
-  --stroke: #b5c3bd;
-  --drop-line: #778981;
-  --track: #ccd6d1;
+  --fg: #151515;
+  --surface: #f6f6f6;
+  --soft: #efefef;
+  --hover: #ebebeb;
+  --line: #e3e3e3;
+  --stroke: #bfbfbf;
+  --drop-line: #848484;
+  --track: #d3d3d3;
   --accent: #006b46;
-  --dim: #58655f;
-  --control: #394b43;
-  --feature: linear-gradient(120deg, #d6f8e6, #f0f8f4 65%, #fcfffd);
+  --dim: #616161;
+  --control: #464646;
+  --feature: linear-gradient(120deg, #efefef, #f6f6f6 65%, #fefefe);
   --error: #b1231c;
-  --shadow: #0b221d26;
-  --veil: #101d1959;
-  --art-shadow: #182f2421;
+  --shadow: #00000026;
+  --veil: #00000059;
+  --art-shadow: #00000021;
 }
 html,
 body {
@@ -461,7 +461,7 @@ h1 {
   width: 43px;
   height: 43px;
   transform: translateY(6px);
-  box-shadow: 0 4px 14px #07171150;
+  box-shadow: 0 4px 14px #00000050;
 }
 .cover:hover span,
 .cover:focus-visible span,
@@ -521,7 +521,7 @@ h1 {
 }
 .thumb span {
   inset: 0;
-  background: #04100c66;
+  background: #00000066;
   color: white;
 }
 .thumb:hover span,
@@ -739,7 +739,7 @@ dialog {
 }
 dialog::backdrop {
   background: var(--veil);
-  backdrop-filter: blur(7px);
+  backdrop-filter: grayscale(1) blur(7px);
 }
 .dialogInner,
 dialog form,
@@ -1324,9 +1324,9 @@ progress {
 
 /* Liquid controls keep the large reading and listening surfaces pure black / white. */
 :root {
-  --glass: rgba(21, 24, 23, 0.78);
+  --glass: rgba(16, 16, 16, 0.78);
   --glint: #ffffff32;
-  --haze: #99ffd013;
+  --haze: #ffffff13;
   --well: #0003;
   --lift: 0 8px 24px #0003;
   --ease: cubic-bezier(0.22, 0.8, 0.23, 1);
@@ -1334,9 +1334,9 @@ progress {
 :root[data-theme="light"] {
   --glass: rgba(255, 255, 255, 0.85);
   --glint: #ffffffee;
-  --haze: #73ddb427;
-  --well: #3668500c;
-  --lift: 0 8px 20px #0a352413;
+  --haze: #00000011;
+  --well: #0000000c;
+  --lift: 0 8px 20px #00000013;
 }
 .search,
 .themeToggle,
@@ -1529,8 +1529,8 @@ dialog.studio {
     background:
       linear-gradient(145deg, var(--haze), transparent 40%, var(--well)),
       var(--glass);
-    -webkit-backdrop-filter: blur(28px) saturate(145%);
-    backdrop-filter: blur(28px) saturate(145%);
+    -webkit-backdrop-filter: grayscale(1) blur(28px);
+    backdrop-filter: grayscale(1) blur(28px);
   }
 }
 .studio .dialogInner {
@@ -1873,17 +1873,17 @@ dialog.studio {
 
 /* AURA glass: one backdrop per shell, inexpensive lens surfaces on controls. */
 :root {
-  --aura-lens: #232827;
+  --aura-lens: #252525;
   --aura-lens-edge: #ffffff27;
   --aura-lens-sheen: #ffffff29;
-  --aura-dock: rgba(16, 20, 19, 0.91);
+  --aura-dock: rgba(16, 16, 16, 0.91);
   --aura-focus: #9dffc6;
 }
 :root[data-theme="light"] {
-  --aura-lens: #f0f5f2;
-  --aura-lens-edge: #18372329;
+  --aura-lens: #f3f3f3;
+  --aura-lens-edge: #00000029;
   --aura-lens-sheen: #ffffffee;
-  --aura-dock: rgba(250, 254, 251, 0.93);
+  --aura-dock: rgba(255, 255, 255, 0.93);
   --aura-focus: #076643;
 }
 .btn:not(.mint):not(.red),
@@ -1934,8 +1934,8 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .player, .mobileNav {
     background: linear-gradient(145deg,var(--haze),transparent 54%),var(--aura-dock);
-    -webkit-backdrop-filter: blur(16px) saturate(145%);
-    backdrop-filter: blur(16px) saturate(145%);
+    -webkit-backdrop-filter: grayscale(1) blur(16px);
+    backdrop-filter: grayscale(1) blur(16px);
   }
 }
 @media (max-width: 1000px) {
@@ -1954,8 +1954,8 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   .player { inset-inline: max(6px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-right)); border-radius: 20px; }
   .playerInside { padding-inline: 8px; }
   .player, .mobileNav {
-    -webkit-backdrop-filter: blur(9px) saturate(130%);
-    backdrop-filter: blur(9px) saturate(130%);
+    -webkit-backdrop-filter: grayscale(1) blur(9px);
+    backdrop-filter: grayscale(1) blur(9px);
   }
 }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
@@ -1985,16 +1985,16 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 /* Directional Liquid Glass: one continuous lens, not an outline on each tab. */
 :root {
   --liquid-specular: rgba(255, 255, 255, .35);
-  --liquid-layer: rgba(185, 242, 217, .11);
-  --liquid-focus: #c4ffdb;
-  --liquid-dock-tint: rgba(14, 18, 17, .72);
+  --liquid-layer: rgba(255, 255, 255, .11);
+  --liquid-focus: #ffffff;
+  --liquid-dock-tint: rgba(0, 0, 0, .72);
   --liquid-spring: cubic-bezier(.18,.8,.24,1.13);
 }
 :root[data-theme="light"] {
   --liquid-specular: rgba(255, 255, 255, .94);
-  --liquid-layer: rgba(100, 149, 124, .18);
-  --liquid-focus: #095237;
-  --liquid-dock-tint: rgba(245, 252, 248, .78);
+  --liquid-layer: rgba(0, 0, 0, .10);
+  --liquid-focus: #111111;
+  --liquid-dock-tint: rgba(255, 255, 255, .78);
 }
 .glassNav {
   position:relative;
@@ -2047,8 +2047,8 @@ button:focus-visible, a:focus-visible, input:focus-visible {
       var(--liquid-dock-tint);
   }
   .player {
-    -webkit-backdrop-filter:blur(20px) saturate(150%);
-    backdrop-filter:blur(20px) saturate(150%);
+    -webkit-backdrop-filter:grayscale(1) blur(20px);
+    backdrop-filter:grayscale(1) blur(20px);
     transition:transform 360ms var(--liquid-spring), box-shadow 270ms ease;
   }
   .player[data-over-content="true"] {
@@ -2058,13 +2058,13 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 }
 .liquidTimeline input::-webkit-slider-thumb {
   border:1px solid var(--aura-lens-edge);
-  background:linear-gradient(155deg,#fff,var(--mint));
+  background:linear-gradient(155deg,#fff,#d9d9d9);
   box-shadow:0 1px 5px #0006,inset 0 1px 0 #fff9;
   transition:transform 220ms var(--liquid-spring), box-shadow 220ms ease;
 }
 .liquidTimeline input::-moz-range-thumb {
   border:1px solid var(--aura-lens-edge);
-  background:linear-gradient(155deg,#fff,var(--mint));
+  background:linear-gradient(155deg,#fff,#d9d9d9);
   box-shadow:0 1px 5px #0006,inset 0 1px 0 #fff9;
   transition:transform 220ms var(--liquid-spring), box-shadow 220ms ease;
 }
@@ -2075,7 +2075,7 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 }
 @media (max-width:700px) {
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .player { -webkit-backdrop-filter:blur(11px) saturate(138%); backdrop-filter:blur(11px) saturate(138%); }
+    .player { -webkit-backdrop-filter:grayscale(1) blur(11px); backdrop-filter:grayscale(1) blur(11px); }
   }
 }
 @media (prefers-reduced-motion:reduce) {

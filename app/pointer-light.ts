@@ -37,6 +37,7 @@ export function attachLight(motionOff:()=>boolean) {
   }
   function point(e:PointerEvent) {
     if(!e.isPrimary || motionOff() || flat.matches || !(e.target instanceof Element))return;
+    if(e.target.closest(".clarityControl")){if(layer.isConnected&&light.style.opacity==="1")hide();return}
     const down=e.type==="pointerdown";
     if((down && e.button!==0) || (e.pointerType==="touch" && !down && !e.buttons))return;
     const dialog=e.target.closest<HTMLDialogElement>("dialog[open]");
