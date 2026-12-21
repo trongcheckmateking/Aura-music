@@ -19,7 +19,7 @@ Xem [cách bật tìm kiếm và kiểm soát hạn mức](docs/SOURCES.md).
 
 ## Nghe và quản lý nhạc
 
-- **Khám phá** có bộ lọc thể loại, tâm trạng, thịnh hành trong 7 ngày và Góc Lossless. Người duyệt phải xác minh nguồn FLAC hoặc WAV trước khi bài vào góc này. Phổ tần là công cụ hỗ trợ. Thông số tệp không chứng minh lịch sử mã hóa hay bản quyền.
+- **Khám phá** gom bài theo thể loại phổ biến hoặc theo nghệ sĩ ở mục Tuyển tập, kèm Thịnh hành trong 7 ngày và Góc Lossless. Nhãn chi tiết và tâm trạng vẫn được lưu khi đăng bài. Người duyệt phải xác minh nguồn FLAC hoặc WAV trước khi bài vào góc này. Phổ tần là công cụ hỗ trợ. Thông số tệp không chứng minh lịch sử mã hóa hay bản quyền.
 - **Thư viện** lưu tối đa 40 mục yêu thích của khách trên thiết bị. Khi đã có hồ sơ, bạn có thể tạo 30 danh sách riêng, mỗi danh sách 100 bản phát hành, và theo dõi tối đa 500 nghệ sĩ. Từ trang bài hát hoặc hộp chất lượng phát, chọn “Thêm vào danh sách”. Trong Thư viện, chọn tên playlist để đổi tên, đổi thứ tự và bỏ bài.
 - **Cá nhân** cho phép đăng ký bằng cổng đăng nhập hiện tại, chỉnh hồ sơ, gửi nhạc và xem thống kê tại `/thong-ke`. Chủ bài có thể xem lý do ở `/tai-khoan`, xóa bản từ chối, gửi bản mới hoặc khiếu nại. Yêu cầu bản quyền có biểu mẫu riêng tại `/ban-quyen`.
 - Định dạng nguồn gồm FLAC, WAV PCM và MP3. Mỗi bản dài 1 giây đến 2 giờ. Mỗi tài khoản có tổng cộng 300 MB nhạc gốc (300.000.000 byte) kể cả bản nháp, tối đa 100 bản và 4 bản nháp. Khi mất mạng, chọn lại cùng tệp với cùng thông tin trong 24 giờ trên cùng trình duyệt. Ứng dụng so khớp mã băm từng phần 5 MiB và kiểm tra tiến độ với D1 trước khi gửi tiếp. Nếu trình duyệt chặn lưu bộ nhớ cục bộ, chức năng tiếp tục sau khi tải lại trang có thể không hoạt động.

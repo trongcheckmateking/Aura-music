@@ -51,8 +51,7 @@ export function MusicShelves({songs,current,playing,queue,play,songRow,openArtis
   const canSwitch=choices.genre.length>0 && choices.artist.length>0;
   const byArtist=mode==="artist";
   const heading=t(byArtist?"Tuyển tập theo nghệ sĩ":"Tuyển tập theo thể loại");
-  const title=({tracks,genres}:Group)=>byArtist?tracks[0].name:
-    genres.slice(0,2).map(v=>t(v)).join(" & ")+(genres.length>2?" +"+(genres.length-2):"");
+  const title=({label}:Group)=>byArtist?label:t(label);
 
   useLayoutEffect(()=>{
     if(open && panel.current && strip.current)revealFirst(panel.current,strip.current);
@@ -85,7 +84,7 @@ export function MusicShelves({songs,current,playing,queue,play,songRow,openArtis
         <button type="button" onClick={()=>move(1)} aria-label={t("Tuyển tập sau")}><ChevronRight/></button>
       </div>
     </div>
-    <div ref={strip} key={mode} className="mixStrip">
+    <div ref={strip} key={mode} className="mixStrip" role="group" aria-label={t(byArtist?"Nghệ sĩ":"Thể loại")}>
       {groups.map(group=>{
         const list=group.tracks, lead=list[0], label=title(group);
         const selected=active===group;

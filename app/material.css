@@ -1,5 +1,5 @@
-/* Keep the photographic layer in color. Only its reflection and the pixels
-   behind the glass lose saturation. Limit extreme backdrops beneath text. */
+/* Only the backdrop supplies color. At full clarity the film disappears.
+   Keep the edge highlights neutral and cap luminance under readable content. */
 :root {--clarity:.82;}
 /* Resolve these tokens on each surface so the drag preview can update just
    the visible surfaces. Fresnel highlights grow with the same control as
@@ -10,8 +10,8 @@
   --glass-depth:inset 0 1px 1px rgb(255 255 255 / var(--lens-light)),
     inset 1px 0 2px rgb(255 255 255 / calc(.53 * var(--lens-light))),
     inset -1px -1px 1px rgb(255 255 255 / calc(.44 * var(--lens-light))),
-    inset 0 -5px 9px rgb(255 255 255 / calc(.14 * var(--bevel))),
-    inset 0 3px 5px rgb(255 255 255 / calc(.075 * var(--bevel))),0 2px 5px -2px #0005;
+    inset 0 -3px 5px rgb(255 255 255 / calc(.09 * var(--bevel))),
+    inset 0 2px 4px rgb(255 255 255 / calc(.055 * var(--bevel))),0 2px 5px -2px #0005;
   --lifted-glass:0 calc(7px + 12px * var(--clarity)) 31px -12px rgb(0 0 0 / calc(.28 + .41 * var(--clarity))),0 4px 9px -3px #0006;
   --photo-shadow:var(--lifted-glass);
   --photo-rim:var(--glass-depth);
@@ -20,32 +20,32 @@
   --glass-depth:inset 0 1px 1px #fff,inset 1px 0 2px rgb(255 255 255 / var(--lens-light)),
     inset -1px -1px 2px rgb(255 255 255 / var(--lens-light)),
     inset 0 -5px 9px rgb(0 0 0 / calc(.085 * var(--bevel))),
-    inset 0 4px 6px rgb(255 255 255 / calc(.52 * var(--bevel))),0 2px 4px -2px #0003;
+    inset 0 3px 5px rgb(255 255 255 / calc(.31 * var(--bevel))),0 2px 4px -2px #0003;
   --lifted-glass:0 calc(6px + 11px * var(--clarity)) 29px -12px rgb(0 0 0 / calc(.13 + .2 * var(--clarity))),0 3px 9px -4px #0003;
 }
 /* Sample the actual page beneath the controls. The slider changes the fill
    and blur together. The content layer is never faded or blurred. */
 :root :is(header:has(.topBar),.player.glass,.mobileNav.glass,.floatingLyrics.glass,.optic) {
-  --glass-base:rgb(32 32 32 / calc(.62 - .62 * var(--clarity)));
-  --glass-bg:linear-gradient(141deg,#ffffff09,transparent 40%,#ffffff03 72%,#ffffff09);
-  --glass-blur:calc((1 - var(--clarity)) * (19px - 10px * var(--clarity)));
-  --glass-filter:grayscale(1) blur(var(--glass-blur)) brightness(.4);
+  --glass-base:rgb(0 0 0 / calc(.62 * (1 - var(--clarity)) * (1 - var(--clarity))));
+  --glass-bg:linear-gradient(141deg,#ffffff04,transparent 22% 78%,#ffffff04);
+  --glass-blur:calc((1 - var(--clarity)) * (19px - 17px * var(--clarity)));
+  --glass-filter:grayscale(calc(1 - var(--clarity))) blur(var(--glass-blur)) brightness(.41);
   --glass-secondary:#f6f6f6;
-  --glass-ink-shadow:0 1px 3px #000c;
+  --glass-ink-shadow:0 0 2px #000b,0 1px 4px #000b;
 }
 :root[data-theme="light"] :is(header:has(.topBar),.player.glass,.mobileNav.glass,.floatingLyrics.glass,.optic) {
-  --glass-base:rgb(240 240 240 / calc(.62 - .62 * var(--clarity)));
+  --glass-base:rgb(255 255 255 / calc(.62 * (1 - var(--clarity)) * (1 - var(--clarity))));
   /* Lift black to gray without reversing the direction of highlights. */
-  --glass-filter:grayscale(1) blur(var(--glass-blur)) invert(1) brightness(.45) invert(1);
+  --glass-filter:grayscale(calc(1 - var(--clarity))) blur(var(--glass-blur)) invert(1) brightness(.48) invert(1);
   --glass-secondary:#161616;
-  --glass-ink-shadow:0 1px 3px #ffffffe6;
+  --glass-ink-shadow:0 0 2px #fffd,0 1px 4px #fffd;
 }
 /* On narrow screens the controls sit directly on top of song titles.
    Soften just that backdrop, including when the fill is fully transparent.
    No extra filter layers on the search input or individual tabs. */
 @media (max-width:1000px) {
   :root :is(header:has(.topBar),.player.glass,.mobileNav.glass,.floatingLyrics.glass) {
-    --glass-blur:calc(1.6px + (1 - var(--clarity)) * (19px - 10px * var(--clarity)));
+    --glass-blur:calc(.8px + (1 - var(--clarity)) * (19px - 17px * var(--clarity)));
   }
 }
 :root :is(.player,.mobileNav,.floatingLyrics).glass {
@@ -271,7 +271,7 @@ dialog.listening[open] {animation:none;transform-origin:center;}
   .player.playing .playbackGlint::after {animation:lightPass 1.85s .13s ease-in-out reverse;}
   .release, .release .caption {transition:transform .45s var(--bounce,ease);}
   .eqKnob {transition:transform .34s var(--bounce,ease);}
-  .filterStrip button,.studio .presets button {transition:background-color .2s,color .18s,transform .16s ease;}
+  .studio .presets button {transition:background-color .2s,color .18s,transform .16s ease;}
   :root:not([data-motion="reduce"]) .release:has(.cover:active) .caption {transform:translateY(-3px);}
 }
 :root[data-motion="reduce"] .spotlight .featurePane::after {transform:translateX(-21%);}

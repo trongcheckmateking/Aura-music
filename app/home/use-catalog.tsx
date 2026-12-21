@@ -24,13 +24,11 @@ export function useCatalog(nav:Navigation,member:Member,player:Player) {
   const main = feed.songs.slice(0,3);
   const featured = main[index] ?? main[0],
     person = feed.person;
-  const [genre,setGenre]=useState(""),[mood,setMood]=useState("");
   const [trending,setTrending]=useState<Song[]>([]);
-  const filters=isHome || route==="all"?new URLSearchParams({genre,mood}).toString():"";
   useEffect(()=>{if(isHome)void call<Song[]>("trending").then(setTrending).catch(()=>{})},[isHome,version]);
   const libraryParams = liked
     ? me ? "liked=1" : "saved=" + encodeURIComponent(guestLikes.join(","))
-    : filters;
+    : "";
   useEffect(() => {
     // The account and local likes already contain everything needed here.
     if (personal) {
@@ -111,6 +109,6 @@ export function useCatalog(nav:Navigation,member:Member,player:Player) {
   },[route,person,result,query,t]);
   const lossless = isHome ? all.filter(verified) : [];
   const fresh = isHome ? releaseShelf(all,main[0]?.id,lossless) : [];
-  return { feed, busy, feedErr, index, setIndex, main, featured, person, genre, setGenre, mood, setMood, trending, more, all, result, lossless, fresh };
+  return { feed, busy, feedErr, index, setIndex, main, featured, person, trending, more, all, result, lossless, fresh };
 }
 export type Catalog = ReturnType<typeof useCatalog>;

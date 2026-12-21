@@ -23,10 +23,10 @@ dialog > .auraLight {position:absolute;border-radius:inherit;}
   .auraLight {display:none;}
 }
 @media (prefers-reduced-motion:no-preference) {
-  :root:not([data-motion="reduce"]) :is(.personalLinks,.collection,.options,.songRow,.filterStrip,.aura-policy,.aura-policy-links) :is(a,button,summary) {
+  :root:not([data-motion="reduce"]) :is(.personalLinks,.collection,.options,.songRow,.aura-policy,.aura-policy-links) :is(a,button,summary) {
     transition:translate .33s var(--bounce,ease),transform .2s ease,background-color .2s,color .18s;
   }
-  :root:not([data-motion="reduce"]) :is(.personalLinks,.collection,.options,.songRow,.filterStrip,.aura-policy,.aura-policy-links) [data-glass-hot] {
+  :root:not([data-motion="reduce"]) :is(.personalLinks,.collection,.options,.songRow,.aura-policy,.aura-policy-links) [data-glass-hot] {
     translate:0 -1.5px;
   }
 }
@@ -47,7 +47,7 @@ dialog > .auraLight {position:absolute;border-radius:inherit;}
   --accent:var(--chosen-deep);
 }
 :root[data-palette] .personalBanner {--accent:var(--chosen-pale);}
-:root[data-palette] :is(.btn.mint,.controls .icon.playBig,.filterStrip button[aria-pressed=true],.audition) {
+:root[data-palette] :is(.btn.mint,.controls .icon.playBig,.audition) {
   color:var(--chosen-ink);
   background:var(--chosen);
   border-color:color-mix(in srgb,var(--chosen),var(--fg) 25%);

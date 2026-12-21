@@ -4,27 +4,20 @@ import {useText} from "@/app/preferences";
 
 import type {HomeProps} from "./use-aura";
 import { AudioLines, ChevronLeft, ChevronRight, Share2 } from "lucide-react";
-import { genres, moods } from "@/lib/music";
 import { GlassEdge } from "@/app/material";
 import { Spotlight } from "@/app/liquid-glass";
 import { img, Icon, Mark } from "./shared";
 
 export function Discover({view}:HomeProps){
   const t=useText();
-  const { route, isHome, openArtist, sharing } = view.navigation;
+  const { isHome, openArtist, sharing } = view.navigation;
   const { current, playing, play, playIcon, queue } = view.player;
   const { me, heart } = view.account;
-  const { index, setIndex, main, featured, genre, setGenre, mood, setMood, trending, all, lossless, fresh } = view.catalog;
+  const { index, setIndex, main, featured, trending, all, lossless, fresh } = view.catalog;
   const { songRow } = view.tracks;
 
   return (<>
-        {(isHome || route==="all")&& <section aria-label={t("Lọc nhạc")}>
-          {([["Thể loại",genres,genre,setGenre],["Tâm trạng",moods,mood,setMood]] as const).map(([label,values,value,change])=>
-            <div className="filterStrip" role="group" aria-label={t(label)} key={label}>
-              {["",...values].map(v=><button key={v} aria-pressed={v===value} onClick={()=>change(v)}>{v?t(v):label==="Thể loại"?t("Mọi thể loại"):t("Mọi tâm trạng")}</button>)}
-            </div>)}
-        </section>}
-        {isHome && !genre && !mood && trending.length>0 && <section><h2 className="sectionTitle">{t("Thịnh hành · 7 ngày")}</h2>
+        {isHome && trending.length>0 && <section><h2 className="sectionTitle">{t("Thịnh hành · 7 ngày")}</h2>
           <div className="list musicFrame">{trending.map(s=>songRow(s,trending))}</div></section>}
         {isHome && featured && (
           <>

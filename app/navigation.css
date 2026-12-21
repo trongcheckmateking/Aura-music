@@ -3,8 +3,8 @@
   --edge-light: #ffffff55;
   --tab-halo:rgb(255 255 255 / calc(.04 + .18 * var(--clarity)));
   --tab-ink: #ffffff;
-  --tab-tint:rgb(0 0 0 / calc(.58 - .34 * var(--clarity)));
-  --glint-peak: #ffffff0d;
+  --tab-tint:rgb(0 0 0 / calc(.58 - .43 * var(--clarity)));
+  --glint-peak: #ffffff07;
   --shine: #ffffffa6;
   --edge-ambient: 0 -4px 19px #ffffff18, 0 0 5px #ffffff21, 0 9px 16px -6px #07070785;
   touch-action: pan-y pinch-zoom;
@@ -16,7 +16,7 @@
   --edge-light:#ffffffdc;
   --tab-halo:rgb(255 255 255 / calc(.18 + .77 * var(--clarity)));
   --tab-ink:#101010;
-  --tab-tint:rgb(255 255 255 / calc(.58 - .34 * var(--clarity)));
+  --tab-tint:rgb(255 255 255 / calc(.58 - .43 * var(--clarity)));
   --glint-peak: #ffffff80;
   --shine:#fff;
   --edge-ambient:0 -2px 12px #fffd, 0 6px 16px -4px #2727272e;
@@ -89,9 +89,9 @@ nav.mobileNav.glass {
   border:1px solid var(--edge-light);
   /* Opposite rims catch the light. Keep the center quiet behind the label. */
   background:
-    radial-gradient(ellipse 88% 36% at 32% 0%,#ffffff4f,transparent 94%),
-    radial-gradient(ellipse 76% 30% at 77% 107%,#ffffff70,transparent),
-    linear-gradient(142deg,#ffffff15,transparent 40%,#ffffff05 70%,#ffffff15),
+    radial-gradient(ellipse 76% 21% at 32% 0%,#ffffff4f,transparent 94%),
+    radial-gradient(ellipse 65% 20% at 77% 107%,#ffffff70,transparent),
+    linear-gradient(142deg,#ffffff0a,transparent 25% 75%,#ffffff0a),
     var(--tab-tint);
   box-shadow:
     var(--glass-depth),

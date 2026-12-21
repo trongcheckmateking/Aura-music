@@ -1,14 +1,13 @@
 import type { Song } from "./music";
 
-// Keep related genres together without assigning a mood, rank or play count.
-// Labels come from the actual tracks, including genres not yet in this map.
-const families=[
-  ["Lo-fi","Ambient","Acoustic","Jazz"],
-  ["Indie","Pop","V-pop","R&B"],
-  ["Electronic","Hip-hop","Rap Việt","Rock"],
-  ["Trữ tình","Bolero","Dân gian"],
-];
-const family=new Map(families.flatMap((values,i)=>values.map(v=>[v,i] as const)));
+// Only display these broad groups. The precise genre and mood still belong
+// to the song, including on the upload form and in catalog search.
+const basic=new Set(["Pop","Rock","Hip-hop","Electronic","Indie","Lo-fi","Ambient","Jazz","Bolero","Acoustic","R&B"]);
+export function basicGenre(value:string){
+  if(value==="V-pop")return "Pop";
+  if(value==="Rap Việt")return "Hip-hop";
+  return basic.has(value)?value:"Khác";
+}
 
 export type ShelfMode="genre"|"artist";
 export function musicShelves(songs:readonly Song[],mode:ShelfMode="genre"){
@@ -18,7 +17,7 @@ export function musicShelves(songs:readonly Song[],mode:ShelfMode="genre"){
     if(seen.has(song.id) || (mode==="artist" && !song.handle))continue;
     seen.add(song.id);
     // Different artists may use the same display name. Their handles are unique.
-    const id=mode==="artist" ? "artist-"+song.handle : "genre-"+(family.get(song.genre) ?? families.length);
+    const id=mode==="artist" ? "artist-"+song.handle : "genre-"+basicGenre(song.genre);
     const list=buckets.get(id) ?? [];
     list.push(song);
     buckets.set(id,list);
@@ -26,7 +25,7 @@ export function musicShelves(songs:readonly Song[],mode:ShelfMode="genre"){
   if(buckets.size<2 || seen.size<3)return [];
   return Array.from(buckets,([id,tracks])=>({
     id,tracks,
-    genres:[...new Set(tracks.map(song=>song.genre || "Khác"))],
+    label:mode==="artist"?tracks[0].name:basicGenre(tracks[0].genre),
     duration:tracks.reduce((sum,song)=>sum+Math.max(0,song.duration || 0),0)
   }));
 }

@@ -45,7 +45,7 @@
     translate:0 -1.5px;
     transition-duration:95ms;
   }
-  :root:not([data-motion="reduce"]) :is(.personalLinks,.filterStrip,.player .controls,.player .now,.actions) :is(button,a):not(:disabled):active {
+  :root:not([data-motion="reduce"]) :is(.personalLinks,.player .controls,.player .now,.actions) :is(button,a):not(:disabled):active {
     translate:0 -1.5px;
   }
 }

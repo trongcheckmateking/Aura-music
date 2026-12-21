@@ -104,7 +104,7 @@ test("Neutral glass is separate from full-color covers and custom accents",()=>{
   assert.doesNotMatch(read("app/discover.css"),/--photo-shade/);
   assert.match(material,/--photo-filter:var\(--glass-filter\)/);
   assert.match(material,/--photo-blend:var\(--glass-base\)/);
-  assert.match(read("public/pwa/offline.css"),/backdrop-filter:grayscale\(1\)/);
+  assert.match(read("public/pwa/offline.css"),/backdrop-filter:grayscale\(calc\(1 - var\(--clarity,\.82\)\)\)/);
   assert.match(material,/prefers-reduced-transparency:reduce/);
   assert.match(material,/forced-colors:active/);
 });
@@ -135,6 +135,6 @@ test("Offline cover captions reuse the saved transparency, including zero",()=>{
     assert.equal(style["--clarity"],want);
   }
   const offline=readFileSync("public/pwa/offline.css","utf8");
-  assert.match(offline,/calc\(\.62 - \.62 \* var\(--clarity,\.82\)\)/);
-  assert.ok(offline.includes("blur(calc((1 - var(--clarity,.82)) * (19px - 10px * var(--clarity,.82))))"));
+  assert.ok(offline.includes("calc(.62 * (1 - var(--clarity,.82)) * (1 - var(--clarity,.82)))"));
+  assert.ok(offline.includes("blur(calc((1 - var(--clarity,.82)) * (19px - 17px * var(--clarity,.82))))"));
 });

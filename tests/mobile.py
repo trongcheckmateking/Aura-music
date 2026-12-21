@@ -222,14 +222,21 @@ try:
             toggle.tap()
             expect(page.locator(".mixSongs")).not_to_be_visible()
             page.evaluate("scrollTo(0,0)")
-            button("Bolero").tap()
-            expect(button("Bolero")).to_have_attribute("aria-pressed","true")
-            expect(page.locator(".mixCard")).to_have_count(0)
+            expect(page.locator(".filterStrip")).to_have_count(0)
+            expect(page.get_by_text("Mọi thể loại",exact=True)).to_have_count(0)
+            expect(page.get_by_text("Mọi tâm trạng",exact=True)).to_have_count(0)
+            expect(page.get_by_role("group",name="Tâm trạng",exact=True)).to_have_count(0)
+            genre_cards=page.get_by_role("group",name="Thể loại",exact=True)
+            expect(genre_cards.locator("strong")).to_have_text(["Bolero","Indie"])
+            assert genre_cards.bounding_box()["y"]>groups.bounding_box()["y"]
+            bolero=genre_cards.locator(".mixToggle").first
+            bolero.tap()
+            expect(page.locator(".mixSongs .songTitle")).to_have_text(["Bài thử 0"])
+            bolero.tap()
+            expect(page.locator(".mixSongs")).not_to_be_visible()
             expect(page.get_by_text("Góc Lossless")).to_be_visible()
-            expect(page.locator(".releaseShelf")).to_have_count(0)
-            button("Mọi thể loại").tap()
-            expect(page.locator(".mixCard")).to_have_count(2)
-            print("PASS genre shelves, compact list, play queue, next, pause and filters")
+            expect(page.locator(".releaseShelf .songTitle")).to_have_count(2)
+            print("PASS one genre shelf below the artist switch, no duplicate or mood filters")
             for width in [320,390,430,1024]:
                 page.set_viewport_size({"width":width,"height":844})
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),width
@@ -242,10 +249,10 @@ try:
                           badge.scrollWidth<=badge.clientWidth+1 &&
                           badge.getBoundingClientRect().right<=e.getBoundingClientRect().right+1;
                     }"""),width
-                    first=page.locator(".filterStrip").first
-                    assert first.evaluate("e=>e.scrollWidth>e.clientWidth && e.offsetHeight<=52")
-                    page.get_by_role("button",name="Jazz",exact=True).focus()
-                    assert first.evaluate("e=>e.scrollLeft>0")
+                    last=genre_cards.locator(".mixToggle").last
+                    last.focus()
+                    expect(last).to_be_focused()
+                    assert genre_cards.evaluate("e=>e.scrollWidth<=e.clientWidth+1 || e.scrollLeft>0")
             # Use the real rail in both motion modes and after a viewport change.
             page.set_viewport_size({"width":390,"height":844})
             rail=page.locator(".mobileNav")
@@ -297,7 +304,7 @@ try:
                 })""")
                 assert len(styles)>=8, styles
                 for name,bg,filt,opacity in styles:
-                    assert (bg.endswith(", 0)") if level else bg=="rgba(32, 32, 32, 0.62)"), (level,name,bg)
+                    assert (bg.endswith(", 0)") if level else bg=="rgba(0, 0, 0, 0.62)"), (level,name,bg)
                     assert opacity=="1"
                     if "optic" in name:
                         assert ("blur(0px)" if level else "blur(19px)") in filt, (name,filt)
@@ -311,8 +318,9 @@ try:
                 assert page.evaluate("""v=>["header",".player",".mobileNav"].every(s=>{
                     const css=getComputedStyle(document.querySelector(s));
                     const px=parseFloat(css.backdropFilter.split("blur(")[1]);
-                    return Math.abs(px-(1.6+(1-v)*(19-10*v)))<.015 && css.opacity==="1" &&
-                      css.backdropFilter.startsWith("grayscale(1)");
+                    return Math.abs(px-(.8+(1-v)*(19-17*v)))<.015 && css.opacity==="1" &&
+                      Math.abs(parseFloat(css.backdropFilter.split("grayscale(")[1])-(1-v))<.001 &&
+                      (v<.82 || parseFloat(css.backgroundColor.split(",").at(-1))<=.022);
                 })""",level)
                 b=glass_pixels(level,211)
                 diff=[round(abs(p-q),1) for p,q in zip(a,b)]
@@ -470,7 +478,7 @@ try:
             expect(clarity).to_have_value("82")
             expect(clarity).to_be_enabled()
             assert clarity.evaluate("e=>getComputedStyle(e).getPropertyValue('--liquid-track').includes('linear-gradient')")
-            assert "grayscale(1)" in dialog.locator(".samplePlate").evaluate("e=>getComputedStyle(e).backdropFilter")
+            assert "grayscale(" in dialog.locator(".samplePlate").evaluate("e=>getComputedStyle(e).backdropFilter")
             # The native thumb, preview and readout move before committing a single global update.
             clarity.evaluate("""el=>{
               window.materialWrites=0;
@@ -497,7 +505,7 @@ try:
               return ['header','.player','.mobileNav','.samplePlate','dialog.materialSettings'].every(sel=>{
                 const el=document.querySelector(sel);
                 return +el.style.getPropertyValue('--clarity')===v &&
-                  getComputedStyle(el).backdropFilter.includes('grayscale(1)');
+                  Math.abs(parseFloat(getComputedStyle(el).backdropFilter.split('grayscale(')[1])-(1-v))<.001;
               });
             }""")
             page.mouse.move(rect["x"]+rect["width"]*.66,y,steps=14)
@@ -551,9 +559,9 @@ try:
                   const css=sel=>getComputedStyle(document.querySelector(sel));
                   const blur=sel=>parseFloat(css(sel).backdropFilter.split("blur(")[1]);
                   return blur('.samplePlate')===(max?0:19) &&
-                    blur('dialog.materialSettings')===(max?4:24) &&
+                    blur('dialog.materialSettings')===(max?3:24) &&
                     +css('.samplePlate .glassEdge').opacity===(max?1:0) &&
-                    ['header','.player','.mobileNav'].every(s=>blur(s)===(max?1.6:20.6));
+                    ['header','.player','.mobileNav'].every(s=>blur(s)===(max ? 0.8 : 19.8));
                 }""",level)
             print("PASS frosted and liquid shortcuts update all surfaces and persist")
             clarity.press("End")
@@ -607,7 +615,7 @@ try:
             assert rail.evaluate("""el=>{
                const css=getComputedStyle(el);
                const gray=str=>{const [r,g,b]=str.match(/[0-9.]+/g);return r===g&&g===b};
-               return css.backdropFilter.includes("grayscale(1)") && gray(css.backgroundColor)
+               return css.backdropFilter.includes("grayscale(") && gray(css.backgroundColor)
                  && gray(getComputedStyle(el.querySelector(".glassSelection")).backgroundColor)
                  && gray(getComputedStyle(el.querySelector("[aria-current]")).color)
             }""")
@@ -768,7 +776,8 @@ try:
             assert not any("secret=ignore" in u+b for m,u,b in requests)
             gb("Đóng").tap()
             gb("AURA Originals").tap()
-            expect(g.locator(".filterStrip").first).to_be_visible()
+            expect(g.locator(".filterStrip")).to_have_count(0)
+            expect(g.locator(".mixSwitch")).to_be_visible()
             # Explicit search with synthetic provider configuration, never real credentials.
             g.route("**/api/sources",lambda r:r.fulfill(json={"youtube":True,"jamendo":True}))
             upstream=[]

@@ -30,11 +30,12 @@ const nav=readFileSync("app/navigation.css","utf8");
 const rule=(file,selector)=>file.split(selector+" {")[1].split("}")[0];
 const adjustable=(t,key,v)=>{
   const [r,g,b,base,range=1]=prop(t,key).match(/[\d.]+/g).map(Number);
+  if(prop(t,key).includes("* (1 - var(--clarity))"))return [r,g,b,base*(1-v)*(1-v)];
   return [r,g,b,base-range*v];
 };
 const filtered=(theme,art)=>{
   const f=prop(theme,"glass-filter");
-  assert.match(f,/^grayscale\(1\) blur\(/);
+  assert.ok(f.startsWith("grayscale(calc(1 - var(--clarity))) blur("));
   const gain=Number(f.match(/brightness\(([\d.]+)\)/)?.[1]??1);
   const contrast=Number(f.match(/contrast\(([\d.]+)\)/)?.[1]??1);
   const inverted=f.includes("invert(1)");
@@ -51,10 +52,10 @@ const wide=rule(material,":root :is(header:has(.topBar),.player.glass,.mobileNav
 const compact=rule(material.split("@media (max-width:1000px)")[1],":root :is(header:has(.topBar),.player.glass,.mobileNav.glass,.floatingLyrics.glass)");
 const sheetDark=rule(css,"\ndialog.glass.glass-surface");
 const sheetLight=rule(css,':root[data-theme="light"] dialog.glass.glass-surface');
-const blur="(1 - var(--clarity)) * (19px - 10px * var(--clarity))";
+const blur="(1 - var(--clarity)) * (19px - 17px * var(--clarity))";
 assert.equal(prop(wide,"glass-blur"),"calc("+blur+")");
-assert.equal(prop(compact,"glass-blur"),"calc(1.6px + "+blur+")");
-for(const sheet of [sheetDark,sheetLight])assert.ok(prop(sheet,"glass-filter").includes("blur(calc(24px - 20px * var(--clarity)))"));
+assert.equal(prop(compact,"glass-blur"),"calc(.8px + "+blur+")");
+for(const sheet of [sheetDark,sheetLight])assert.ok(prop(sheet,"glass-filter").includes("blur(calc(24px - 21px * var(--clarity)))"));
 for(const [name,theme,art,prefix] of [
   ["dark",dark,white,":root "],["light",light,black,':root[data-theme="light"] ']
 ]){
@@ -67,7 +68,9 @@ for(const [name,theme,art,prefix] of [
   const sheen=rgb(prop(rule(material,":root :is(header:has(.topBar),.player.glass,.mobileNav.glass,.floatingLyrics.glass,.optic)"),"glass-bg").match(/#[0-9a-f]{8}/i)[0]);
   for(const color of [glint,tint,sheen])neutral(color);
   assert.match(prop(dock,"glass-filter"),/blur\(var\(--glass-blur\)\)/);
-  assert.match(prop(dock,"glass-base"),/calc\(\.62 - \.62 \* var\(--clarity\)\)/);
+  assert.ok(prop(dock,"glass-base").includes("calc(.62 * (1 - var(--clarity)) * (1 - var(--clarity)))"));
+  assert.ok(adjustable(dock,"glass-base",.82)[3]<.021);
+  assert.deepEqual(adjustable(dock,"glass-base",1),[...(isDark?black:white),0]);
   const sheetTokens=sheetDark.replace("var(--sheet-ink)",prop(theme,"sheet-ink"));
   let lowest=Infinity,prevSpan=0,prevAlpha=1;
   for(let i=0;i<=1000;i++){
@@ -76,8 +79,8 @@ for(const [name,theme,art,prefix] of [
     const lens=adjustable(tabs,"tab-tint",v);
     const dialog=adjustable(sheetTokens,"glass-base",v);
     for(const paint of [base,lens,dialog])neutral(paint);
-    assert.equal(base[3],.62-.62*v);
-    assert.ok(dialog[3]<prevAlpha && dialog[3]>=.20 && dialog[3]<=.76);
+    assert.equal(base[3],.62*(1-v)*(1-v));
+    assert.ok(dialog[3]<prevAlpha && dialog[3]>=.069 && dialog[3]<=.76);
     prevAlpha=dialog[3];
     const glass=(paint,behind,frost)=>over(white,over(paint.slice(0,3),behind,paint[3]),isDark?frost:0);
     const rail=glass(base,filtered(dock,art),sheen[3]/255);
@@ -87,7 +90,7 @@ for(const [name,theme,art,prefix] of [
     const peak=over(glint.slice(0,3),lit,isDark?glint[3]/255:0);
     // A uniformly opaque backdrop would pass a contrast-only test.
     const span=glass(base,filtered(dock,white),sheen[3]/255)[0]-glass(base,filtered(dock,black),sheen[3]/255)[0];
-    assert.ok(span>prevSpan && span>=(1-base[3])*95 && span<=(1-base[3])*120+.001,name+" transmission "+span);
+    assert.ok(span>prevSpan && span>=(1-base[3])*95 && span<=(1-base[3])*123+.001,name+" transmission "+span);
     prevSpan=span;
     for(const [fg,bg] of [
       [prop(photo,"photo-text"),panel],[prop(photo,"photo-detail"),panel],

@@ -6,25 +6,34 @@ import {musicShelves,releaseShelf,shelfTarget,revealDistance} from "../lib/shelv
 test("Genre shelves use real tracks, keep queue order and total each duration once",()=>{
   const songs=Object.freeze([...originals,originals[0]]);
   const groups=musicShelves(songs);
-  assert.deepEqual(groups.map(g=>[g.genres,g.tracks.map(s=>originals.indexOf(s)),g.duration]),[
-    [["Lo-fi","Ambient"],[0,1,2,7],170],
-    [["Electronic","Hip-hop"],[3,6,8],90],
-    [["Indie","Pop"],[4,5],67],
-  ]);
+  const byTag=new Map();
+  for(const s of originals){
+    const list=byTag.get(s.genre)??[];
+    list.push(s);
+    byTag.set(s.genre,list);
+  }
+  assert.deepEqual(groups.map(g=>g.label),[...byTag.keys()]);
+  for(const g of groups){
+    assert.deepEqual(g.tracks,byTag.get(g.label));
+    assert.equal(g.duration,byTag.get(g.label).reduce((sum,s)=>sum+s.duration,0));
+  }
   assert.equal(new Set(groups.flatMap(g=>g.tracks.map(s=>s.id))).size,originals.length);
 });
 
 test("Small or single-genre catalogs do not render redundant collections",()=>{
-  for(const tracks of [[],[originals[0]],[originals[0],originals[3],originals[0]],originals.slice(0,3)]){
+  for(const tracks of [[],[originals[0]],[originals[0],originals[3],originals[0]],[originals[0],originals[1],{...originals[2],genre:"Lo-fi"}]]){
     assert.deepEqual(musicShelves(tracks),[]);
   }
 });
 
-test("Vietnamese and new genres are labeled with what's actually in the catalog",()=>{
-  const tracks=["Bolero","Rap Việt","Dân gian","V-pop","Blues","Trữ tình"].map((genre,i)=>({...originals[i],genre}));
+test("Broad genre cards keep local tags, combine variants and retain less common songs",()=>{
+  const tracks=["Bolero","Rap Việt","Dân gian","V-pop","Blues","Trữ tình","Pop","Hip-hop"].map((genre,i)=>({...originals[i],genre}));
   const groups=musicShelves(tracks);
-  assert.deepEqual(groups.map(g=>g.genres),[["Bolero","Dân gian","Trữ tình"],["Rap Việt"],["V-pop"],["Blues"]]);
-  assert.deepEqual(groups[0].tracks,[tracks[0],tracks[2],tracks[5]]);
+  assert.deepEqual(groups.map(g=>g.label),["Bolero","Hip-hop","Khác","Pop"]);
+  assert.deepEqual(groups[1].tracks,[tracks[1],tracks[7]]);
+  assert.deepEqual(groups[2].tracks,[tracks[2],tracks[4],tracks[5]]);
+  assert.deepEqual(groups[3].tracks,[tracks[3],tracks[6]]);
+  assert.equal(groups[1].tracks[0].genre,"Rap Việt");
 });
 
 test("Recommendations skip the lead and displayed lossless tracks, leaving other titles discoverable",()=>{

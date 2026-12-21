@@ -1,5 +1,5 @@
 // Cache only explicit downloads, static assets and the public offline player.
-const SHELL = "aura-shell-11";
+const SHELL = "aura-shell-12";
 const MUSIC = "aura-originals-1";
 const ASSETS = ["/pwa/offline.html","/pwa/offline.css","/pwa/offline.js","/pwa/media.js",
   "/pwa/collection.js","/pwa/playlist.json","/pwa/aura-180.png","/pwa/aura-192.png","/pwa/aura-512.png",
