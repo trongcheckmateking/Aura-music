@@ -8,6 +8,12 @@ public final class GlassTest {
     }
     check(Glass.opacity(0)>Glass.opacity(100) && Glass.edge(100)>Glass.edge(0));
     check(Glass.opacity(100)==22 && Glass.opacity(90)<40 && Glass.opacity(0)==235);
+    check(Glass.labelAlpha(5,40,690,14)==.12f);
+    check(Glass.labelAlpha(760,40,690,14)==.12f);
+    check(Glass.labelAlpha(60,40,690,14)==1f);
+    for(int y=665;y<730;y++){
+      check(Glass.labelAlpha(y,40,690,14)>=Glass.labelAlpha(y+1,40,690,14));
+    }
     Glass g=new Glass();
     check(!g.scroll(12,0,20,false));
     check(g.scroll(54,12,20,false));

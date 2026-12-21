@@ -22,12 +22,12 @@ assert manifest.find("application/service").get(android+"exported") == "false"
 assert manifest.find("application/service").get(android+"foregroundServiceType") == "mediaPlayback"
 src = "\n".join(x.read_text() for x in (base / "java").rglob("*.java"))
 native = base / "java/vn/aura/music/player"
-for name in ("MainActivity","Collection","Playback","Glass","Tone"):
+for name in ("MainActivity","Collection","Playback","Glass","GlassPane","Tone"):
     assert not re.search(r"https?://|java\.net\.|WebView|ACTION_VIEW|chatgpt|/api/|INTERNET", (native/(name+".java")).read_text())
 assert manifest.find("application").get(android+"usesCleartextTraffic")=="false"
 assert "addJavascriptInterface" not in src and "YOUTUBE_API_KEY" not in src and "JAMENDO_CLIENT_ID" not in src
 for token in ("onPause()", "online.hidePlayer()", "setAllowFileAccess(false)", "setAllowContentAccess(false)",
-              "MIXED_CONTENT_NEVER_ALLOW", "setInstanceFollowRedirects(false)", "w.destroy()", "onRenderProcessGone",
+              "MIXED_CONTENT_NEVER_ALLOW", "setInstanceFollowRedirects(false)", "w.destroy()", "onRenderProcessGone", "Glass.labelAlpha(", "canvas.drawRoundRect(bounds",
               "X-Aura", "loadDataWithBaseURL", "job.fetch(yt,q)", "request!=job"):
     assert token in src, token
 for token in ("ACTION_OPEN_DOCUMENT", "EXTRA_LOCAL_ONLY", "EXTRA_ALLOW_MULTIPLE",

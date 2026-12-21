@@ -47,34 +47,34 @@ public final class MainActivity extends Activity {
   }
 
   final Glass scrollState = new Glass();
-  final WeakHashMap<View, GradientDrawable> panes = new WeakHashMap<>();
+  final WeakHashMap<View, GlassPane> panes = new WeakHashMap<>();
   boolean folded, byArtist, paintQueued, adjusting;
   int clarity;
   String openShelf;
-  LinearLayout bar;
+  LinearLayout bar, dock;
   final Runnable repaint = () -> {
     paintQueued = false;
-    for (Map.Entry<View, GradientDrawable> p : panes.entrySet()) {
+    for (Map.Entry<View, GlassPane> p : panes.entrySet()) {
       View view = p.getKey();
       if (view != null && view.isAttachedToWindow()) finishGlass(view, p.getValue());
     }
   };
 
-  void finishGlass(View v, GradientDrawable g) {
+  void finishGlass(View v, GlassPane g) {
     int opacity = Glass.opacity(clarity);
     // Clear center, neutral rim highlights. Keep a separate reading veil under floating controls.
     int base = light ? Color.WHITE : Color.BLACK;
     int rim = light ? 0xdddddd : 0x242424;
     g.setColors(new int[]{tint(rim, opacity+19),tint(base,opacity),tint(base,opacity),tint(rim,opacity+9)});
     g.setStroke(Math.max(1,dp(1)), tint(light ? Color.BLACK : Color.WHITE,
-                                     Glass.edge(clarity) / (light ? 2 : 1)));
+                                     Glass.edge(clarity) / (light ? 4 : 3)));
+    g.clarity(clarity);
     v.setElevation(dp(1) + dp(2)*clarity/100f);
   }
 
   void glass(View v, int radius) {
-    GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, null);
+    GlassPane g = new GlassPane(dp(radius), getResources().getDisplayMetrics().density, light);
     finishGlass(v, g);
-    g.setCornerRadius(dp(radius));
     v.setBackground(g);
     v.setClipToOutline(true);
     panes.put(v, g);
@@ -83,6 +83,7 @@ public final class MainActivity extends Activity {
   void showSearch(boolean hide) {
     if (hide == folded) return;
     folded = hide;
+    shadeLabels();
     bar.animate().cancel();
     bar.setImportantForAccessibility(hide ? View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
                                           : View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
@@ -93,6 +94,29 @@ public final class MainActivity extends Activity {
     } else {
       bar.setTranslationY(delta);
       bar.setAlpha(hide ? 0 : 1);
+    }
+  }
+
+  // The scroll view and the two floating bars share the same origin.
+  // Fade only the moving text. Covers and all control labels stay opaque.
+  void shadeLabels() {
+    if (body==null || dock==null || sc.getHeight()==0)return;
+    int feather=dp(14);
+    int top=folded ? -feather : bar.getHeight()-dp(8);
+    shade(body,-sc.getScrollY(),top,dock.getTop()+dp(14),feather);
+  }
+
+  void shade(View v,int y,int top,int bottom,int feather) {
+    if(y>=sc.getHeight() || y+v.getHeight()<=0)return;
+    if(v instanceof TextView){
+      float alpha=Glass.labelAlpha(y+v.getHeight()/2,top,bottom,feather);
+      if(v.getAlpha()!=alpha)v.setAlpha(alpha);
+    } else if(v instanceof ViewGroup){
+      ViewGroup parent=(ViewGroup)v;
+      for(int i=0;i<parent.getChildCount();i++){
+        View child=parent.getChildAt(i);
+        shade(child,y+child.getTop(),top,bottom,feather);
+      }
     }
   }
 
@@ -422,13 +446,16 @@ public final class MainActivity extends Activity {
     screen.requestFocus();
     android.view.accessibility.AccessibilityManager accessibility =
         getSystemService(android.view.accessibility.AccessibilityManager.class);
-    sc.setOnScrollChangeListener((v, x, y, oldX, oldY) -> showSearch(
-      scrollState.scroll(y, oldY, dp(23), search.hasFocus() || accessibility.isTouchExplorationEnabled())));
+    sc.setOnScrollChangeListener((v,x,y,oldX,oldY) -> {
+      boolean hide=scrollState.scroll(y,oldY,dp(23),search.hasFocus() || accessibility.isTouchExplorationEnabled());
+      if(hide==folded)shadeLabels();
+      else showSearch(hide);
+    });
     search.setOnFocusChangeListener((v, focused) -> { if (focused) showSearch(false); });
     sc.setVerticalScrollBarEnabled(false);
     body = add(sc, row(true), F, W);
     // Let content pass under the panes. Leave room for the last row even at large font sizes.
-    LinearLayout dock = add(stage, row(true), F, W);
+    dock = add(stage, row(true), F, W);
     ((FrameLayout.LayoutParams)dock.getLayoutParams()).gravity = Gravity.BOTTOM;
     // The neutral fade softens text crossing behind the controls and keeps artwork visible.
     pad(dock, 0, 14, 0, 0);
@@ -442,6 +469,7 @@ public final class MainActivity extends Activity {
     };
     bar.addOnLayoutChangeListener(safe);
     dock.addOnLayoutChangeListener(safe);
+    sc.getViewTreeObserver().addOnGlobalLayoutListener(this::shadeLabels);
     mini = add(dock, row(false), F, 68);
     glass(mini, 23);
     inset(mini, 12, 0);
