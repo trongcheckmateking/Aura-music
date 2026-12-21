@@ -17,6 +17,12 @@ Sao lưu và kiểm tra khả năng khôi phục trước khi chạy trên dữ 
 
 Kiểm tra số bản thu, trạng thái và liên kết R2 trước và sau. Khi lỗi, dừng chuyển lưu lượng và sửa tiến bằng migration mới, hoặc quay về Worker tương thích. Không xóa dữ liệu để chạy lại. Dùng [hướng dẫn kiểm thử](../README.md) cho từng lần phát hành.
 
+### Gói triển khai được quản lý
+
+- D1 tự quản dùng các tệp SQL nguồn theo thứ tự. Trình đóng gói cho Sites giữ nguyên 0001 và 0002, sao chép phần cấu trúc của các migration mới vào `dist/.openai/drizzle`. Không chạy cả hai bộ trên cùng cơ sở dữ liệu.
+- Với gói này, API đầu tiên khởi tạo dữ liệu cũ bằng một giao dịch D1 trong `server/initialize.ts`. Dòng duy nhất của `storage_state` đánh dấu hoàn tất. Khi giao dịch lỗi, lượt sau có thể thử lại. Không xóa dòng này để khởi tạo lại. Kiểm thử release dùng đúng bộ SQL đã đóng gói, dữ liệu tạm ở phiên bản 0002 và ba lần tìm kiếm đồng thời.
+- Sau khi triển khai, kiểm tra việc mở Khám phá, tìm kiếm và trang cá nhân. Nếu cần đối chiếu tệp, quản trị viên chạy kiểm kê R2. Không sao chép giá trị muối hoặc dữ liệu nhận dạng vào báo cáo.
+
 ## Cấu hình máy chủ
 
 | Biến | Công dụng |

@@ -1,5 +1,6 @@
 // Vendored from @openai/sites-vite-plugin 0.2.0 (openai/sites#9).
 // See sites-vite-plugin.LICENSE for the upstream MIT license.
+import { prepareHostedSchema } from "./hosted-schema";
 import { cp, mkdir, rm } from "node:fs/promises";
 import type { IncomingMessage } from "node:http";
 import { resolve } from "node:path";
@@ -38,6 +39,7 @@ export function sites({ portable }: { portable: boolean }): Plugin {
 
       await cp(hostingConfig, resolve(outputDirectory, "hosting.json"));
       await cp(resolve(root, "drizzle"), resolve(outputDirectory, "drizzle"), { recursive: true });
+      await prepareHostedSchema(resolve(outputDirectory, "drizzle"));
     },
   };
 }

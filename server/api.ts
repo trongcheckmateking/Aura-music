@@ -16,6 +16,7 @@ import { UPLOAD_TERMS_VERSION } from "../lib/policy";
 
 import {STOP_BYTES,type RequestCounts} from "../lib/capacity";
 import {dashboard,inventory,ownerMessage,pauseMessage,quota,reclaim,removeFiles,reserveAsset,reservedBytes} from "./storage";
+import {ensureAppData} from "./initialize";
 import {countApi} from "./usage";
 
 type Bindings = Cloudflare.Env;
@@ -828,6 +829,7 @@ async function handle(req: Request, env:Bindings, metrics:RequestCounts) {
 export async function api(req: Request, bindings: Bindings) {
   const metrics={api:1,listens:Number(new URL(req.url).pathname.startsWith("/api/listen/")),classA:0,classB:0};
   try {
+    await ensureAppData(bindings.DB);
     const response=await handle(req,bindings,metrics);
     if(response.ok && /^\/api\/(moderation|account|avatar|block|upload)(\/|$)/.test(new URL(req.url).pathname)
         && !["GET","HEAD"].includes(req.method)) invalidateAssets();

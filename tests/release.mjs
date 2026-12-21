@@ -1,5 +1,6 @@
 // Run in an isolated local Workers runtime with disposable D1 and R2 bindings.
 import {execFileSync} from "node:child_process";
+import {upgradeFixture} from "./upgrade.mjs";
 import {testStorage} from "./storage.mjs";
 import { Miniflare } from "miniflare";
 import { readFileSync, globSync } from "node:fs";
@@ -50,16 +51,7 @@ const mf = new Miniflare({
 });
 try {
   const db = await mf.getD1Database("DB");
-  for (const file of globSync("drizzle/*.sql").sort()) {
-    for (const statement of readFileSync(file, "utf8").split("--> statement-breakpoint")) {
-      if (statement.trim()) await db.prepare(statement.trim()).run();
-    }
-    if (file.endsWith("0001_music.sql")) {
-      await db.prepare("INSERT INTO artists(uid,handle,name,keywords,created) VALUES(?,?,?,?,?)").bind("legacy-user","legacysinger","Legacy Singer","legacy singer",1).run();
-      await db.prepare("INSERT INTO songs(id,owner,title,keywords,genre,bytes,duration,format,created,published,rights_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind("legacy-track","legacy-user","Legacy Song","legacy song","Lo-fi",100,8,"FLAC",1,2,1).run();
-    }
-  }
-  assert.equal(await db.prepare("SELECT used FROM storage_state").first("used"),100,"existing tracks backfilled");
+  await upgradeFixture(db,mf,production);
   const req = async (
     user,
     path,
