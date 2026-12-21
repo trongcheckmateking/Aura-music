@@ -18,7 +18,7 @@
 .albumGroup {margin:clamp(20px,2.2vw,32px) 0 24px}
 .albumGroup h2 {margin:0 0 15px;font-size:clamp(1.125rem,2.4vw,1.4rem);letter-spacing:-.025em}
 .albumGrid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,194px),1fr));gap:24px clamp(16px,2vw,36px)}
-.albumCard {position:relative;text-align:start;isolation:isolate;display:flex;align-items:stretch;flex-direction:column;gap:14px;border-radius:18px}
+.albumCard {position:relative;text-align:start;justify-content:flex-start;isolation:isolate;display:flex;align-items:stretch;flex-direction:column;gap:14px;border-radius:18px}
 .recordSleeve {position:relative;isolation:isolate;display:block;flex:none;width:100%;aspect-ratio:1.2}
 .recordSleeve img,.recordDisc {position:absolute;top:0;left:0;height:100%;aspect-ratio:1;object-fit:cover;box-shadow:0 5px 13px #0003,0 0 0 1px #ffffff17}
 .recordSleeve img {width:auto;border-radius:10%;z-index:1}
@@ -60,7 +60,9 @@ dialog.glass.albumSheet {max-width:min(580px,95vw);max-height:min(90dvh,950px);o
 .albumFeedback:empty {display:none}
 .albumTracks {margin:0;padding:0;list-style:none}
 .albumTracks li {gap:7px;border-top:1px solid color-mix(in srgb,var(--fg) 12%,transparent);padding:7px 0}
-.albumTrack {text-align:start;flex:1;gap:12px;border-radius:12px;min-height:48px}
+.albumTrack {text-align:start;justify-content:flex-start;min-width:0;flex:1;gap:12px;border-radius:12px;min-height:48px}
+.albumTrack>span,.albumWords,.albumCard,.albumHero>div {min-width:0}
+.albumHero strong {overflow-wrap:anywhere}
 .albumTrack img {height:44px;width:44px;border-radius:10px;object-fit:cover;flex:none}
 .albumTrack strong {font-size:.975rem;line-height:1.4;font-weight:630}
 .albumTrack small {font-size:.865rem;color:var(--glass-secondary,var(--dim));margin-top:2px}
@@ -82,7 +84,7 @@ dialog.glass.albumSheet {max-width:min(580px,95vw);max-height:min(90dvh,950px);o
 }
 @media(max-width:700px) {
   .albumGrid {grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 17px}
-  .solo .albumCard {grid-template-columns:36% 1fr;gap:14px;padding:19px 16px;border-radius:22px}
+  .solo .albumCard {grid-template-columns:36% minmax(0,1fr);gap:14px;padding:19px 16px;border-radius:22px}
   .solo .albumWords strong {font-size:clamp(1.1rem,5.2vw,1.6rem)}
   .solo .albumWords span {font-size:.875rem}
   .solo .albumWords .albumKind {font-size:.8125rem}

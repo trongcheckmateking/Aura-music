@@ -47,7 +47,12 @@ try:
             button("Xem album").tap()
             expect(dialog.locator(".albumTracks li")).to_have_count(2)
             expect(dialog.get_by_role("heading",name="Màu của đêm")).to_be_visible()
-            assert dialog.evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+            for width in [320,390]:
+                page.set_viewport_size({"width":width,"height":844})
+                assert dialog.evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+                assert dialog.locator(".albumTrack").evaluate_all(
+                    "rows=>rows.length===2 && rows.every(row=>Math.abs(row.getBoundingClientRect().left-row.querySelector('img').getBoundingClientRect().left)<2)"
+                )
             button("Tải bài Bài thử 0").tap()
             expect(button("Gỡ bản tải Bài thử 0")).to_be_enabled()
             expect(dialog.get_by_text("Đã lưu trên thiết bị này.",exact=True)).to_be_visible()
