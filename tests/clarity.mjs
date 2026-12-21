@@ -76,6 +76,20 @@ test("Unchanged, disabled or invalid values never write preferences",t=>{
   assert.equal(q.frames.size,0);
 });
 
+test("Lifting a second finger does not commit another pointer's glass drag",t=>{
+  const q=bindings(t);
+  const fire=(el,type,pointerId)=>el.dispatchEvent(Object.assign(new Event(type),{pointerId}));
+  fire(q.input,"pointerdown",44);
+  q.move(14.5);
+  fire(q.input,"pointerdown",22);
+  fire(q.win,"pointerup",22);
+  fire(q.input,"lostpointercapture",22);
+  assert.deepEqual(q.commits,[]);
+  q.move(75.2);
+  fire(q.win,"pointerup",44);
+  assert.deepEqual(q.commits,[75.2]);
+});
+
 test("Neutral glass is separate from full-color covers and custom accents",()=>{
   const read=f=>readFileSync(f,"utf8");
   const glass=read("app/aura-glass.css"), material=read("app/material.css");

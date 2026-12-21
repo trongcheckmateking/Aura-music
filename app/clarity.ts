@@ -8,6 +8,7 @@ export function bindClarity(input:HTMLInputElement, readout:HTMLElement,
   const options={signal:events.signal};
   let saved=initial, pending=initial, painted=initial;
   let frame=0, timer=0, dragging=false;
+  let pointer:number|undefined;
   input.value=String(initial);
   function draw(){
     frame=0;
@@ -22,6 +23,7 @@ export function bindClarity(input:HTMLInputElement, readout:HTMLElement,
   }
   function finish(){
     dragging=false;
+    pointer=undefined;
     clearTimeout(timer);
     if(frame){cancelAnimationFrame(frame);draw()}
     if(pending===saved)return;
@@ -41,16 +43,27 @@ export function bindClarity(input:HTMLInputElement, readout:HTMLElement,
       timer=window.setTimeout(finish,180);
     }
   }
-  input.addEventListener("pointerdown",()=>{
+  function release(event:PointerEvent){
+    if(dragging && event.pointerId===pointer)finish();
+  }
+  input.addEventListener("pointerdown",event=>{
+    if(dragging){
+      if(event.pointerId!==pointer)event.preventDefault();
+      return;
+    }
+    pointer=event.pointerId;
     clearTimeout(timer);
     dragging=true;
   },options);
   input.addEventListener("input",update,options);
   input.addEventListener("change",update,options);
-  for(const event of ["keyup","blur","lostpointercapture"])
-    input.addEventListener(event,finish,options);
-  for(const event of ["pointerup","pointercancel","blur","pagehide"])
-    window.addEventListener(event,finish,options);
+  input.addEventListener("keyup",()=>{if(!dragging)finish()},options);
+  input.addEventListener("blur",finish,options);
+  input.addEventListener("lostpointercapture",release,options);
+  window.addEventListener("pointerup",release,options);
+  window.addEventListener("pointercancel",release,options);
+  window.addEventListener("blur",finish,options);
+  window.addEventListener("pagehide",finish,options);
   return ()=>{
     events.abort();
     finish();

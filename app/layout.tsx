@@ -23,7 +23,7 @@ export default function Root({ children }: { children: React.ReactNode }) {
       <head>
         <script type="module" src="/pwa/media.js" />
         <link rel="manifest" href="/manifest.webmanifest" />
-        <link rel="apple-touch-icon" href="/pwa/icon-180.png" />
+        <link rel="apple-touch-icon" href="/pwa/aura-180.png" />
         <meta name="apple-mobile-web-app-title" content="AURA" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="mobile-web-app-capable" content="yes" />

@@ -2,7 +2,7 @@
 import {useText} from "@/app/preferences";
 
 import type {HomeProps} from "./use-aura";
-import { AudioLines, Compass, Library, Search, X, UserRound } from "lucide-react";
+import { Compass, Library, Search, X, UserRound } from "lucide-react";
 import { signIn } from "@/app/dialogs";
 import { ThemeToggle } from "@/app/theme-toggle";
 import { GlassNav } from "@/app/liquid-glass";
@@ -41,7 +41,7 @@ export function Navigation({view}:HomeProps){
       <header>
         <div className="shell topBar">
           <a href="/" className="logo" aria-label={t("Trang chủ AURA")}>
-            <AudioLines strokeWidth={2.9} />
+            <span className="auraMark" aria-hidden="true" />
             AURA
           </a>
           <GlassNav current={section}>{nav}</GlassNav>

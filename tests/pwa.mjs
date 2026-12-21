@@ -1,5 +1,6 @@
 import {strict as assert} from "node:assert";
 import {test} from "node:test";
+import "./brand.mjs";
 import {readFileSync, existsSync} from "node:fs";
 import {runInNewContext} from "node:vm";
 import {originals} from "../lib/music.ts";

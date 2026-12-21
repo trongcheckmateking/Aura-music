@@ -47,7 +47,7 @@ export async function storeTrack(song){
     },
     flush(){if(received!==bytes)throw Error("Bản tải chưa đủ dữ liệu.")}
   }));
-  let cover="/pwa/icon-512.png",coverBytes=0;
+  let cover="/pwa/aura-512.png",coverBytes=0;
   try{
     await cache.put(song.source,new Response(checked,{headers:{
       "Content-Type":mime, "Content-Length":String(bytes),"Accept-Ranges":"bytes"

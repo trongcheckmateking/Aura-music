@@ -325,7 +325,7 @@ dialog.listening[open] {animation:none;transform-origin:center;}
   margin:-7px 0 -8px;gap:12px;
 }
 .glassLimits button {
-  min-height:38px;color:var(--glass-secondary);
+  min-height:44px;color:var(--glass-secondary);
   font-weight:600;font-size:.83rem;display:flex;align-items:center;gap:6px;
 }
 .glassLimits button:last-child {text-align:right;}
@@ -374,6 +374,34 @@ dialog.listening[open] {animation:none;transform-origin:center;}
   width:22px;height:22px;border-radius:50%;border:1px solid #0003;
   background:linear-gradient(150deg,#fff 29%,#e8e8e8);
   box-shadow:0 3px 8px #0005,inset 0 1px 2px #fff,inset 0 -2px 2px #0002;
+}
+/* The native thumb travels along the track minus its own diameter. Let
+   the paint meet its centre even near the ends without measuring on drag. */
+@media (forced-colors:none) {
+  .materialSettings .clarityControl .glassRange:enabled {
+    --fill-at:calc(12px + (100% - 24px) * var(--clarity));
+    --liquid-track:linear-gradient(to right,var(--accent) var(--fill-at),var(--track) var(--fill-at));
+    --knob:radial-gradient(ellipse 55% 26% at 42% 12%,#fff,transparent),
+      linear-gradient(155deg,rgb(255 255 255 / calc(.99 - .33 * var(--clarity))),
+        rgb(194 194 194 / calc(1 - .71 * var(--clarity))) 57%,#fffc);
+    --knob-rim:inset 0 1px 2px white,inset 0 -1px 3px #fff9,0 1px 4px #0007,0 0 0 1px #0003,
+      0 0 9px rgb(255 255 255 / calc(.45 * var(--clarity)));
+  }
+  .clarityControl .glassRange:enabled::-webkit-slider-runnable-track {background:var(--liquid-track);}
+  .clarityControl .glassRange:enabled::-moz-range-track {background:var(--liquid-track);}
+  .clarityControl .glassRange:enabled::-moz-range-progress {background:transparent;}
+  .clarityControl .glassRange:enabled::-webkit-slider-thumb {
+    border:1px solid #fffd;background:var(--knob);box-shadow:var(--knob-rim);
+  }
+  .clarityControl .glassRange:enabled::-moz-range-thumb {
+    border:1px solid #fffd;background:var(--knob);box-shadow:var(--knob-rim);
+  }
+}
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  :root:not([data-motion="reduce"]) .glassRange:enabled::-webkit-slider-thumb {transition:transform .24s var(--glass-spring);}
+  :root:not([data-motion="reduce"]) .glassRange:enabled:active::-webkit-slider-thumb {transform:scale(1.22,1.08);}
+  :root:not([data-motion="reduce"]) .glassRange:enabled::-moz-range-thumb {transition:transform .24s var(--glass-spring);}
+  :root:not([data-motion="reduce"]) .glassRange:enabled:active::-moz-range-thumb {transform:scale(1.22,1.08);}
 }
 @media (prefers-reduced-transparency:reduce),(forced-colors:active) {
   .samplePlate::after {display:none;}

@@ -73,7 +73,7 @@ export function connectMedia(audio, actions, device = navigator) {
       try {
         session.metadata = new MediaMetadata({...fields,artwork:[
           {src:absolute(song.cover)},
-          {src:absolute("/pwa/icon-512.png"),sizes:"512x512",type:"image/png"}
+          {src:absolute("/pwa/aura-512.png"),sizes:"512x512",type:"image/png"}
         ]});
         identity = song.id;
       } catch {

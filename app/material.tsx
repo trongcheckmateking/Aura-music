@@ -175,7 +175,7 @@ export function MaterialSettings({src,title}:{src:string;title:string}) {
     </div>
     <label className="clarityControl">
       <span className="between">{t("Độ trong của kính")} <strong ref={percent}>{system.flat ? t("Theo thiết bị") : level+"%"}</strong></span>
-      <input ref={slider} type="range" min="0" max="100" step="0.1" key={system.flat?"flat":"clear"}
+      <input ref={slider} className="glassRange" type="range" min="0" max="100" step="0.1" key={system.flat?"flat":"clear"}
         defaultValue={system.flat?0:level} aria-valuetext={system.flat?undefined:level+"%"}
         aria-label={t("Độ trong của kính")} disabled={system.flat}
         style={{"--pos":(system.flat ? 0 : level)+"%"} as CSSProperties}

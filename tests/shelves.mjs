@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {originals} from "../lib/music.ts";
-import {musicShelves,releaseShelf} from "../lib/shelves.ts";
+import {musicShelves,releaseShelf,shelfTarget,revealDistance} from "../lib/shelves.ts";
 
 test("Genre shelves use real tracks, keep queue order and total each duration once",()=>{
   const songs=Object.freeze([...originals,originals[0]]);
@@ -32,4 +32,35 @@ test("Recommendations skip the lead and displayed lossless tracks, leaving other
   assert.deepEqual(picks,[1,3,4,5,6,8].map(i=>originals[i]));
   assert.deepEqual(releaseShelf(originals,undefined,originals),originals.slice(6));
   assert.deepEqual(releaseShelf([],undefined,[]),[]);
+});
+
+test("Artists are grouped by handle, retaining song order and separating namesakes",()=>{
+  const songs=[originals[0],originals[5],{...originals[3],name:originals[0].name}];
+  const groups=musicShelves([...songs,songs[0],{...originals[1],handle:""}],"artist");
+  assert.equal(groups.length,2);
+  assert.deepEqual(groups[0].tracks,songs.slice(0,2));
+  assert.equal(groups[0].duration,70);
+  assert.deepEqual(groups[1].tracks,[songs[2]]);
+  assert.notEqual(groups[0].id,groups[1].id);
+  assert.deepEqual(musicShelves(songs.map(s=>({...s,handle:"same"})),"artist"),[]);
+  assert.deepEqual(musicShelves(songs.map(s=>({...s,genre:"Indie"})),"genre"),[]);
+  assert.equal(musicShelves(songs.map(s=>({...s,genre:"Indie"})),"artist").length,2);
+});
+
+test("Carousel steps keep partial end pages, rounded positions and wraparound reachable",()=>{
+  for(const [x,prev,next] of [[0,410,300],[300.3,0,410],[409.8,300,0],[45,0,300]]){
+    assert.equal(shelfTarget(x,-1,300,410),prev);
+    assert.equal(shelfTarget(x,1,300,410),next);
+  }
+  assert.equal(shelfTarget(0,1,300,0),0);
+  assert.equal(shelfTarget(-30,-1,300,77),77);
+  assert.equal(shelfTarget(780,1,300,600),0);
+  assert.equal(shelfTarget(300,1,0,600),0);
+});
+
+test("Opening a shelf reveals its first song above the player without unnecessary scrolling",()=>{
+  assert.equal(revealDistance(440,710,125,630),80);
+  assert.equal(revealDistance(140,410,125,630),0);
+  assert.equal(revealDistance(190,485,125,375),65);
+  assert.equal(revealDistance(120,485,125,375),0);
 });

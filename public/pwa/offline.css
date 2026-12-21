@@ -43,3 +43,19 @@ small{display:block;color:#bdcec5;font-weight:400}
   }
 }
 @media(prefers-reduced-transparency:reduce),(forced-colors:active){.glass{background:#111;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}}
+
+header strong {gap:5px;}
+.auraMark {
+  display:inline-block;
+  flex:none;
+  width:1.32em;
+  height:1.32em;
+  background:url("/pwa/mark.svg") center/contain no-repeat;
+}
+@supports ((mask-image:url("/pwa/mark.svg")) or (-webkit-mask-image:url("/pwa/mark.svg"))) {
+  :root[data-theme="light"] .auraMark {
+    background:#00684e;
+    -webkit-mask:url("/pwa/mark.svg") center/contain no-repeat;
+    mask:url("/pwa/mark.svg") center/contain no-repeat;
+  }
+}

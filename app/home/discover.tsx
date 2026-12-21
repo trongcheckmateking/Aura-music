@@ -1,5 +1,5 @@
 "use client";
-import { GenreShelves } from "@/app/shelves";
+import { MusicShelves } from "@/app/shelves";
 import {useText} from "@/app/preferences";
 
 import type {HomeProps} from "./use-aura";
@@ -78,7 +78,7 @@ export function Discover({view}:HomeProps){
                 </Icon>
               </div>
             </Spotlight>
-            <GenreShelves songs={all} current={current} playing={playing} queue={queue}
+            <MusicShelves openArtist={openArtist} songs={all} current={current} playing={playing} queue={queue}
               play={play} songRow={songRow} t={t}/>
             {fresh.length>0 && <section className="releaseShelf">
               <div className="between sectionTitle">

@@ -216,17 +216,25 @@ nav a,
   gap: clamp(20px, 2.55vw, 48px);
   height: 82px;
 }
+.auraMark {
+  display:inline-block;
+  flex:none;
+  width:1.32em;
+  height:1.32em;
+  background:url("/pwa/mark.svg") center/contain no-repeat;
+}
+@supports ((mask-image:url("/pwa/mark.svg")) or (-webkit-mask-image:url("/pwa/mark.svg"))) {
+  :root[data-theme="light"] .auraMark {
+    background:#00684e;
+    -webkit-mask:url("/pwa/mark.svg") center/contain no-repeat;
+    mask:url("/pwa/mark.svg") center/contain no-repeat;
+  }
+}
 .logo {
-  gap: 8px;
+  gap: 5px;
   font-size: 25px;
   font-weight: 820;
   letter-spacing: 0.06em;
-}
-.logo svg {
-  color: var(--accent);
-  width: 37px;
-  height: 37px;
-  stroke-width: 2.9;
 }
 nav {
   gap: 26px;
@@ -964,9 +972,6 @@ progress {
   .logo {
     font-size: 22px;
   }
-  .logo svg {
-    width: 30px;
-  }
   .login {
     font-size: 14px;
   }
@@ -1310,9 +1315,6 @@ progress {
   .logo {
     font-size: 16px;
     letter-spacing: 0.03em;
-  }
-  .logo svg {
-    width: 25px;
   }
   .actions .themeToggle {
     width: 35px;

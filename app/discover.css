@@ -451,12 +451,10 @@ dialog.glass.listening .dialogInner {
   .topBar .actions {gap:7px;}
   .actions :is(.login,.join).btn {padding-inline:10px;font-size:13px;}
   .logo {gap:5px;}
-  .topBar .logo svg {width:29px;}
 }
 @media(max-width:359px) {
   .actions :is(.login,.join).btn {font-size:12px;padding-inline:7px;}
   .topBar .logo {font-size:16px;gap:4px;}
-  .topBar .logo svg {width:22px;}
   .topBar .actions {gap:4px;}
   .mobileNav.glass {gap:0;padding:4px;}
   .listening .dialogInner .controls {gap:3px;}

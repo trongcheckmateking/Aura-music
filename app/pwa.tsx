@@ -183,7 +183,7 @@ export function InstallGuide({pwa}:{pwa:Pwa}) {
   }
   return <>
     <div className="appIdentity">
-      <img src="/pwa/icon-192.png" width="68" height="68" alt=""/>
+      <img src="/pwa/aura-192.png" width="68" height="68" alt=""/>
       <div><strong>AURA Music</strong><p>{pwa.app?t("Đã cài trên thiết bị"):t("Nghe nhạc từ màn hình chính")}</p></div>
     </div>
     {!pwa.app && <>

@@ -17,7 +17,7 @@ export async function details(kind:"song"|"artist",slug:string):Promise<Metadata
   const title=(artist?artist.name:s.title+" – "+s.name)+" · AURA Music";
   const description=(artist?artist.bio||"Nghe các bài hát của "+artist.name+" trên AURA Music.":
     "Nghe "+s.title+" của "+s.name+" · "+s.genre+" · "+s.format+" trên AURA Music.").slice(0,200);
-  const image=new URL(artist?.avatar||s?.cover||"/pwa/icon-512.png",root).href;
+  const image=new URL(artist?.avatar||s?.cover||"/pwa/aura-512.png",root).href;
   return {title,description,alternates:{canonical:url},openGraph:{title,description,url,
     siteName:"AURA Music",type:artist?"profile":"music.song",locale:"vi_VN",images:[{url:image,alt:title}]}};
 }
