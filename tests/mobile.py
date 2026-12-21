@@ -207,7 +207,7 @@ try:
             clarity.evaluate("""el=>{
               window.materialWrites=0;
               const save=Storage.prototype.setItem;
-              window.restoreSave=()=>Storage.prototype.setItem=save;
+              window.restoreSave=()=>{Storage.prototype.setItem=save;delete window.restoreSave;};
               Storage.prototype.setItem=function(key,data){
                 if(key==="aura:material")window.materialWrites++;
                 return save.call(this,key,data)
@@ -232,8 +232,28 @@ try:
             assert 60<float(value)<72, value
             expect(clarity).to_have_attribute("aria-valuetext",value+"%")
             assert page.evaluate("JSON.parse(localStorage.getItem('aura:material'))[0]")==float(value)
-            page.evaluate("window.restoreSave()")
             print("PASS 34 drag steps, live local preview, one write on release")
+            touch=ctx.new_cdp_session(page)
+            def slide_to(kind, fraction=None):
+                points=[] if fraction is None else [{"x":rect["x"]+rect["width"]*fraction,"y":y}]
+                touch.send("Input.dispatchTouchEvent",{"type":kind,"touchPoints":points})
+            slide_to("touchStart",.66)
+            for step in range(1,13):
+                slide_to("touchMove",.66-.03*step)
+            page.wait_for_function("""()=>{
+              const el=document.querySelector('.clarityControl input');
+              const preview=document.querySelector('.glassSample');
+              return el.valueAsNumber<36 && +preview.style.getPropertyValue('--clarity')===el.valueAsNumber/100;
+            }""")
+            assert page.evaluate("window.materialWrites") == 1
+            slide_to("touchEnd")
+            page.wait_for_function("window.materialWrites===2")
+            value=clarity.input_value()
+            assert 23<float(value)<36, value
+            expect(clarity).to_have_attribute("aria-valuetext",value+"%")
+            assert page.evaluate("JSON.parse(localStorage.getItem('aura:material'))[0]")==float(value)
+            page.evaluate("window.restoreSave()")
+            print("PASS 12 touch moves, one additional write on finger lift")
             setting=page.get_by_role("slider",name="Độ nảy")
             expect(setting).to_be_disabled()
             page.emulate_media(reduced_motion="no-preference")
@@ -353,7 +373,6 @@ try:
             expect(page).to_have_url(origin+"/thu-vien")
             assert page.evaluate("history.length")==original_length+1
             # Touch input changes the page before the finger lifts, just like the mouse.
-            touch=ctx.new_cdp_session(page)
             def finger(kind,i):
                 x,y=center(i)
                 touch.send("Input.dispatchTouchEvent",{"type":kind,"touchPoints":[] if kind=="touchEnd" else [{"x":x,"y":y}]})
