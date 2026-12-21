@@ -1,9 +1,9 @@
 /* Three equal stops. Width is stable during the entire gesture. */
 .glassNav {
   --edge-light: #ffffff55;
-  --tab-halo: #ffffff2e;
+  --tab-halo:rgb(255 255 255 / calc(.04 + .18 * var(--clarity)));
   --tab-ink: #ffffff;
-  --tab-tint:rgb(0 0 0 / calc(.72 - .48 * var(--clarity)));
+  --tab-tint:rgb(0 0 0 / calc(.58 - .34 * var(--clarity)));
   --glint-peak: #ffffff0d;
   --shine: #ffffffa6;
   --edge-ambient: 0 -4px 19px #ffffff18, 0 0 5px #ffffff21, 0 9px 16px -6px #07070785;
@@ -14,9 +14,9 @@
 }
 :root[data-theme="light"] .glassNav {
   --edge-light:#ffffffdc;
-  --tab-halo:#ffffffec;
+  --tab-halo:rgb(255 255 255 / calc(.18 + .77 * var(--clarity)));
   --tab-ink:#101010;
-  --tab-tint:rgb(255 255 255 / calc(.72 - .48 * var(--clarity)));
+  --tab-tint:rgb(255 255 255 / calc(.58 - .34 * var(--clarity)));
   --glint-peak: #ffffff80;
   --shine:#fff;
   --edge-ambient:0 -2px 12px #fffd, 0 6px 16px -4px #2727272e;
@@ -94,8 +94,7 @@ nav.mobileNav.glass {
     linear-gradient(142deg,#ffffff15,transparent 40%,#ffffff05 70%,#ffffff15),
     var(--tab-tint);
   box-shadow:
-    inset 0 1px 1px #fffffff2,inset 1px 0 2px #ffffff82,inset -1px 0 2px #fff4,
-    inset 0 -1px 1px #ffffffad,inset 0 -4px 7px #ffffff27,
+    var(--glass-depth),
     0 0 13px var(--tab-halo),0 5px 8px -3px #070707ad,0 2px 3px #10101059;
 }
 .glassNav[data-lens-visible="true"] .glassSelection {visibility:visible;opacity:1;}
@@ -128,7 +127,7 @@ nav.mobileNav.glass {
 }
 :root[data-theme="light"] .glassNav .glassSelection {
   border-color:#ffffffed;
-  box-shadow:inset 0 2px 4px white,inset 1px -2px 3px #fffd,inset 0 -6px 9px #7a7a7a26,
+  box-shadow:var(--glass-depth),
     0 0 8px #fff9,0 5px 9px -3px #43434352,0 1px 3px #3b3b3b38;
 }
 @keyframes tabBounce {

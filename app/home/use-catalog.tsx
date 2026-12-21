@@ -4,6 +4,7 @@ import {useText} from "@/app/preferences";
 import type { Navigation } from "./use-navigation";
 import type { Player } from "./use-player";
 import type { Member } from "./use-account";
+import { releaseShelf } from "@/lib/shelves";
 import { path } from "@/lib/routes";
 import { useState, useEffect } from "react";
 import { verified, type Song } from "@/lib/music";
@@ -109,7 +110,7 @@ export function useCatalog(nav:Navigation,member:Member,player:Player) {
     if(title)document.title=title+" · AURA Music";
   },[route,person,result,query,t]);
   const lossless = isHome ? all.filter(verified) : [];
-  const fresh = all.slice(all.length>1?1:0,7);
+  const fresh = isHome ? releaseShelf(all,main[0]?.id,lossless) : [];
   return { feed, busy, feedErr, index, setIndex, main, featured, person, genre, setGenre, mood, setMood, trending, more, all, result, lossless, fresh };
 }
 export type Catalog = ReturnType<typeof useCatalog>;

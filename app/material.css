@@ -1,30 +1,40 @@
 /* Keep the photographic layer in color. Only its reflection and the pixels
    behind the glass lose saturation. Limit extreme backdrops beneath text. */
-:root {
-  --clarity:.82;
-  --glass-depth:inset 0 1px 1px #ffffffcf,inset 1px 0 1px #ffffff54,
-    inset -1px -1px 1px #ffffff4d,inset 0 -4px 8px #ffffff17,
-    inset 0 3px 5px #ffffff0d,0 2px 5px -2px #0009;
-  --lifted-glass:0 19px 34px -12px #000b,0 4px 10px -3px #0007;
+:root {--clarity:.82;}
+/* Resolve these tokens on each surface so the drag preview can update just
+   the visible surfaces. Fresnel highlights grow with the same control as
+   the refraction. Keep the centre quiet under text. */
+:root :is(header:has(.topBar),.glass.glass-surface,.optic) {
+  --lens-light:calc(.16 + .84 * var(--clarity));
+  --bevel:calc(var(--clarity) * var(--clarity));
+  --glass-depth:inset 0 1px 1px rgb(255 255 255 / var(--lens-light)),
+    inset 1px 0 2px rgb(255 255 255 / calc(.53 * var(--lens-light))),
+    inset -1px -1px 1px rgb(255 255 255 / calc(.44 * var(--lens-light))),
+    inset 0 -5px 9px rgb(255 255 255 / calc(.14 * var(--bevel))),
+    inset 0 3px 5px rgb(255 255 255 / calc(.075 * var(--bevel))),0 2px 5px -2px #0005;
+  --lifted-glass:0 calc(7px + 12px * var(--clarity)) 31px -12px rgb(0 0 0 / calc(.28 + .41 * var(--clarity))),0 4px 9px -3px #0006;
+  --photo-shadow:var(--lifted-glass);
+  --photo-rim:var(--glass-depth);
 }
-:root[data-theme="light"] {
-  --glass-depth:inset 0 1px 1px #fff,inset 1px 0 2px #fffe,
-    inset -1px -1px 1px #ffffffbc,inset 0 -4px 8px #0000000d,
-    inset 0 4px 6px #ffffff65,0 2px 4px -2px #0004;
-  --lifted-glass:0 17px 30px -12px #0005,0 4px 9px -4px #0003;
+:root[data-theme="light"] :is(header:has(.topBar),.glass.glass-surface,.optic) {
+  --glass-depth:inset 0 1px 1px #fff,inset 1px 0 2px rgb(255 255 255 / var(--lens-light)),
+    inset -1px -1px 2px rgb(255 255 255 / var(--lens-light)),
+    inset 0 -5px 9px rgb(0 0 0 / calc(.085 * var(--bevel))),
+    inset 0 4px 6px rgb(255 255 255 / calc(.52 * var(--bevel))),0 2px 4px -2px #0003;
+  --lifted-glass:0 calc(6px + 11px * var(--clarity)) 29px -12px rgb(0 0 0 / calc(.13 + .2 * var(--clarity))),0 3px 9px -4px #0003;
 }
 /* Sample the actual page beneath the controls. The slider changes the fill
    and blur together. The content layer is never faded or blurred. */
 :root :is(header:has(.topBar),.player.glass,.mobileNav.glass,.floatingLyrics.glass,.optic) {
-  --glass-base:rgb(0 0 0 / calc(1 - var(--clarity)));
+  --glass-base:rgb(32 32 32 / calc(.62 - .62 * var(--clarity)));
   --glass-bg:linear-gradient(141deg,#ffffff09,transparent 40%,#ffffff03 72%,#ffffff09);
-  --glass-blur:calc(7px - 7px * var(--clarity));
+  --glass-blur:calc((1 - var(--clarity)) * (19px - 10px * var(--clarity)));
   --glass-filter:grayscale(1) blur(var(--glass-blur)) brightness(.4);
   --glass-secondary:#f6f6f6;
   --glass-ink-shadow:0 1px 3px #000c;
 }
 :root[data-theme="light"] :is(header:has(.topBar),.player.glass,.mobileNav.glass,.floatingLyrics.glass,.optic) {
-  --glass-base:rgb(255 255 255 / calc(1 - var(--clarity)));
+  --glass-base:rgb(240 240 240 / calc(.62 - .62 * var(--clarity)));
   /* Lift black to gray without reversing the direction of highlights. */
   --glass-filter:grayscale(1) blur(var(--glass-blur)) invert(1) brightness(.45) invert(1);
   --glass-secondary:#161616;
@@ -35,10 +45,10 @@
    No extra filter layers on the search input or individual tabs. */
 @media (max-width:1000px) {
   :root :is(header:has(.topBar),.player.glass,.mobileNav.glass,.floatingLyrics.glass) {
-    --glass-blur:calc(7px - 5.4px * var(--clarity));
+    --glass-blur:calc(1.6px + (1 - var(--clarity)) * (19px - 10px * var(--clarity)));
   }
 }
-:root :is(.player,.mobileNav).glass {
+:root :is(.player,.mobileNav,.floatingLyrics).glass {
   --glass-rim:var(--glass-depth);
   --glass-shadow:var(--lifted-glass);
 }
@@ -72,6 +82,7 @@
   }
 }
 .player.glass::before, .mobileNav.glass::before {
+  opacity:var(--lens-light);
   background:
     radial-gradient(ellipse 25% 4px at 23% 0,#fffe,transparent),
     radial-gradient(ellipse 22% 5px at 75% 100%,#ffffffa6,transparent),
@@ -83,16 +94,15 @@
     0 0 15px var(--tab-halo),0 7px 14px #0005;
 }
 @media not (prefers-reduced-transparency:reduce) {
-  :root {
-    --photo-shadow:var(--lifted-glass);
-    --photo-rim:var(--glass-depth);
+  .featurePane.optic::before,.caption.optic::before,.filmstrip.optic::before,
+  .featurePane.optic::after,.samplePlate.optic::after {opacity:var(--lens-light);}
+  .glassNav .glassSelection::before,.glassNav .glassSelection::after {opacity:var(--lens-light);}
+  header .search,.actions .login.btn.soft,header .actions .themeToggle {
+    box-shadow:var(--glass-depth);
   }
-  :root[data-theme="light"] {
-    --photo-shadow:var(--lifted-glass);
-    --photo-rim:var(--glass-depth);
-  }
+  header .actions .themeToggle {background:var(--glass-bg),var(--glass-base);color:var(--glass-text);}
   .caption.optic,.samplePlate.optic {
-    box-shadow:var(--photo-rim),0 9px 16px -5px #0006;
+    box-shadow:var(--photo-rim),0 9px 16px -5px rgb(0 0 0 / calc(.12 + .31 * var(--clarity)));
   }
 }
 /* The bevel is a narrow cut-out. Keep the SVG off the control itself and
@@ -110,7 +120,7 @@
     padding:7px;
     mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
     mask-composite:exclude;
-    opacity:calc(.86 * var(--clarity));
+    opacity:var(--bevel);
   }
   .featurePane .glassEdge {padding:12px;}
 }
@@ -310,6 +320,26 @@ dialog.listening[open] {animation:none;transform-origin:center;}
 .materialSettings .dialogInner h2 {font-size:clamp(17px,4.6vw,23px);}
 .materialSettings .dialogInner label {font-weight:600;font-size:.96rem;}
 .materialSettings .dialogInner .clarityControl {gap:2px;}
+.glassLimits {
+  display:flex;align-items:center;justify-content:space-between;
+  margin:-7px 0 -8px;gap:12px;
+}
+.glassLimits button {
+  min-height:38px;color:var(--glass-secondary);
+  font-weight:600;font-size:.83rem;display:flex;align-items:center;gap:6px;
+}
+.glassLimits button:last-child {text-align:right;}
+.glassLimits button::before {
+  content:"";width:14px;height:14px;flex:none;border:1px solid currentColor;border-radius:50%;
+  background:currentColor;opacity:.55;
+}
+.glassLimits button:last-child::before {
+  order:1;opacity:1;background:transparent;
+  box-shadow:inset 0 2px 2px currentColor,0 0 7px #ffffff30;
+}
+.glassLimits button:hover {color:var(--glass-text);text-decoration:underline;}
+.glassLimits button:disabled {opacity:.55;}
+
 .clarityControl strong {font-variant-numeric:tabular-nums;font-size:.94rem;color:var(--glass-text);}
 .materialSettings .clarityControl input[type="range"] {
   --accent:var(--glass-text);

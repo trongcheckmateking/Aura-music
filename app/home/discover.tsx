@@ -1,4 +1,5 @@
 "use client";
+import { GenreShelves } from "@/app/shelves";
 import {useText} from "@/app/preferences";
 
 import type {HomeProps} from "./use-aura";
@@ -11,7 +12,7 @@ import { img, Icon, Mark } from "./shared";
 export function Discover({view}:HomeProps){
   const t=useText();
   const { route, isHome, openArtist, sharing } = view.navigation;
-  const { current, playing, play, playIcon } = view.player;
+  const { current, playing, play, playIcon, queue } = view.player;
   const { me, heart } = view.account;
   const { index, setIndex, main, featured, genre, setGenre, mood, setMood, trending, all, lossless, fresh } = view.catalog;
   const { songRow } = view.tracks;
@@ -24,7 +25,7 @@ export function Discover({view}:HomeProps){
             </div>)}
         </section>}
         {isHome && !genre && !mood && trending.length>0 && <section><h2 className="sectionTitle">{t("Thịnh hành · 7 ngày")}</h2>
-          <div className="list">{trending.map(s=>songRow(s,trending))}</div></section>}
+          <div className="list musicFrame">{trending.map(s=>songRow(s,trending))}</div></section>}
         {isHome && featured && (
           <>
             <Spotlight previous={() => setIndex(i => (i + main.length - 1) % main.length)}
@@ -77,45 +78,54 @@ export function Discover({view}:HomeProps){
                 </Icon>
               </div>
             </Spotlight>
-            <div className="between sectionTitle">
-              <h2>{fresh.length?t("Mới phát hành"):t("Danh mục")}</h2>
-              <a href="/tat-ca">{t("Xem tất cả")} <ChevronRight size={16} /></a>
-            </div>
-            <div className="cards">
-              {fresh.map((s) => (
-                <article key={s.id} className="release">
-                  <button
-                    className="cover"
-                    aria-label={(current.id === s.id && playing ? t("Tạm dừng")+" " : t("Phát")+" ") + s.title}
-                    onClick={() => play(s, fresh)}
-                  >
-                    <img alt="" src={img(s)} decoding="async" />
-                    <span className={current.id === s.id && playing ? "show" : ""}>
-                      {playIcon(s)}
-                    </span>
-                  </button>
-                  <div className="caption optic">
-                    <GlassEdge src={img(s)}/>
-                    <div className="songText">
-                      <button className="songTitle" title={s.title} onClick={() => play(s, fresh)}>
-                        {s.title}
-                      </button>
-                      <button className="sub" onClick={() => openArtist(s)}>
-                        {s.name}
-                      </button>
+            <GenreShelves songs={all} current={current} playing={playing} queue={queue}
+              play={play} songRow={songRow} t={t}/>
+            {fresh.length>0 && <section className="releaseShelf">
+              <div className="between sectionTitle">
+                <h2>{fresh.some(s=>s.published) ? t("Mới phát hành") : t("Bài hát gợi ý")}</h2>
+                <a href="/tat-ca">{t("Xem tất cả")} <ChevronRight size={16} /></a>
+              </div>
+              <div className="cards">
+                {fresh.map((s) => (
+                  <article key={s.id} className="release">
+                    <button
+                      className="cover"
+                      aria-label={(current.id === s.id && playing ? t("Tạm dừng")+" " : t("Phát")+" ") + s.title}
+                      onClick={() => play(s, fresh)}
+                    >
+                      <img alt="" src={img(s)} decoding="async" />
+                      <span className={current.id === s.id && playing ? "show" : ""}>
+                        {playIcon(s)}
+                      </span>
+                    </button>
+                    <div className="caption optic">
+                      <GlassEdge src={img(s)}/>
+                      <div className="songText">
+                        <button className="songTitle" title={s.title} onClick={() => play(s, fresh)}>
+                          {s.title}
+                        </button>
+                        <button className="sub" onClick={() => openArtist(s)}>
+                          {s.name}
+                        </button>
+                      </div>
+                      {heart(s)}
                     </div>
-                    {heart(s)}
-                  </div>
-                </article>
-              ))}
-            </div>
-            {lossless.length>0 && <><div className="between sectionTitle">
-              <h2>{t("Góc Lossless")}</h2>
-              <span className="muted">FLAC & WAV</span>
-            </div>
-            <div className="list">
-              {lossless.slice(0, 6).map((s) => songRow(s, lossless))}
-            </div></>}
+                  </article>
+                ))}
+              </div>
+            </section>}
+            {lossless.length>0 && <section className="losslessShelf">
+              <div className="between sectionTitle">
+                <h2>{t("Góc Lossless")}</h2>
+                <span className="muted">FLAC & WAV</span>
+              </div>
+              <div className="list musicFrame">
+                {lossless.slice(0, 6).map((s) => songRow(s, lossless))}
+              </div>
+            </section>}
+            {!fresh.length && <div className="sectionTitle">
+              <a href="/tat-ca">{t("Xem tất cả")} <ChevronRight size={16} /></a>
+            </div>}
           </>
         )}
   </>);

@@ -137,13 +137,40 @@ try:
             expect(button("Bỏ theo dõi")).to_be_visible()
             page.locator("a[data-glass-tab]:visible").filter(has_text="Khám phá").first.click()
             expect(page.get_by_text("Góc Lossless")).to_be_visible()
+            # The two groups come from the fixture catalog, never the demo set.
+            expect(page.locator(".mixCard")).to_have_count(2)
+            expect(page.locator(".releaseShelf .songTitle")).to_have_text(["Bài thử 1","Bài thử 2"])
+            button("Tuyển tập sau").tap()
+            page.wait_for_function("document.querySelector('.mixStrip').scrollLeft>0")
+            indie=page.locator(".mixCard").filter(has_text="Indie")
+            toggle=indie.locator(".mixToggle")
+            toggle.tap()
+            expect(toggle).to_have_attribute("aria-expanded","true")
+            expect(page.locator(".mixSongs .songTitle")).to_have_text(["Bài thử 1","Bài thử 2"])
+            indie.locator(".mixPlay").tap()
+            expect(page.locator("footer .songTitle")).to_have_text("Bài thử 1")
+            expect(indie.locator(".mixPlay")).to_have_attribute("aria-label","Tạm dừng · Indie")
+            page.locator("footer").get_by_role("button",name="Bài tiếp theo",exact=True).tap()
+            expect(page.locator("footer .songTitle")).to_have_text("Bài thử 2")
+            button("Tạm dừng · Indie").tap()
+            expect(indie.locator(".mixPlay")).to_have_attribute("aria-label","Phát tất cả · Indie")
+            toggle.tap()
+            expect(page.locator(".mixSongs")).not_to_be_visible()
+            page.evaluate("scrollTo(0,0)")
             button("Bolero").tap()
             expect(button("Bolero")).to_have_attribute("aria-pressed","true")
+            expect(page.locator(".mixCard")).to_have_count(0)
             expect(page.get_by_text("Góc Lossless")).to_be_visible()
+            expect(page.locator(".releaseShelf")).to_have_count(0)
+            button("Mọi thể loại").tap()
+            expect(page.locator(".mixCard")).to_have_count(2)
+            print("PASS genre shelves, compact list, play queue, next, pause and filters")
             for width in [320,390,430,1024]:
                 page.set_viewport_size({"width":width,"height":844})
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"),width
                 if width<=430:
+                    assert page.locator(".mixToggle").evaluate_all("""items=>items.every(e=>
+                        e.clientHeight>=e.scrollHeight-1 && e.clientWidth>=e.scrollWidth-1)"""),width
                     assert page.locator(".featureMeta").evaluate("""e => {
                         const badge=e.querySelector('.mark');
                         return getComputedStyle(e).flexWrap==='wrap' &&
@@ -199,31 +226,33 @@ try:
             for level in [0,1]:
                 # Verify the actual photo labels, including nested metadata.
                 page.evaluate("v=>document.documentElement.style.setProperty('--clarity',String(v))",level)
-                styles=page.locator(".caption, .featurePane, .filmstrip, .featureMeta .mark, header .search").evaluate_all("""els=>els.map(el=>{
+                styles=page.locator(".caption, .mixPlate, .featurePane, .filmstrip, .featureMeta .mark, header .search").evaluate_all("""els=>els.map(el=>{
                   const css=getComputedStyle(el);
                   return [el.className,css.backgroundColor,css.backdropFilter,css.opacity]
                 })""")
-                assert len(styles)>=4, styles
+                assert len(styles)>=8, styles
                 for name,bg,filt,opacity in styles:
-                    assert bg==("rgba(0, 0, 0, 0)" if level else "rgb(0, 0, 0)"), (level,name,bg)
+                    assert (bg.endswith(", 0)") if level else bg=="rgba(32, 32, 32, 0.62)"), (level,name,bg)
                     assert opacity=="1"
                     if "optic" in name:
-                        assert ("blur(0px)" if level else "blur(7px)") in filt, (name,filt)
+                        assert ("blur(0px)" if level else "blur(19px)") in filt, (name,filt)
             target=page.add_style_tag(content="""
               body::after{content:"";position:absolute;top:0;inset-inline:0;height:160vh;
                 z-index:8;pointer-events:none;background:repeating-linear-gradient(#000 0 25vh,#fff 25vh 50vh)}
             """)
-            for level in [0,.82,1]:
+            previous=[]
+            for level in [0,.5,.82,1]:
                 a=glass_pixels(level,0)
                 assert page.evaluate("""v=>["header",".player",".mobileNav"].every(s=>{
                     const css=getComputedStyle(document.querySelector(s));
                     const px=parseFloat(css.backdropFilter.split("blur(")[1]);
-                    return Math.abs(px-(7-5.4*v))<.01 && css.opacity==="1" &&
+                    return Math.abs(px-(1.6+(1-v)*(19-10*v)))<.015 && css.opacity==="1" &&
                       css.backdropFilter.startsWith("grayscale(1)");
                 })""",level)
                 b=glass_pixels(level,211)
                 diff=[round(abs(p-q),1) for p,q in zip(a,b)]
-                assert max(diff)<8 if level==0 else min(diff)>level*40, (level,a,b,diff)
+                assert min(diff)>15 and all(now>old for now,old in zip(diff,previous)),(level,diff,previous)
+                previous=diff
                 print("PASS scrolling behind header, player and navigation",level,diff)
             target.evaluate("e=>e.remove()")
             page.evaluate("()=>{scrollTo(0,0);document.documentElement.style.removeProperty('--clarity')}")
@@ -393,7 +422,7 @@ try:
             }""")
             assert page.evaluate("""()=>{
               const v=Number(document.querySelector('.clarityControl input').value)/100;
-              return ['header','.player','.mobileNav','.samplePlate'].every(sel=>{
+              return ['header','.player','.mobileNav','.samplePlate','dialog.materialSettings'].every(sel=>{
                 const el=document.querySelector(sel);
                 return +el.style.getPropertyValue('--clarity')===v &&
                   getComputedStyle(el).backdropFilter.includes('grayscale(1)');
@@ -441,6 +470,20 @@ try:
             button("Kính và chuyển động").click()
             expect(setting).to_have_value("100")
             expect(clarity).to_have_value(value)
+            for label,level in [("Siêu kính lỏng",100),("Kính mờ",0)]:
+                button(label).click()
+                expect(clarity).to_have_value(str(level))
+                expect(clarity).to_have_attribute("aria-valuetext",str(level)+"%")
+                assert page.evaluate("JSON.parse(localStorage.getItem('aura:material'))[0]")==level
+                assert page.evaluate("""max=>{
+                  const css=sel=>getComputedStyle(document.querySelector(sel));
+                  const blur=sel=>parseFloat(css(sel).backdropFilter.split("blur(")[1]);
+                  return blur('.samplePlate')===(max?0:19) &&
+                    blur('dialog.materialSettings')===(max?4:24) &&
+                    +css('.samplePlate .glassEdge').opacity===(max?1:0) &&
+                    ['header','.player','.mobileNav'].every(s=>blur(s)===(max?1.6:20.6));
+                }""",level)
+            print("PASS frosted and liquid shortcuts update all surfaces and persist")
             clarity.press("End")
             expect(clarity).to_have_value("100")
             clarity.press("Home")

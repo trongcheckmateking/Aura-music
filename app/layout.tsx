@@ -6,6 +6,7 @@ import "./navigation.css";
 import "./material.css";
 import "./pwa.css";
 import "./bars.css";
+import "./shelves.css";
 import "./preferences.css";
 import "./music-tools.css";
 import { LiquidInteractions } from "./liquid-glass";

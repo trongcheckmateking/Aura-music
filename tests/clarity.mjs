@@ -24,7 +24,8 @@ function bindings(t){
   const input=Object.assign(new EventTarget(),{style:style(),setAttribute(k,v){this[k]=v}});
   const readout={textContent:"82%"}, preview={style:style()};
   const header={style:style()},player={style:style()},nav={style:style()},caption={style:style()};
-  const surfaces=[preview,header,player,nav,caption];
+  const dialog={style:style()},mixPlate={style:style()};
+  const surfaces=[preview,header,player,nav,caption,dialog,mixPlate];
   const dispose=bindClarity(input,readout,surfaces,defaultClarity,n=>commits.push(n));
   const event=(type,obj=input)=>obj.dispatchEvent(new Event(type));
   const move=value=>{input.valueAsNumber=value;event("input")};
@@ -119,5 +120,7 @@ test("Offline cover captions reuse the saved transparency, including zero",()=>{
     apply({getItem:key=>key==="aura:material"?stored:null},{documentElement:{style}});
     assert.equal(style["--clarity"],want);
   }
-  assert.match(readFileSync("public/pwa/offline.css","utf8"),/calc\(1 - var\(--clarity,\.82\)\)/);
+  const offline=readFileSync("public/pwa/offline.css","utf8");
+  assert.match(offline,/calc\(\.62 - \.62 \* var\(--clarity,\.82\)\)/);
+  assert.ok(offline.includes("blur(calc((1 - var(--clarity,.82)) * (19px - 10px * var(--clarity,.82))))"));
 });

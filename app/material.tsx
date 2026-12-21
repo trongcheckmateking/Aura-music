@@ -89,7 +89,7 @@ export function GlassEdge({src, slide}: {src:string; slide?:number}) {
         <defs>
           <filter id={id} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
             <feImage href={map} x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="bevel" />
-            <feDisplacementMap in="SourceGraphic" in2="bevel" scale={slide===undefined ? 22 : 44}
+            <feDisplacementMap in="SourceGraphic" in2="bevel" scale={slide===undefined ? 24 : 46}
               xChannelSelector="R" yChannelSelector="G" result="bent" />
             <feColorMatrix in="bevel" type="matrix" result="rim"
               values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 1 0 0" />
@@ -149,7 +149,7 @@ export function MaterialSettings({src,title}:{src:string;title:string}) {
   useLayoutEffect(()=>{
     if(system.flat||!slider.current||!percent.current)return;
     const surfaces=Array.from(document.querySelectorAll<HTMLElement>(
-      "header:has(.topBar), .player.glass, .mobileNav.glass, .floatingLyrics.glass, .optic"
+      "header:has(.topBar), .glass.glass-surface, .optic"
     ));
     return bindClarity(slider.current,percent.current,surfaces,level,v=>change(v,still));
   },[level,still,system.flat,bounce]);
@@ -181,6 +181,10 @@ export function MaterialSettings({src,title}:{src:string;title:string}) {
         style={{"--pos":(system.flat ? 0 : level)+"%"} as CSSProperties}
         />
     </label>
+    <div className="glassLimits">
+      <button type="button" disabled={system.flat} onClick={()=>change(0,still)}>{t("Kính mờ")}</button>
+      <button type="button" disabled={system.flat} onClick={()=>change(100,still)}>{t("Siêu kính lỏng")}</button>
+    </div>
     <label className="clarityControl">
       <span className="between">{t("Độ nảy")} <strong>{system.still || still ? t("Đã tắt") : bounce+"%"}</strong></span>
       <input type="range" min="0" max="100" step="1" value={bounce}
