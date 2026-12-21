@@ -1,6 +1,7 @@
 // Run in an isolated local Workers runtime with disposable D1 and R2 bindings.
 import {execFileSync} from "node:child_process";
 import {upgradeFixture} from "./upgrade.mjs";
+import {mockProvider,searchBindings,testSources} from "./source-api.mjs";
 import {testStorage} from "./storage.mjs";
 import { Miniflare } from "miniflare";
 import { readFileSync, globSync } from "node:fs";
@@ -29,8 +30,9 @@ const mf = new Miniflare({
         compatibilityFlags: ["nodejs_compat"],
       }
     : { script: code + "\nexport default {fetch(req,e){return api(req,e)}}" }),
-  bindings: { AURA_ADMIN_IDS:"owner", AURA_CF_ACCOUNT_ID:"1".repeat(32), AURA_CF_ANALYTICS_TOKEN:"test-analytics-secret", AURA_MODERATOR_IDS: "reviewer", AURA_MODERATION_WEBHOOK:"https://mock.invalid/events" },
+  bindings: { ...searchBindings,AURA_ADMIN_IDS:"owner", AURA_CF_ACCOUNT_ID:"1".repeat(32), AURA_CF_ANALYTICS_TOKEN:"test-analytics-secret", AURA_MODERATOR_IDS: "reviewer", AURA_MODERATION_WEBHOOK:"https://mock.invalid/events" },
   outboundService:async request=>{
+    if(["youtube.googleapis.com","api.jamendo.com"].includes(new URL(request.url).hostname))return mockProvider(request);
     if(request.url==="https://api.cloudflare.com/client/v4/graphql"){
       assert.equal(request.headers.get("authorization"),"Bearer test-analytics-secret");
       const {query}=await request.json();
@@ -82,6 +84,7 @@ try {
   assert.equal((await req(null,"catalog?song=legacy-track")).songs[0]?.title,"Legacy Song");
   assert.equal((await req(null, "me")).authenticated, false);
   const cache=async (path,user="")=>(await mf.dispatchFetch("https://test.local/api/"+path,{headers:user?{"oai-authenticated-user-id":user}:{}})).headers.get("cache-control");
+  await testSources(req,db,cache);
   assert.match(await cache("catalog"),/public, max-age=30, s-maxage=60/);
   for(const path of ["catalog?liked=1","catalog?saved=legacy-track","catalog?personal=1"])assert.match(await cache(path),/private/);
   assert.match(await cache("catalog","one"),/no-store/);
@@ -477,6 +480,12 @@ try {
   assert.ok((await req("reviewer","moderation")).pending.some(s=>s.id===m.id));
   const {api} = await import("data:text/javascript;base64,"+Buffer.from(code).toString("base64"));
   assert.equal((await api(new Request("https://test.local/api/catalog"),{DB:db,AURA_DEMO:"1"}).then(r=>r.json())).songs.filter(s=>s.id.startsWith("aura-")).length,9);
+  const noKeys={DB:db,BUCKET:r2};
+  assert.deepEqual(await (await api(new Request("https://test.local/api/sources"),noKeys)).json(),{youtube:false,jamendo:false});
+  for(const name of ["youtube","jamendo"]){
+    const res=await api(new Request("https://test.local/api/sources/"+name,{method:"POST",headers:{"x-aura":"1"},body:JSON.stringify({q:"tên bài"})}),noKeys);
+    assert.equal(res.status,503);
+  }
   const ownerRequest=path=>new Request("https://test.local/api/"+path,{headers:{"oai-authenticated-user-id":"owner"}});
   const localSettings={DB:db,BUCKET:r2,AURA_ADMIN_IDS:"owner",AURA_RESERVED_BYTES:"9500000000"};
   const denied=await api(ownerRequest("admin/usage"),{DB:db,BUCKET:r2});

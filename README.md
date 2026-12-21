@@ -5,6 +5,14 @@
 Website tiếng Việt cho nghệ sĩ tự phát hành và người nghe tìm nhạc. Ứng dụng TypeScript dùng React và Vinext, API Worker cùng tên miền, D1 lưu hồ sơ và danh mục, R2 lưu tệp nhạc cùng ảnh.
 
 
+## Ba nguồn trong Khám phá
+
+- **AURA Originals** dùng danh mục đã duyệt. Người nghe có thể dùng EQ, danh sách phát và lưu từng bài hoặc cả album trong Thư viện. Khi danh mục trống, AURA dùng bộ mẫu để nghe thử.
+- **YouTube** mở trình phát chính thức. **Jamendo** mở tiện ích nhúng của Jamendo hoặc luồng nghe do API cung cấp. Hai nguồn chỉ dùng trực tuyến, tách khỏi danh sách phát, lượt nghe, kho nhạc và bộ nhớ ngoại tuyến của AURA.
+- Chọn nguồn và gõ tên không dấu để lọc tuyển chọn. Có thể dán liên kết chia sẻ vào ô tìm kiếm. Khi có cấu hình phía máy chủ, chọn **Tìm tại đây** hoặc nhấn Enter để gửi truy vấn đến nguồn đã chọn. **Tìm trên** mở trang của dịch vụ. Quyền phát phụ thuộc bản nhạc, khu vực và thiết bị.
+
+Xem [cách bật tìm kiếm và kiểm soát hạn mức](docs/SOURCES.md).
+
 ## Android ngoại tuyến
 
 [AURA Mint 1.2.0](android/README.md) là bản cài song song cho Android 8 trở lên, dành cho người muốn nghe tệp từ máy. Trình phát dùng MediaSession, có điều khiển màn hình khóa, bộ chỉnh âm, hẹn giờ và tuyển tập. Dữ liệu lưu trên máy. APK không xin quyền Internet. Mỗi bản thử do GitHub Actions dựng dùng một khóa tạm. Không phát hành bản thử này lên cửa hàng. Xem hướng dẫn trong thư mục Android để dùng khóa riêng khi phát hành các bản cập nhật.

@@ -77,3 +77,9 @@ Giới hạn mỗi phút theo thao tác gồm sửa hồ sơ 12, ảnh 12, yêu 
 | Công bố | Chủ sở hữu xác nhận vị trí phát hành, danh tính/giấy phép, dữ liệu khai báo và bản dựng ký. Việc duyệt do Apple/Google quyết định. |
 
 Đối chiếu thêm với [Apple App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/), [Google Play nội dung người dùng](https://support.google.com/googleplay/android-developer/answer/9876937), [Google Play xóa tài khoản](https://support.google.com/googleplay/android-developer/answer/13327111), [Google Play API mục tiêu](https://support.google.com/googleplay/android-developer/answer/11926878), [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/), [OWASP MASVS](https://mas.owasp.org/MASVS/).
+
+## Nguồn ngoài trên web
+
+- Kiểm tra [cấu hình máy chủ và hạn mức tìm kiếm](SOURCES.md), điều khoản, quyền riêng tư, giới hạn khu vực và quyền phát từng nội dung. Xác nhận điều kiện phi thương mại với Jamendo hoặc có thỏa thuận phù hợp trước khi khai thác thương mại.
+- Thử tìm bằng tên, dán URL, tắt mạng và mở trang gốc. Kiểm tra cả tình huống không có khóa, hết lượt tìm và video từ chối nhúng. Kiểm tra trên trình duyệt và PWA thật, đặc biệt khi có trình chặn nội dung.
+- Hai nguồn trực tuyến không đi vào bản APK ngoại tuyến. Đánh giá lại chính sách từng nền tảng nếu tích hợp trong ứng dụng di động.

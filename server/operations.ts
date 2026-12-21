@@ -57,6 +57,11 @@ export async function limitWrite(req:Request,db:D1Database,uid:string,op:string,
   const bucket=op==="upload"&&!id?"create":op;
   await charge(db,await subject(req,db,uid),bucket,quotas[bucket],1,60000,now);
 }
+// Charge only explicit third-party searches, never local filtering, links, or playback.
+export async function limitExternal(req:Request,db:D1Database,uid:string,provider:string,limit:number,now:number){
+  await charge(db,await subject(req,db,uid),"source:"+provider,6,1,60000,now);
+  await charge(db,"global","source-day:"+provider,limit,1,86400000,now);
+}
 export async function bandwidth(req:Request,db:D1Database,uid:string,bytes:number,now:number,configured?:string){
   const n=Number(configured);
   const limit=Number.isSafeInteger(n)&&n>0?n:1073741824;

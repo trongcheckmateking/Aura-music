@@ -11,6 +11,10 @@
 
 Hai cửa hàng cộng lại là 124 USD năm đầu, 99 USD/năm sau nếu giữ mức phí này. Nếu dùng Workers Paid ở mức tối thiểu 5 USD/tháng suốt năm, cộng 60 USD/năm. APK và ứng dụng cửa hàng vẫn cần máy chủ để nghe nhạc trực tuyến.
 
+## Tìm kiếm trên nguồn nhạc ngoài
+
+Cấu hình riêng từng nguồn theo [hướng dẫn YouTube và Jamendo](SOURCES.md). Luồng phát không đi qua R2. Mỗi truy vấn API dùng tài nguyên Worker và D1 cho giới hạn sử dụng. Kiểm tra hạn mức ở từng nhà cung cấp trước khi bật cho nhiều người.
+
 ## Đưa web lên Cloudflare riêng
 
 1. Chuẩn bị môi trường thử tách khỏi dữ liệu thật. Dùng Node 24, FFmpeg và các lệnh ở [README](../README.md). `node scripts/local-demo.mjs` tạo dữ liệu mẫu và cấu hình local. `vite.config.ts` có sẵn tên tài nguyên local và UUID giả. Trong cấu hình dành riêng cho môi trường triển khai, trỏ `DB` đến đúng D1, `BUCKET` đến R2 **Standard** riêng tư và đặt tên Worker. Giữ `nodejs_compat`. Kiểm tra lại cấu hình sau mỗi lần build. Không công khai bucket hoặc dùng trực tiếp cấu hình local để triển khai.

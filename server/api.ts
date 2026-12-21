@@ -9,6 +9,7 @@ import {
 } from "../lib/music";
 import {bandwidth,limitWrite,Limited,notify} from "./operations";
 import { library } from "./library";
+import { configured,searchOnline } from "./sources";
 import { metadata, invalidateAssets, assetCache, vary } from "./metadata";
 import { types, info, tag, byteRange, ensure, Failure } from "./audio";
 import { isAllowedWrite } from "./request-policy";
@@ -115,6 +116,12 @@ async function handle(req: Request, env:Bindings, metrics:RequestCounts) {
       "SELECT handle,name,bio,avatar,deleting,suspended FROM artists WHERE uid=?",
       uid,
     ).first<Profile & { deleting: number | null; suspended: number | null }>();
+  if(op==="sources"){
+    if(method==="GET" && url.pathname==="/api/sources")return json(configured(env));
+    ensure(method==="POST" && (id==="youtube"||id==="jamendo") && url.pathname==="/api/sources/"+id,nf,404);
+    ensure(isAllowedWrite(req),"Yêu cầu bị từ chối.",403);
+    return json(await searchOnline(req,env,uid,id,await body(req),now));
+  }
   if(!get && op!=="admin" && (uid || op==="plays" || op==="copyright") && isAllowedWrite(req))
     await limitWrite(req,db,uid,op,id,now);
   if(op==="admin"){

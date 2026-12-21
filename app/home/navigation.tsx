@@ -5,12 +5,17 @@ import type {HomeProps} from "./use-aura";
 import { Compass, Library, Search, X, UserRound } from "lucide-react";
 import { signIn } from "@/app/dialogs";
 import { ThemeToggle } from "@/app/theme-toggle";
+import {go} from "@/lib/routes";
+import {parseSourceLink,sourceNames} from "@/lib/sources";
 import { GlassNav } from "@/app/liquid-glass";
 import { Icon, Portrait } from "./shared";
 
 export function Navigation({view}:HomeProps){
   const t=useText();
-  const { query, setQuery, searchRef, liked, search } = view.navigation;
+  const { query, setQuery, searchRef, liked, search, sources, isHome, isSearch } = view.navigation;
+  const value=sources.online?sources.draft:query;
+  const write=sources.online?sources.input:search;
+  const label=sources.online?sourceNames[sources.source]+" · "+t("Tên bài hoặc liên kết"):t("Tìm bài hát, nghệ sĩ");
 
   const { account, loaded, me, needProfile } = view.account;
 
@@ -50,31 +55,40 @@ export function Navigation({view}:HomeProps){
             role="search"
             onSubmit={(e) => {
               e.preventDefault();
-              search(query);
+              if(sources.online)sources.submit();else search(query);
               searchRef.current?.blur();
             }}
           >
             <Search />
             <input
-              value={query}
+              value={value}
               ref={searchRef}
-              placeholder={t("Tìm bài hát, nghệ sĩ…")}
+              placeholder={sources.online?label:t("Tìm bài hát, nghệ sĩ…")}
               autoComplete="off"
-              maxLength={120}
-              aria-label={t("Tìm bài hát, nghệ sĩ")}
-              onChange={(e) => search(e.target.value)}
+              maxLength={sources.online?2048:120}
+              enterKeyHint="search"
+              aria-label={label}
+              onPaste={e=>{
+                const raw=e.clipboardData.getData("text").trim();
+                if(!parseSourceLink(raw))return;
+                e.preventDefault();
+                if(!isHome&&!isSearch)go("home");
+                sources.input(raw);
+                window.scrollTo(0,0);
+              }}
+              onChange={(e) => write(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Escape") {
-                  search("");
+                  write("");
                   searchRef.current?.blur();
                 }
               }}
             />
-            {query && (
+            {value && (
               <Icon
                 name={t("Xóa tìm kiếm")}
                 click={() => {
-                  search("");
+                  write("");
                   searchRef.current?.focus();
                 }}
               >

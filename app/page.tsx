@@ -1,6 +1,7 @@
 "use client";
 
 import { useAura } from "./home/use-aura";
+import { MusicSources } from "./home/music-sources";
 import { Navigation } from "./home/navigation";
 import { AccountPage } from "./home/account";
 import { Discover } from "./home/discover";
@@ -17,10 +18,11 @@ export default function Home() {
       <Navigation view={view} />
       <main key={view.section} className="shell sectionMotion">
         <AccountPage view={view} />
-        <Discover view={view} />
+        <MusicSources view={view} />
+        {!view.navigation.sources.online&&<Discover view={view} />}
         <ArtistPage view={view} />
         <TrackPage view={view} />
-        <Results view={view} />
+        {!view.navigation.sources.online&&<Results view={view} />}
       </main>
       <Player view={view} />
       <Panels view={view} />

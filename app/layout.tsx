@@ -10,6 +10,7 @@ import "./shelves.css";
 import "./preferences.css";
 import "./music-tools.css";
 import "./albums.css";
+import "./sources.css";
 import { LiquidInteractions } from "./liquid-glass";
 import { Preferences } from "./preferences";
 export const metadata: Metadata = {

@@ -6,6 +6,8 @@ export default function Terms() {
     <h2>Chỉ gửi nội dung mà bạn có quyền sử dụng</h2>
     <p>Bạn cần có quyền đối với tác phẩm, bản ghi, ảnh bìa và mọi đoạn âm thanh của người khác xuất hiện trong bài. Việc có thể tải hoặc nghe một bài ở nơi khác không đồng nghĩa được phép đăng lại. Hãy giữ tài liệu chứng minh quyền và ghi công nếu giấy phép yêu cầu.</p>
     <p>Khi gửi bài, bạn cho phép AURA lưu bản thu và ảnh bìa, xem xét trước khi công khai, tạo bản nén, truyền phát bài đã duyệt và cho người nghe lưu bản ngoại tuyến trên thiết bị. Hãy kiểm tra quyền cho từng hình thức sử dụng trước khi gửi. Việc này không chuyển quyền sở hữu của bạn.</p>
+    <h2>Nguồn nhạc trực tuyến</h2>
+    <p>Khi dùng các tính năng YouTube trong AURA, bạn đồng ý chịu sự ràng buộc của <a href="https://www.youtube.com/t/terms">Điều khoản dịch vụ YouTube</a>. Với Jamendo, áp dụng <a href="https://www.jamendo.com/legal/terms-of-use">Điều khoản Jamendo</a> và giấy phép của từng bản thu. Các liên kết này chỉ dùng để nghe trực tuyến. Bạn cần có quyền riêng để đăng lại một bản thu.</p>
     <h2>An toàn nội dung</h2>
     <p>Không đăng nội dung xâm phạm bản quyền, mạo danh, quấy rối, đe dọa, công khai dữ liệu riêng tư hoặc nội dung trái pháp luật. Người nghe có thể báo cáo bài hoặc nghệ sĩ và chặn nghệ sĩ. AURA có thể từ chối hoặc ẩn nội dung khi xử lý báo cáo.</p>
     <h2>Khiếu nại và yêu cầu gỡ bản quyền</h2>

@@ -729,6 +729,65 @@ try:
             box.get_by_role("button",name="Phát ngay").tap()
             expect(g.locator("footer .songTitle")).to_have_text("Bài thử 2")
             g.wait_for_function("document.querySelector('audio[data-current]').currentTime>0.1")
+            # Real API paths in an isolated Worker without keys. Replace only third-party frames.
+            frame_calls=[]
+            def local_provider_frame(route):
+                frame_calls.append(route.request.url)
+                route.fulfill(content_type="text/html",body="<p>Provider fixture</p>")
+            g.route("https://www.youtube-nocookie.com/**",local_provider_frame)
+            g.route("https://widgets.jamendo.com/**",local_provider_frame)
+            gb=lambda title:g.get_by_role("button",name=title,exact=True)
+            g.locator("a[data-glass-tab]:visible").filter(has_text="Khám phá").first.click()
+            expect(gb("AURA Originals")).to_have_attribute("aria-pressed","true")
+            gb("YouTube").tap()
+            field=g.locator("header .search input")
+            field.fill("buoc qua mua")
+            expect(g.locator(".streamLine")).to_have_count(1)
+            expect(g.locator(".streamLine")).to_contain_text("Bước qua mùa cô đơn")
+            assert frame_calls==[]
+            assert not any("buoc qua" in u+b or "/sources/youtube" in u for m,u,b in requests)
+            assert "buoc" not in g.url
+            for width in [320,390,1024,360]:
+                g.set_viewport_size({"width":width,"height":760})
+                assert g.evaluate("document.documentElement.scrollWidth<=innerWidth+1")
+            g.locator(".streamPlay").tap()
+            expect(box.locator("iframe")).to_have_attribute("src","https://www.youtube-nocookie.com/embed/n6Pnzi6r9NU?playsinline=1&autoplay=0")
+            assert box.locator("iframe").evaluate("e=>e.clientHeight>=200 && e.clientWidth>=200")
+            assert "encrypted-media" in box.locator("iframe").get_attribute("allow")
+            assert box.locator("iframe").get_attribute("referrerpolicy")=="strict-origin-when-cross-origin"
+            g.wait_for_function("Array.from(document.querySelectorAll('audio')).every(e=>e.paused)")
+            expect(box.get_by_text("Tải cả album")).to_have_count(0)
+            gb("Đóng").click()
+            expect(g.locator("iframe")).to_have_count(0)
+            field.fill("https://evil.invalid/track/123")
+            expect(g.locator(".streamPlay")).to_have_count(0)
+            field.fill("https://www.jamendo.com/track/1848357?secret=ignore")
+            expect(gb("Jamendo")).to_have_attribute("aria-pressed","true")
+            field.press("Enter")
+            expect(box.locator("iframe")).to_have_attribute("src","https://widgets.jamendo.com/v3/track/1848357?autoplay=0&layout=standard&theme=dark&tracklist=true")
+            assert not any("secret=ignore" in u+b for m,u,b in requests)
+            gb("Đóng").tap()
+            gb("AURA Originals").tap()
+            expect(g.locator(".filterStrip").first).to_be_visible()
+            # Explicit search with synthetic provider configuration, never real credentials.
+            g.route("**/api/sources",lambda r:r.fulfill(json={"youtube":True,"jamendo":True}))
+            upstream=[]
+            def search_fixture(route):
+                upstream.append(route.request.post_data_json)
+                route.fulfill(json={"provider":"jamendo","items":[{"provider":"jamendo","id":"320","kind":"track","artist":"Example","title":"Demo","stream":"https://prod-1.storage.jamendo.com/?trackid=320"}]})
+            g.route("**/api/sources/jamendo",search_fixture)
+            gb("Jamendo").tap()
+            field.fill("đàn")
+            expect(gb("Tìm tại đây")).to_be_visible()
+            assert upstream==[]
+            gb("Tìm tại đây").tap()
+            expect(g.locator(".streamLine")).to_contain_text("Demo")
+            assert upstream==[{"q":"đàn"}]
+            g.locator(".streamPlay").tap()
+            expect(box.locator("audio")).to_have_attribute("controlslist","nodownload")
+            expect(box.locator("a")).to_have_attribute("href","https://www.jamendo.com/track/320")
+            gb("Đóng").tap()
+            print("PASS 3 sources, private local filtering, explicit API search, safe embeds, no overlapping playback")
             guest.close()
             print("PASS guest playlist preview and playback without uploading the source list")
             ctx.set_offline(True)

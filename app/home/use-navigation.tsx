@@ -1,5 +1,6 @@
 "use client";
 
+import {useSources} from "./use-sources";
 import type {AlbumRequest} from "@/lib/albums";
 import { linkFor, go, path, navigate } from "@/lib/routes";
 import { useState, useRef, useEffect } from "react";
@@ -26,6 +27,7 @@ type Modal =
   | null;
 
 export function useNavigation() {
+  const sources=useSources();
   const [route, setRoute] = useState("home"),
     [query, setQuery] = useState(""),
     [version, reload] = useState(0);
@@ -56,6 +58,7 @@ export function useNavigation() {
       const install = path() === "install";
       const p = install ? "personal" : path();
       if (location.hash || install) history.replaceState(null,"",linkFor(p)+location.search);
+      sources.reset();
       setRoute(p);
       setQuery(p.startsWith("search/") ? p.slice(7) : "");
       close();
@@ -96,6 +99,6 @@ export function useNavigation() {
     );
     setRoute(slug);
   };
-  return { album,showAlbum,libraryTab,setLibraryTab,route, query, setQuery, version, modal, open, selected, select, share, error, setError, notice, say, reportedArtist, setReportedArtist, searchRef, isHome, artist, isSong, isSearch, liked, personal, close, refresh, openArtist, sharing, search };
+  return { sources,album,showAlbum,libraryTab,setLibraryTab,route, query, setQuery, version, modal, open, selected, select, share, error, setError, notice, say, reportedArtist, setReportedArtist, searchRef, isHome, artist, isSong, isSearch, liked, personal, close, refresh, openArtist, sharing, search };
 }
 export type Navigation = ReturnType<typeof useNavigation>;
