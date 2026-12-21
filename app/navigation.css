@@ -64,7 +64,6 @@ nav.mobileNav.glass {
 .glassNav > a[data-glass-tab] svg {
   transition:transform 250ms var(--glass-spring);
 }
-.glassNav:not([data-lens-drag]) > a[data-glass-tab]:active svg {transform:scale(.89);}
 .glassNav[data-lens-drag], .glassNav[data-lens-drag] > a {cursor:grabbing;}
 .glassNav[data-lens-drag] > a[aria-current] {color:var(--glass-secondary);}
 .glassNav:not([data-lens-drag]) > a[aria-current], .glassNav[data-lens-drag] > a[data-lens-target] {
@@ -141,7 +140,7 @@ nav.mobileNav.glass {
   100% {transform:none;}
 }
 @media(prefers-reduced-motion:no-preference) {
-  :root:not([data-motion="reduce"]) .glassNav[data-lens-ready]:not([data-lens-drag]) > a[aria-current] svg {
+  :root:not([data-motion="reduce"]) .glassNav[data-lens-ready]:not([data-lens-drag]) > a[aria-current]:focus-visible svg {
     animation:tabBounce .46s ease-out;
   }
 }

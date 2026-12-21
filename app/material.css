@@ -18,16 +18,25 @@
 :root :is(header:has(.topBar),.player.glass,.mobileNav.glass,.floatingLyrics.glass,.optic) {
   --glass-base:rgb(0 0 0 / calc(1 - var(--clarity)));
   --glass-bg:linear-gradient(141deg,#ffffff09,transparent 40%,#ffffff03 72%,#ffffff09);
-  --glass-filter:grayscale(1) blur(calc(7px - 7px * var(--clarity))) brightness(.4);
+  --glass-blur:calc(7px - 7px * var(--clarity));
+  --glass-filter:grayscale(1) blur(var(--glass-blur)) brightness(.4);
   --glass-secondary:#f6f6f6;
   --glass-ink-shadow:0 1px 3px #000c;
 }
 :root[data-theme="light"] :is(header:has(.topBar),.player.glass,.mobileNav.glass,.floatingLyrics.glass,.optic) {
   --glass-base:rgb(255 255 255 / calc(1 - var(--clarity)));
   /* Lift black to gray without reversing the direction of highlights. */
-  --glass-filter:grayscale(1) blur(calc(7px - 7px * var(--clarity))) invert(1) brightness(.45) invert(1);
+  --glass-filter:grayscale(1) blur(var(--glass-blur)) invert(1) brightness(.45) invert(1);
   --glass-secondary:#161616;
   --glass-ink-shadow:0 1px 3px #ffffffe6;
+}
+/* On narrow screens the controls sit directly on top of song titles.
+   Soften just that backdrop, including when the fill is fully transparent.
+   No extra filter layers on the search input or individual tabs. */
+@media (max-width:1000px) {
+  :root :is(header:has(.topBar),.player.glass,.mobileNav.glass,.floatingLyrics.glass) {
+    --glass-blur:calc(7px - 5.4px * var(--clarity));
+  }
 }
 :root :is(.player,.mobileNav).glass {
   --glass-rim:var(--glass-depth);

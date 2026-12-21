@@ -1,4 +1,5 @@
 import "./clarity.mjs";
+import "./bars.mjs";
 import {follow,rimField,lensShape,rebound,defaultBounce,releaseFrames} from "../app/optics.ts";
 import assert from "node:assert/strict";
 import {test} from "node:test";

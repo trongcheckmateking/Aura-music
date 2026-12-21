@@ -27,16 +27,13 @@ export function Navigation({view}:HomeProps){
           window.scrollTo(0, 0);
         }}
       >
-        <Compass />
-        {t("Khám phá")}
+        <span className="tabFace"><Compass />{t("Khám phá")}</span>
       </a>
       <a href="/thu-vien" data-glass-tab draggable={false} aria-current={liked ? "page" : undefined}>
-        <Library />
-        {t("Thư viện")}
+        <span className="tabFace"><Library />{t("Thư viện")}</span>
       </a>
       <a href="/ca-nhan" data-glass-tab draggable={false} aria-current={section === "personal" ? "page" : undefined}>
-        <UserRound />
-        {t("Cá nhân")}
+        <span className="tabFace"><UserRound />{t("Cá nhân")}</span>
       </a>
     </>
   );

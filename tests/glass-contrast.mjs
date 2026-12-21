@@ -47,6 +47,10 @@ const filtered=(theme,art)=>{
 };
 const neutral=values=>assert.ok(values[0]===values[1]&&values[1]===values[2],"colored glass: "+values);
 const white=[255,255,255],black=[0,0,0];
+const wide=rule(material,":root :is(header:has(.topBar),.player.glass,.mobileNav.glass,.floatingLyrics.glass,.optic)");
+const compact=rule(material.split("@media (max-width:1000px)")[1],":root :is(header:has(.topBar),.player.glass,.mobileNav.glass,.floatingLyrics.glass)");
+assert.match(prop(wide,"glass-blur"),/^calc\(7px - 7px \* var\(--clarity\)\)$/);
+assert.match(prop(compact,"glass-blur"),/^calc\(7px - 5\.4px \* var\(--clarity\)\)$/);
 for(const [name,theme,art,prefix] of [
   ["dark",dark,white,":root "],["light",light,black,':root[data-theme="light"] ']
 ]){
@@ -58,7 +62,7 @@ for(const [name,theme,art,prefix] of [
   const tint=rgb(prop(photo,"photo-frost").match(/#[0-9a-f]{8}/i)[0]);
   const sheen=rgb(prop(rule(material,":root :is(header:has(.topBar),.player.glass,.mobileNav.glass,.floatingLyrics.glass,.optic)"),"glass-bg").match(/#[0-9a-f]{8}/i)[0]);
   for(const color of [glint,tint,sheen])neutral(color);
-  assert.match(prop(dock,"glass-filter"),/blur\(calc\(7px - 7px \* var\(--clarity\)\)\)/);
+  assert.match(prop(dock,"glass-filter"),/blur\(var\(--glass-blur\)\)/);
   assert.match(prop(dock,"glass-base"),/calc\(1 - var\(--clarity\)\)/);
   let lowest=Infinity;
   for(let i=0;i<=1000;i++){

@@ -215,6 +215,12 @@ try:
             """)
             for level in [0,.82,1]:
                 a=glass_pixels(level,0)
+                assert page.evaluate("""v=>["header",".player",".mobileNav"].every(s=>{
+                    const css=getComputedStyle(document.querySelector(s));
+                    const px=parseFloat(css.backdropFilter.split("blur(")[1]);
+                    return Math.abs(px-(7-5.4*v))<.01 && css.opacity==="1" &&
+                      css.backdropFilter.startsWith("grayscale(1)");
+                })""",level)
                 b=glass_pixels(level,211)
                 diff=[round(abs(p-q),1) for p,q in zip(a,b)]
                 assert max(diff)<8 if level==0 else min(diff)>level*40, (level,a,b,diff)
@@ -223,6 +229,71 @@ try:
             page.evaluate("()=>{scrollTo(0,0);document.documentElement.style.removeProperty('--clarity')}")
             page.mouse.move(12,146)
             expect(page.locator(".auraLight")).not_to_be_visible()
+            # A long shell keeps this independent of fixture song count. Exercise
+            # the real sticky header, safe area offsets, focus and audio events.
+            spacer=page.add_style_tag(content="main.shell{min-height:230vh!important}")
+            def scroll_to(y):
+                page.evaluate("""async y=>{
+                  scrollTo(0,y);
+                  await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));
+                  if(scrollY!==y)throw Error("unreachable test offset "+y);
+                }""",y)
+            def check_bars(hidden,playing=False):
+                page.wait_for_function("""([hidden,playing])=>{
+                  const rect=s=>document.querySelector(s).getBoundingClientRect();
+                  const h=rect("header"), n=rect(".mobileNav"), p=rect("footer.player");
+                  return document.documentElement.hasAttribute("data-bars-hidden")===hidden &&
+                    (hidden ? h.bottom<=0 && n.top>=innerHeight &&
+                      (playing ? Math.abs(innerHeight-p.bottom-12)<1 : p.top>=innerHeight)
+                     : Math.abs(h.top)<1 && Math.abs(innerHeight-n.bottom-12)<1 &&
+                       Math.abs(n.top-p.bottom-8)<1);
+                }""",arg=[hidden,playing])
+            scroll_to(180)
+            check_bars(False)
+            page.emulate_media(reduced_motion="no-preference")
+            scroll_to(0)
+            scroll_to(260)
+            check_bars(True)
+            scroll_to(255)
+            check_bars(True)
+            scroll_to(245)
+            check_bars(False)
+            field=page.locator("header .search input")
+            field.focus()
+            scroll_to(370)
+            check_bars(False)
+            field.blur()
+            scroll_to(450)
+            check_bars(True)
+            page.keyboard.press("Tab")
+            check_bars(False)
+            scroll_to(0)
+            footer=page.locator("footer.player")
+            footer.get_by_role("button",name="Phát",exact=True).tap()
+            pause=footer.get_by_role("button",name="Tạm dừng",exact=True)
+            expect(pause).to_be_visible()
+            scroll_to(260)
+            check_bars(True,True)
+            pause.tap()
+            expect(footer.get_by_role("button",name="Phát",exact=True)).to_be_visible()
+            check_bars(False)
+            scroll_to(390)
+            check_bars(True)
+            page.set_viewport_size({"width":1180,"height":844})
+            scroll_to(0)
+            scroll_to(335)
+            assert page.evaluate("""() => !document.documentElement.hasAttribute("data-bars-hidden") &&
+              document.querySelector("header").getBoundingClientRect().top===0 &&
+              document.querySelector("footer.player").getBoundingClientRect().bottom<=innerHeight""")
+            page.set_viewport_size({"width":390,"height":844})
+            scroll_to(0)
+            scroll_to(290)
+            check_bars(True)
+            page.emulate_media(reduced_motion="reduce")
+            check_bars(False)
+            scroll_to(0)
+            spacer.evaluate("e=>e.remove()")
+            print("PASS compact scroll, reversal, search and keyboard focus, docked playback, desktop and reduced motion")
             rail.locator("a").last.tap()
             settled(2)
             button("Đăng nhạc").tap()
@@ -437,7 +508,17 @@ try:
                 x,y=center(i)
                 touch.send("Input.dispatchTouchEvent",{"type":kind,"touchPoints":[] if kind=="touchEnd" else [{"x":x,"y":y}]})
             finger("touchStart",1)
+            expect(rail.locator("a").nth(1)).to_have_attribute("data-tab-contact","true")
+            page.wait_for_function("""()=>{
+              const a=document.querySelector(".mobileNav [data-tab-contact]");
+              const face=a.querySelector(".tabFace");
+              const box=a.getBoundingClientRect(), inner=face.getBoundingClientRect();
+              return +getComputedStyle(a,"::before").opacity>.8 &&
+                inner.y+inner.height/2 < box.y+box.height/2-1;
+            }""")
             finger("touchMove",2)
+            expect(rail.locator("[data-tab-contact]")).to_have_count(0)
+            print("PASS raised tab face, contact reflection and release on drag")
             expect(page).to_have_url(origin+"/ca-nhan")
             expect(button("Cài đặt")).to_be_visible()
             finger("touchMove",1)

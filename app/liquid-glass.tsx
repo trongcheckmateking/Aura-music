@@ -3,6 +3,7 @@ import {useText} from "@/app/preferences";
 
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 
+import { bindBars } from "./bars";
 import { follow, lensShape, rebound, releaseFrames } from "./optics";
 import { attachLight } from "./pointer-light";
 import { tabSession } from "@/lib/routes";
@@ -18,6 +19,11 @@ export function GlassNav({ children, current, mobile = false }: {
   const beam = useRef<HTMLSpanElement>(null);
   const update = useRef<() => void>(() => {});
 
+  // One controller per home page. Both rails exist at all breakpoints.
+  useEffect(() => {
+    if (mobile) return bindBars(motionOff);
+  }, [mobile]);
+
   useLayoutEffect(() => {
     const root = nav.current, indicator = beam.current;
     if (!root || !indicator) return;
@@ -32,6 +38,12 @@ export function GlassNav({ children, current, mobile = false }: {
     };
     let drag: Drag | null = null;
     let marked: HTMLAnchorElement | undefined;
+    let contact: HTMLAnchorElement | undefined;
+    let tap: Animation | undefined;
+    function releaseContact(){
+      if(contact)delete contact.dataset.tabContact;
+      contact=undefined;
+    }
 
     // Measure only on resize or pointer-down. Animated frames never need a layout read.
     let stops: number[] = [];
@@ -112,6 +124,7 @@ export function GlassNav({ children, current, mobile = false }: {
     const schedule = () => { if (!frame) frame = requestAnimationFrame(paint); };
     const cancel = () => {
       drag?.session?.finish(false);
+      releaseContact();
       drag = null;
       root.removeAttribute("data-lens-drag");
       schedule();
@@ -134,13 +147,19 @@ export function GlassNav({ children, current, mobile = false }: {
       const origin = links.findIndex(link => link.contains(e.target as Node));
       if (origin < 0) return;
       const rail = root.getBoundingClientRect();
+      const boxes = links.map(link=>link.getBoundingClientRect());
+      const box = boxes[origin];
+      if(!box.width || !box.height)return;
+      tap?.cancel();
+      releaseContact();
+      contact=links[origin];
+      contact.style.setProperty("--tab-contact-x",100*(e.clientX-box.left)/box.width+"%");
+      contact.style.setProperty("--tab-contact-y",100*(e.clientY-box.top)/box.height+"%");
+      contact.dataset.tabContact="true";
       drag = {
         pointer:e.pointerId, x:e.clientX, y:e.clientY, origin, offset:0,
         active:false, target:origin, rail,
-        centers:links.map(link => {
-          const box = link.getBoundingClientRect();
-          return box.left + box.width/2;
-        })
+        centers:boxes.map(box=>box.left+box.width/2)
       };
       schedule();
     };
@@ -149,8 +168,9 @@ export function GlassNav({ children, current, mobile = false }: {
       if (!g || e.pointerId !== g.pointer) return;
       const dx = e.clientX - g.x, dy = Math.abs(e.clientY - g.y);
       if (!g.active) {
-        if (dy > 9 && dy > Math.abs(dx)) { cancel(); return; }
+        if (dy > 9 && dy > Math.abs(dx)) { suppressClick=true; cancel(); return; }
         if (Math.abs(dx) < 7 || Math.abs(dx) <= dy) return;
+        releaseContact();
         g.active = true;
         g.session = tabSession();
         root.dataset.lensDrag = "true";
@@ -176,6 +196,16 @@ export function GlassNav({ children, current, mobile = false }: {
         // A very short tap can finish between frames. Seed the release so
         // it still feels tactile, without waiting to process navigation.
         pressure = {x:Math.max(.62,pressure.x),speed:-1.5};
+        const icon=contact?.querySelector("svg");
+        if(icon?.animate && !g.active && contact?.contains(e.target as Node)){
+          const amount=bounceLevel();
+          tap=icon.animate([
+            {scale:".94"},
+            {scale:String(1+.13*amount),offset:.34},
+            {scale:String(1-.026*amount),offset:.65},
+            {scale:"1"}
+          ],{duration:295,easing:"ease-out"});
+        }
       }
       if (g.active && e.type === "pointerup") {
         move(e);
@@ -221,6 +251,8 @@ export function GlassNav({ children, current, mobile = false }: {
     return () => {
       cancelAnimationFrame(frame);
       cancelAnimationFrame(ready);
+      tap?.cancel();
+      releaseContact();
       observer.disconnect();
       root.removeEventListener("lostpointercapture",lost);
       root.removeEventListener("dragstart", stopNativeDrag);
@@ -263,7 +295,7 @@ export function LiquidInteractions() {
     };
     let active: HTMLElement | null = null;
     let captured = 0;
-    let frame = 0, scrollFrame = 0;
+    let frame = 0;
     let nextX = 50, nextY = 50;
     let hitBounds: DOMRect | null = null;
     const locate = (target: EventTarget | null) => target instanceof Element ? target.closest<HTMLElement>(lensSelector) : null;
@@ -347,22 +379,7 @@ export function LiquidInteractions() {
     const settings = new MutationObserver(sync);
     settings.observe(document.documentElement,{attributes:true,attributeFilter:["data-motion"]});
     preference.addEventListener("change",sync);
-    const header = document.querySelector("header");
-    const scroll = () => {
-      hitBounds = null;
-      if (scrollFrame) return;
-      scrollFrame=requestAnimationFrame(() => {
-        scrollFrame=0;
-        const player=document.querySelector<HTMLElement>(".player");
-        if (!player) return;
-        const mode=window.scrollY>20 ? "true" : "false";
-        if (player.dataset.overContent!==mode) {
-          player.dataset.overContent=mode;
-          if (header) header.dataset.overContent=mode;
-        }
-      });
-    };
-    scroll();
+    const scroll = () => { hitBounds=null; };
     document.addEventListener("pointerleave",stop);
     document.addEventListener("pointerdown",down,{passive:true});
     document.addEventListener("pointermove",move,{passive:true});
@@ -371,7 +388,7 @@ export function LiquidInteractions() {
     window.addEventListener("blur",stop);
     window.addEventListener("scroll",scroll,{passive:true});
     return () => {
-      stop(); light.dispose(); cancelAnimationFrame(scrollFrame);
+      stop(); light.dispose();
       settings.disconnect();
       preference.removeEventListener("change",sync);
       document.removeEventListener("pointerleave",stop);
