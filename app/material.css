@@ -403,7 +403,8 @@ dialog.listening[open] {animation:none;transform-origin:center;}
   .cards .release {aspect-ratio:1;}
 }
 @media(max-width:470px) and (max-height:795px) {
-  header .topBar {padding-block:9px 6px;row-gap:8px;}
+  header {--search-gap:8px;}
+  header .topBar {padding-block:9px 6px;}
   main.shell {padding-top:8px;}
   .spotlight {
     padding-top:86px;

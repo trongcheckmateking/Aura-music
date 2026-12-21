@@ -238,62 +238,106 @@ try:
                   await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));
                   if(scrollY!==y)throw Error("unreachable test offset "+y);
                 }""",y)
-            def check_bars(hidden,playing=False):
-                page.wait_for_function("""([hidden,playing])=>{
-                  const rect=s=>document.querySelector(s).getBoundingClientRect();
-                  const h=rect("header"), n=rect(".mobileNav"), p=rect("footer.player");
-                  return document.documentElement.hasAttribute("data-bars-hidden")===hidden &&
-                    (hidden ? h.bottom<=0 && n.top>=innerHeight &&
-                      (playing ? Math.abs(innerHeight-p.bottom-12)<1 : p.top>=innerHeight)
-                     : Math.abs(h.top)<1 && Math.abs(innerHeight-n.bottom-12)<1 &&
-                       Math.abs(n.top-p.bottom-8)<1);
-                }""",arg=[hidden,playing])
+            # Only the search row collapses. Its transparent footprint must
+            # pass taps to the list, and no other control may move offscreen.
+            def check_search(hidden):
+                page.wait_for_function("""hidden=>{
+                  const el=s=>document.querySelector(s);
+                  const rect=s=>el(s).getBoundingClientRect();
+                  const h=el("header"), box=el("header .search"), css=getComputedStyle(box);
+                  const n=rect(".mobileNav"), p=rect("footer.player");
+                  const hit=(x,y)=>document.elementFromPoint(x,y);
+                  const r=rect("header .search");
+                  const point=hit(r.x+r.width/2,r.y+r.height/2);
+                  const fixed=[".logo",".actions .themeToggle",".actions .userButton",
+                    ".mobileNav a:first-of-type",".mobileNav a:nth-of-type(2)",
+                    ".mobileNav a:last-of-type","footer .controls .playBig"];
+                  return h.hasAttribute("data-search-hidden")===hidden &&
+                    (hidden ? css.opacity==="0" && css.pointerEvents==="none" && !h.contains(point)
+                            : css.opacity==="1" && box.contains(point)) &&
+                    Math.abs(rect("header").top)<1 && Math.abs(innerHeight-n.bottom-12)<1 &&
+                    Math.abs(n.top-p.bottom-8)<1 && fixed.every(s=>{
+                      const r=rect(s);
+                      return r.width>0 && r.y>=0 && r.bottom<=innerHeight &&
+                        el(s).contains(hit(r.x+r.width/2,r.y+r.height/2));
+                    });
+                }""",arg=hidden)
+            def tap_in_place(control):
+                # Avoid a locator scroll-into-view moving the sticky row to y=0.
+                b=control.bounding_box()
+                old=page.evaluate("scrollY")
+                page.touchscreen.tap(b["x"]+b["width"]/2,b["y"]+b["height"]/2)
+                assert page.evaluate("scrollY")==old
+            def positions():
+                return page.evaluate("""()=>[".logo",".actions",".mobileNav","footer.player"].map(s=>{
+                  const b=document.querySelector(s).getBoundingClientRect();
+                  return [b.x,b.y,b.width,b.height];
+                })""")
             scroll_to(180)
-            check_bars(False)
+            check_search(False)
             page.emulate_media(reduced_motion="no-preference")
             scroll_to(0)
+            check_search(False)
+            original=positions()
             scroll_to(260)
-            check_bars(True)
+            check_search(True)
+            assert positions()==original
+            tap_in_place(page.locator(".actions .themeToggle"))
+            expect(page.locator("html")).to_have_attribute("data-theme","light")
+            check_search(True)
+            tap_in_place(page.locator(".actions .themeToggle"))
+            expect(page.locator("html")).to_have_attribute("data-theme","black")
             scroll_to(255)
-            check_bars(True)
+            check_search(True)
             scroll_to(245)
-            check_bars(False)
+            check_search(False)
             field=page.locator("header .search input")
             field.focus()
             scroll_to(370)
-            check_bars(False)
+            check_search(False)
             field.blur()
             scroll_to(450)
-            check_bars(True)
+            check_search(True)
             page.keyboard.press("Tab")
-            check_bars(False)
+            check_search(False)
             scroll_to(0)
             footer=page.locator("footer.player")
             footer.get_by_role("button",name="Phát",exact=True).tap()
             pause=footer.get_by_role("button",name="Tạm dừng",exact=True)
             expect(pause).to_be_visible()
             scroll_to(260)
-            check_bars(True,True)
-            pause.tap()
+            check_search(True)
+            assert positions()==original
+            tap_in_place(pause)
             expect(footer.get_by_role("button",name="Phát",exact=True)).to_be_visible()
-            check_bars(False)
-            scroll_to(390)
-            check_bars(True)
+            check_search(True)
+            assert positions()==original
+            # Cover both compact row spacings and the switch to inline search.
+            for w,h in [(320,680),(430,870),(700,844),(701,844),(820,840)]:
+                page.set_viewport_size({"width":w,"height":h})
+                scroll_to(0)
+                check_search(False)
+                fixed=positions()
+                scroll_to(300)
+                check_search(w<=700)
+                assert positions()==fixed, w
+            print("PASS only search collapses, taps pass through, logo, theme, account, player and tabs stay fixed")
             page.set_viewport_size({"width":1180,"height":844})
             scroll_to(0)
             scroll_to(335)
-            assert page.evaluate("""() => !document.documentElement.hasAttribute("data-bars-hidden") &&
+            assert page.evaluate("""() => !document.querySelector("header").hasAttribute("data-search-hidden") &&
+              getComputedStyle(document.querySelector("header .search")).opacity==="1" &&
               document.querySelector("header").getBoundingClientRect().top===0 &&
               document.querySelector("footer.player").getBoundingClientRect().bottom<=innerHeight""")
             page.set_viewport_size({"width":390,"height":844})
             scroll_to(0)
             scroll_to(290)
-            check_bars(True)
+            check_search(True)
             page.emulate_media(reduced_motion="reduce")
-            check_bars(False)
+            check_search(False)
             scroll_to(0)
             spacer.evaluate("e=>e.remove()")
-            print("PASS compact scroll, reversal, search and keyboard focus, docked playback, desktop and reduced motion")
+            print("PASS scrolling and reversal, search and keyboard focus, playback, desktop and reduced motion")
             rail.locator("a").last.tap()
             settled(2)
             button("Đăng nhạc").tap()

@@ -1045,13 +1045,17 @@ progress {
     --g: 18px;
     --bar: 67px;
   }
+  header {
+    --search-height: 41px;
+    --search-gap: 11px;
+  }
   .topBar {
     height: auto;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     padding-top: 12px;
     padding-bottom: 11px;
-    gap: 11px 12px;
+    gap: var(--search-gap) 12px;
   }
   .actions .btn {
     height: 36px;
@@ -1080,7 +1084,7 @@ progress {
     grid-column: 1 / -1;
     width: 100%;
     max-width: none;
-    height: 41px;
+    height: var(--search-height);
   }
   .search input {
     font-size: 16px;

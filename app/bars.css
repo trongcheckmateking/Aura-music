@@ -1,25 +1,20 @@
-/* Only the compact layout folds away. Page geometry never changes. */
-@media (max-width:1000px) and (prefers-reduced-motion:no-preference) {
-  :root:not([data-motion="reduce"]) :is(header:has(.topBar),.mobileNav.glass,.player.glass,.floatingLyrics) {
-    transition:translate 315ms cubic-bezier(.2,.82,.27,1.065);
+/* Clip only the second row of the sticky glass. Its footprint in the
+   document stays constant so the list never jumps or feeds back into scroll.
+   The clipped region also stops intercepting taps meant for the list. */
+@media (max-width:700px) and (prefers-reduced-motion:no-preference) {
+  :root:not([data-motion="reduce"]) header:has(.topBar) {
+    clip-path:inset(0);
+    transition:clip-path .25s cubic-bezier(.2,.84,.25,1);
   }
-  :root[data-bars-hidden]:not([data-motion="reduce"]) :is(header:has(.topBar),.mobileNav.glass,.player.glass,.floatingLyrics) {
-    transition:translate 226ms cubic-bezier(.32,0,.23,1);
+  :root:not([data-motion="reduce"]) header[data-search-hidden] {
+    clip-path:inset(0 0 calc(var(--search-height) + var(--search-gap)));
+    transition-duration:.2s;
   }
-  :root[data-bars-hidden]:not([data-motion="reduce"]) header:has(.topBar) {
-    translate:0 calc(-100% - 12px);
+  :root:not([data-motion="reduce"]) header[data-search-hidden] .search {
     pointer-events:none;
-  }
-  :root[data-bars-hidden]:not([data-motion="reduce"]) .mobileNav.glass {
-    translate:0 calc(100% + var(--dock-bottom) + 32px);
-    pointer-events:none;
-  }
-  :root[data-bars-hidden]:not([data-motion="reduce"]) .player.glass:not(.playing) {
-    translate:0 calc(100% + var(--dock-stack) + 32px);
-    pointer-events:none;
-  }
-  :root[data-bars-hidden]:not([data-motion="reduce"]) :is(.player.glass.playing,.floatingLyrics) {
-    translate:0 calc(var(--dock-nav) + var(--dock-gap));
+    translate:0 -10px;
+    opacity:0;
+    transition-duration:.16s,.12s;
   }
 }
 
@@ -44,7 +39,7 @@
     transition-timing-function:ease-out;
   }
   :root:not([data-motion="reduce"]) header .search {
-    transition:translate .25s var(--glass-spring),box-shadow .2s,border-color .2s;
+    transition:translate .25s var(--glass-spring),opacity .18s ease-out,box-shadow .2s,border-color .2s;
   }
   :root:not([data-motion="reduce"]) header .search:focus-within {
     translate:0 -1.5px;
