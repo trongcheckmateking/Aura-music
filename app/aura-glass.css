@@ -68,7 +68,7 @@
   backdrop-filter:none;
   -webkit-backdrop-filter:none;
 }
-body:has(dialog[open]) :is(.player,.mobileNav).glass-surface {
+body:has(dialog[open]:not(.materialSettings)) :is(.player,.mobileNav).glass-surface {
   backdrop-filter:none;
   background:var(--glass-solid);
 }
@@ -112,34 +112,6 @@ h1,h2,h3,.songTitle {font-weight:650;letter-spacing:-.02em;}
   --dock-bottom: calc(var(--dock-edge) + env(safe-area-inset-bottom, 0px));
   --dock-stack: calc(var(--dock-bottom) + var(--dock-nav) + var(--dock-gap) + var(--dock-player));
 }
-.glassAmbient {
-  position: fixed;
-  z-index: 11;
-  inset: auto 0 0;
-  height: 236px;
-  overflow: hidden;
-  pointer-events: none;
-  opacity: .78;
-  mask-image: linear-gradient(transparent, #000 52%);
-}
-.glassAmbient img {
-  width: min(77vw, 710px);
-  height: 182px;
-  position: absolute;
-  inset: auto auto -52px 6%;
-  object-fit: cover;
-  border-radius: 50%;
-  filter: grayscale(1) blur(32px);
-  opacity: .72;
-}
-.glassAmbient::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  height: 90%;
-  background: radial-gradient(ellipse at 18% 100%, #ffffff28, transparent 70%);
-}
-:root[data-theme="light"] .glassAmbient {opacity:.62;}
 .glass.glass-surface:is(.player,.mobileNav) {border-radius:var(--radius-panel);}
 .glass.glass-surface.mobileNav {border-radius:var(--radius-pill);}
 .glass .now .songTitle {color:var(--glass-text);}
@@ -222,9 +194,6 @@ h1,h2,h3,.songTitle {font-weight:650;letter-spacing:-.02em;}
 }
 @media(max-width:360px) {
   .actions :is(.login,.join).btn {padding-inline:9px;}
-}
-@media (prefers-reduced-transparency:reduce), (forced-colors:active) {
-  .glassAmbient {display:none;}
 }
 
 /* Native vertical ranges, with one visual coordinate for the handle and fill. */
@@ -447,7 +416,6 @@ dialog.studio.glass {
   white-space:nowrap;
 }
 
-/* AURA lens: content-colored edges, a single small optical surface, and a flexible tab. */
 .guestNote {
   display:flex;
   align-items:center;
@@ -461,33 +429,6 @@ dialog.studio.glass {
   font-size:.875rem;
 }
 .guestNote button {flex:none;}
-.player.glass {
-  --lens-art-opacity:.45;
-}
-:root[data-theme="light"] .player.glass {
-  --lens-art-opacity:.32;
-}
-.coverLens {
-  position:absolute;
-  inset:2px;
-  overflow:hidden;
-  border-radius:inherit;
-  pointer-events:none;
-  mask-image:linear-gradient(180deg,#000 0%,transparent 25%,transparent 79%,#000 100%);
-  opacity:var(--lens-art-opacity);
-}
-.coverLensDefs {position:absolute;}
-.coverLens img {
-  position:absolute;
-  width:min(56%,360px);
-  height:158%;
-  inset:-29% auto auto -4px;
-  object-fit:cover;
-  object-position:center 45%;
-  transform:scaleX(1.07);
-  filter:url("#aura-cover-lens") grayscale(1);
-  mask-image:linear-gradient(90deg,#000 22%,transparent 100%);
-}
 .player.glass::before, .mobileNav.glass::before {
   content:"";
   position:absolute;
@@ -500,10 +441,9 @@ dialog.studio.glass {
   box-shadow:inset 0 1px 1px #fbfbfb5e,inset 1px 0 1px #fbfbfb21,inset -1px 0 1px #fbfbfb16;
 }
 .player.glass .playerInside {position:relative;}
-body:has(dialog[open]) .coverLens {visibility:hidden;}
 @media (max-width:380px) {
   .guestNote {align-items:start;flex-direction:column;}
 }
 @media (prefers-reduced-transparency:reduce),(forced-colors:active) {
-  .coverLens,.player.glass::before,.mobileNav.glass::before {display:none;}
+  .player.glass::before,.mobileNav.glass::before {display:none;}
 }

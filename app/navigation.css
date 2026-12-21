@@ -3,8 +3,8 @@
   --edge-light: #ffffff55;
   --tab-halo: #ffffff2e;
   --tab-ink: #ffffff;
-  --tab-tint: #2828289e;
-  --glint-peak: #ffffff14;
+  --tab-tint:rgb(0 0 0 / calc(.72 - .48 * var(--clarity)));
+  --glint-peak: #ffffff0d;
   --shine: #ffffffa6;
   --edge-ambient: 0 -4px 19px #ffffff18, 0 0 5px #ffffff21, 0 9px 16px -6px #07070785;
   touch-action: pan-y pinch-zoom;
@@ -16,7 +16,7 @@
   --edge-light:#ffffffdc;
   --tab-halo:#ffffffec;
   --tab-ink:#101010;
-  --tab-tint:#ffffff99;
+  --tab-tint:rgb(255 255 255 / calc(.72 - .48 * var(--clarity)));
   --glint-peak: #ffffff80;
   --shine:#fff;
   --edge-ambient:0 -2px 12px #fffd, 0 6px 16px -4px #2727272e;
@@ -92,7 +92,7 @@ nav.mobileNav.glass {
   background:
     radial-gradient(ellipse 88% 36% at 32% 0%,#ffffff4f,transparent 94%),
     radial-gradient(ellipse 76% 30% at 77% 107%,#ffffff70,transparent),
-    linear-gradient(142deg,#ffffff24,transparent 40%,#ffffff07 70%,#ffffff21),
+    linear-gradient(142deg,#ffffff15,transparent 40%,#ffffff05 70%,#ffffff15),
     var(--tab-tint);
   box-shadow:
     inset 0 1px 1px #fffffff2,inset 1px 0 2px #ffffff82,inset -1px 0 2px #fff4,
@@ -123,7 +123,7 @@ nav.mobileNav.glass {
 }
 .lensGlint {
   inset:0;
-  background:linear-gradient(116deg,transparent 15%,#ffffff17 32%,var(--glint-peak) 39%,#fff1 41%,transparent 57%);
+  background:linear-gradient(116deg,transparent 15%,#ffffff0c 32%,var(--glint-peak) 39%,#ffffff0c 41%,transparent 57%);
   transform:translate3d(calc(var(--lens-shift,0%) * 1.5),0,0);
   opacity:calc(.16 + var(--lens-energy,0)*.69);
 }

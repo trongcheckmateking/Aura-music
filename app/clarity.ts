@@ -1,9 +1,9 @@
 export const defaultClarity=82;
 
-// The native thumb tracks every pointer sample. Only the preview and its
-// readout need to repaint during a drag. Commit the whole page on release.
+// Cache the small set of glass surfaces on open. Update only those once per
+// frame, leaving React, layout reads and persistent storage out of the drag.
 export function bindClarity(input:HTMLInputElement, readout:HTMLElement,
-  preview:HTMLElement, initial:number, commit:(level:number)=>void) {
+  surfaces:readonly HTMLElement[], initial:number, commit:(level:number)=>void) {
   const events=new AbortController();
   const options={signal:events.signal};
   let saved=initial, pending=initial, painted=initial;
@@ -17,7 +17,8 @@ export function bindClarity(input:HTMLInputElement, readout:HTMLElement,
     input.style.setProperty("--pos",percent);
     input.setAttribute("aria-valuetext",percent);
     readout.textContent=percent;
-    preview.style.setProperty("--clarity",String(painted/100));
+    const fraction=String(painted/100);
+    for(const surface of surfaces)surface.style.setProperty("--clarity",fraction);
   }
   function finish(){
     dragging=false;
@@ -53,6 +54,6 @@ export function bindClarity(input:HTMLInputElement, readout:HTMLElement,
   return ()=>{
     events.abort();
     finish();
-    preview.style.removeProperty("--clarity");
+    for(const surface of surfaces)surface.style.removeProperty("--clarity");
   };
 }

@@ -2,6 +2,11 @@ import {downloaded} from "./collection.js";
 import { connectMedia, playbackMode } from "/pwa/media.js";
 const get=s=>document.querySelector(s), audio=get("audio");
 const state=get("#state");
+try {
+  const [level]=JSON.parse(localStorage.getItem("aura:material") || "[]");
+  if(Number.isFinite(level) && level>=0 && level<=100)
+    document.documentElement.style.setProperty("--clarity",String(level/100));
+} catch {}
 // This shell is served from Cache Storage without loading React or the catalog.
 const labels={
   vi:["Ngoại tuyến","Kết nối lại","Đang tìm nhạc trên thiết bị…","Bài trước","Bài tiếp","bài trên thiết bị","Chưa có nhạc trên thiết bị. Khi có mạng, mở Thư viện và chọn Tải về để nghe ngoại tuyến.","Hãy chạm phát hoặc chọn bài khác.","Không đọc được nhạc đã lưu. Hãy kết nối lại rồi mở Thư viện."],

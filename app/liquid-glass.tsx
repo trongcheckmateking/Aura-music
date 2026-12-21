@@ -244,22 +244,6 @@ export function GlassNav({ children, current, mobile = false }: {
   </nav>;
 }
 
-/** Optical effect is limited to artwork AURA already renders, never to arbitrary page pixels. */
-export function CoverLens({ src }: { src: string }) {
-  return <div className="coverLens" aria-hidden="true">
-    <svg className="coverLensDefs" width="0" height="0" focusable="false">
-      <defs>
-        <filter id="aura-cover-lens" x="-12%" y="-30%" width="124%" height="160%" colorInterpolationFilters="sRGB">
-          <feTurbulence type="fractalNoise" baseFrequency=".014 .037" numOctaves="1" seed="26" result="wave" />
-          <feDisplacementMap in="SourceGraphic" in2="wave" scale="16" xChannelSelector="R" yChannelSelector="G" />
-        </filter>
-      </defs>
-    </svg>
-    <img src={src} alt="" decoding="async" draggable={false} />
-    <span key={src} className="playbackGlint" />
-  </div>;
-}
-
 const lensSelector = "button:not(:disabled), a[href]:not([data-glass-tab]), summary, [role=switch]";
 
 /** Mutate only decorational transforms; no React re-render or blur updates on pointer move. */

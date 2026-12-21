@@ -125,7 +125,6 @@ export function MaterialSettings({src,title}:{src:string;title:string}) {
     Math.round(1000 * Number(document.documentElement.style.getPropertyValue("--clarity") || defaults/100))/10);
   const slider=useRef<HTMLInputElement>(null);
   const percent=useRef<HTMLElement>(null);
-  const plate=useRef<HTMLDivElement>(null);
   const [bounce,setBounce] = useState(() => Math.round(100*bounceLevel()));
   const sample = useRef<HTMLDivElement>(null);
   const preview = useRef<Animation|null>(null);
@@ -148,8 +147,11 @@ export function MaterialSettings({src,title}:{src:string;title:string}) {
     return ()=>preview.current?.cancel();
   },[system.still,still]);
   useLayoutEffect(()=>{
-    if(system.flat||!slider.current||!percent.current||!plate.current)return;
-    return bindClarity(slider.current,percent.current,plate.current,level,v=>change(v,still));
+    if(system.flat||!slider.current||!percent.current)return;
+    const surfaces=Array.from(document.querySelectorAll<HTMLElement>(
+      "header:has(.topBar), .player.glass, .mobileNav.glass, .floatingLyrics.glass, .optic"
+    ));
+    return bindClarity(slider.current,percent.current,surfaces,level,v=>change(v,still));
   },[level,still,system.flat,bounce]);
   function change(value:number, reduced:boolean, amount=bounce) {
     setLevel(value); setStill(reduced); setBounce(amount);
@@ -164,7 +166,7 @@ export function MaterialSettings({src,title}:{src:string;title:string}) {
     try { localStorage.setItem("aura:material",JSON.stringify([value,reduced,amount])); } catch {}
   }
   return <>
-    <div className="glassSample" ref={plate}>
+    <div className="glassSample">
       <img src={src} alt="" />
       <div className="samplePlate optic" ref={sample}>
         <GlassEdge src={src}/>

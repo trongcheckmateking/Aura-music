@@ -13,44 +13,55 @@
     inset 0 4px 6px #ffffff65,0 2px 4px -2px #0004;
   --lifted-glass:0 17px 30px -12px #0005,0 4px 9px -4px #0003;
 }
+/* Sample the actual page beneath the controls. The slider changes the fill
+   and blur together. The content layer is never faded or blurred. */
+:root :is(header:has(.topBar),.player.glass,.mobileNav.glass,.floatingLyrics.glass,.optic) {
+  --glass-base:rgb(0 0 0 / calc(1 - var(--clarity)));
+  --glass-bg:linear-gradient(141deg,#ffffff09,transparent 40%,#ffffff03 72%,#ffffff09);
+  --glass-filter:grayscale(1) blur(calc(7px - 7px * var(--clarity))) brightness(.4);
+  --glass-secondary:#f6f6f6;
+  --glass-ink-shadow:0 1px 3px #000c;
+}
+:root[data-theme="light"] :is(header:has(.topBar),.player.glass,.mobileNav.glass,.floatingLyrics.glass,.optic) {
+  --glass-base:rgb(255 255 255 / calc(1 - var(--clarity)));
+  /* Lift black to gray without reversing the direction of highlights. */
+  --glass-filter:grayscale(1) blur(calc(7px - 7px * var(--clarity))) invert(1) brightness(.45) invert(1);
+  --glass-secondary:#161616;
+  --glass-ink-shadow:0 1px 3px #ffffffe6;
+}
+:root :is(.player,.mobileNav).glass {
+  --glass-rim:var(--glass-depth);
+  --glass-shadow:var(--lifted-glass);
+}
 :root .optic {
   isolation:isolate;
-  --photo-blend:rgb(0 0 0 / calc(.98 - .62 * var(--clarity)));
-  --photo-filter:grayscale(1) blur(calc(23px - 19px * var(--clarity))) brightness(.88);
+  --photo-blend:var(--glass-base);
+  --photo-filter:var(--glass-filter);
 }
-:root[data-theme="light"] .optic {
-  --photo-blend:rgb(255 255 255 / calc(.99 - .63 * var(--clarity)));
-  --photo-filter:grayscale(1) blur(calc(23px - 19px * var(--clarity)));
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  @media not (prefers-reduced-transparency:reduce) {
+    header:has(.topBar) {
+      background:var(--glass-base);
+      color:var(--glass-text);
+      -webkit-backdrop-filter:var(--glass-filter);
+      backdrop-filter:var(--glass-filter);
+    }
+    /* The parent already filters the page. Keep nested labels clear. */
+    header .desktopGlass,header .search,.featureMeta .mark,.player :is(.quality,.eqTrigger) {
+      background:var(--glass-bg),var(--glass-base);
+      color:var(--glass-text);
+    }
+    header .search input,header .search input::placeholder {color:var(--glass-secondary);}
+    :is(.player,.mobileNav,.desktopGlass,.optic,.floatingLyrics,header .search) :is(a,.songTitle,.sub,small,.featureLabel,.featureMeta,h1,b,input) {
+      text-shadow:var(--glass-ink-shadow);
+    }
+    dialog.materialSettings::backdrop {
+      background:#0002;
+      -webkit-backdrop-filter:none;
+      backdrop-filter:none;
+    }
+  }
 }
-:root :is(.caption,.filmstrip) {
-  --photo-filter:grayscale(1) blur(calc(17px - 13px * var(--clarity))) brightness(.88);
-}
-:root[data-theme="light"] :is(.caption,.filmstrip) {
-  --photo-filter:grayscale(1) blur(calc(17px - 13px * var(--clarity)));
-}
-/* The small sample keeps a fixed blur during input. Alpha and rim intensity
-   change locally without rebuilding full-screen backdrop filters. */
-:root .glassSample .samplePlate {--photo-filter:grayscale(1) blur(5px) brightness(.88);}
-:root[data-theme="light"] .glassSample .samplePlate {--photo-filter:grayscale(1) blur(5px);}
-:root :is(.player,.mobileNav).glass {
-  --glass-base:rgb(0 0 0 / calc(.98 - .55 * var(--clarity)));
-  --glass-bg:linear-gradient(141deg,#ffffff10,transparent 40%,#ffffff05 72%,#ffffff10);
-  --glass-filter:grayscale(1) blur(calc(24px - 18px * var(--clarity))) brightness(.60);
-  --glass-rim:var(--glass-depth);
-  --glass-shadow:var(--lifted-glass);
-  --glass-secondary:#f6f6f6;
-  --lens-art-opacity:calc(.75 * var(--clarity));
-}
-:root[data-theme="light"] :is(.player,.mobileNav).glass {
-  --glass-base:rgb(255 255 255 / calc(.98 - .53 * var(--clarity)));
-  --glass-filter:grayscale(1) blur(calc(24px - 18px * var(--clarity))) contrast(.64);
-  --glass-rim:var(--glass-depth);
-  --glass-shadow:var(--lifted-glass);
-  --glass-secondary:#161616;
-  --lens-art-opacity:calc(.58 * var(--clarity));
-}
-.glassAmbient, :root[data-theme="light"] .glassAmbient {opacity:calc(.88 * var(--clarity));}
-.glassAmbient img {width:min(92vw,830px);height:183px;bottom:-57px;left:1%;}
 .player.glass::before, .mobileNav.glass::before {
   background:
     radial-gradient(ellipse 25% 4px at 23% 0,#fffe,transparent),
@@ -187,8 +198,7 @@ dialog.listening[open] {animation:none;transform-origin:center;}
 }
 .release .cover:active:not(:disabled) {transform:none;}
 
-/* Two narrow reflections move in opposite directions. The artwork and
-   backdrop stay cached, and the player does no idle work when paused. */
+/* Moving reflections are confined to the top and bottom rims. */
 @keyframes lightPass {
   0%  {transform:translate3d(-110%,0,0);opacity:0;}
   22% {opacity:.94;}
@@ -210,7 +220,7 @@ dialog.listening[open] {animation:none;transform-origin:center;}
   .featurePane::before,.filmstrip::before,.caption::before {
     background:linear-gradient(129deg,#fff 1%,#fff4 19%,transparent 30% 60%,#fbfbfbbd 89%,#fff);
   }
-  .playbackGlint {position:absolute;inset:0;pointer-events:none;}
+  .playbackGlint {position:absolute;inset:2px;overflow:hidden;border-radius:inherit;pointer-events:none;}
   .playbackGlint::before,.playbackGlint::after {
     content:"";position:absolute;inset:0 auto auto 0;
     opacity:0;width:29%;height:12px;
@@ -265,12 +275,6 @@ dialog.listening[open] {animation:none;transform-origin:center;}
   contain:layout paint;
 }
 .glassSample > img {display:block;width:100%;height:100%;object-fit:cover;}
-.glassSample::before {
-  position:absolute;
-  content:"";
-  inset:0;
-  background:linear-gradient(transparent 27%,var(--photo-shade) 54%);
-}
 .samplePlate {
   display:flex;
   gap:12px;
@@ -421,7 +425,7 @@ dialog.listening[open] {animation:none;transform-origin:center;}
   :is(.panorama > div,.release,.caption,.cover img,.slidePreview,button:active) {transform:none!important;}
 }
 @media(prefers-reduced-transparency:reduce),(forced-colors:active) {
-  .glassEdge,.pressLight,.glassAmbient {display:none;}
+  .glassEdge,.pressLight {display:none;}
   .glassNav[data-lens-drag] .glassSelection {box-shadow:none;}
 }
 @media(forced-colors:active) {

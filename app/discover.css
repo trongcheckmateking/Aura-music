@@ -1,11 +1,9 @@
-/* Photo surfaces. Shadows and highlights stay outside the text layer.
-   Tune the veil and panel together to keep the title readable on bright covers. */
+/* Keep the artwork unshaded. Only the label samples its backdrop. */
 :root {
   --photo-text:#ffffff;
   --photo-detail:#fafafa;
   --photo-accent:#ffffff;
-  --photo-shade:rgba(0,0,0,.42);
-  --photo-frost:linear-gradient(140deg,#ffffff12,transparent 49%,#ffffff09);
+  --photo-frost:linear-gradient(140deg,#ffffff09,transparent 49%,#ffffff04);
   --photo-edge:rgba(255,255,255,.30);
   --photo-shadow:0 10px 26px #09090930,0 2px 4px #09090918;
   --photo-rim:inset 0 1px 1px #ffffffa1,inset 1px 0 1px #ffffff4d,
@@ -19,8 +17,7 @@
   --photo-text:#0d0d0d;
   --photo-detail:#181818;
   --photo-accent:#121212;
-  --photo-shade:rgba(255,255,255,.30);
-  --photo-frost:linear-gradient(140deg,#ffffff5e,transparent 55%,#ffffff26);
+  --photo-frost:linear-gradient(140deg,#ffffff16,transparent 55%,#ffffff09);
   --photo-edge:#ffffffa1;
   --photo-shadow:0 10px 24px #2727271c,0 1px 3px #16161616;
   --photo-rim:inset 0 1px 1px #fffffff5,inset 1px 0 1px #ffffff8a,
@@ -82,7 +79,6 @@
 .panorama::after {
   content:"";
   border-radius:var(--corners);
-  background:linear-gradient(90deg,var(--photo-shade) 0% 38%,transparent 67%);
   box-shadow:inset 0 1px 1px #fffa,inset 0 0 0 1px #ffffff22;
 }
 .featurePane {
@@ -239,7 +235,6 @@
   content:"";
   position:absolute;
   inset:0;
-  background:linear-gradient(transparent 50%,var(--photo-shade) 64%);
   box-shadow:inset 0 1px 1px #fff6,inset 0 0 0 1px #ffffff26;
   border-radius:inherit;
   pointer-events:none;
@@ -300,7 +295,6 @@
   }
   .panorama > :nth-child(2) img {object-position:center 2%;}
   .panorama > :nth-child(3) img {object-position:center 82%;}
-  .panorama::after {background:linear-gradient(0deg,var(--photo-shade) 42%,transparent 78%);}
   .featurePane {width:100%;max-width:400px;padding:14px 16px;}
   .featureLabel {font-size:10px;gap:5px;letter-spacing:.105em;}
   .featureLabel svg {width:16px;height:16px;}
@@ -336,7 +330,7 @@
   .featureLabel span {font-size:10px;}
 }
 
-/* The sticky header stays solid while the page is at the top. */
+/* Solid fallbacks for browsers without backdrop filters. */
 header {border-bottom-color:transparent;}
 header .search {background:color-mix(in srgb,var(--surface) 86%,transparent);}
 header .search input:focus-visible {outline:none;}
@@ -347,14 +341,7 @@ header .search:focus-within {
 header .desktopGlass {
   background:linear-gradient(155deg,#ffffff0a,transparent),color-mix(in srgb,var(--surface) 72%,transparent);
 }
-@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-  header[data-over-content="true"] {
-    background:color-mix(in srgb,var(--bg) 76%,transparent);
-    border-bottom-color:var(--line);
-    -webkit-backdrop-filter:grayscale(1) blur(18px);
-    backdrop-filter:grayscale(1) blur(18px);
-  }
-}
+header[data-over-content="true"] {border-bottom-color:var(--glass-stroke);}
 @media (min-width:701px) {main.shell {padding-top:15px;}}
 @media (min-width:1001px) {
   .player.glass {
@@ -416,9 +403,6 @@ header .desktopGlass {
 .player .center .time small {color:var(--glass-secondary);}
 .player .center .controls {gap:11px;}
 .player .center .playBig {width:44px;height:44px;}
-.glassAmbient {height:160px;opacity:.64;}
-.glassAmbient img {height:160px;bottom:-48px;left:3%;opacity:.9;animation:fadeIn 450ms both;}
-.glassAmbient::after {background:linear-gradient(transparent,var(--bg));height:45%;}
 .player.glass::before,.mobileNav.glass::before {
   background:radial-gradient(ellipse at 18% -52%,#ffffff45,transparent 56%),
              radial-gradient(ellipse at 83% 157%,#ffffff2b,transparent 53%);
@@ -451,10 +435,7 @@ dialog.glass.listening .dialogInner {
 .listening .controls .icon:not(.playBig) {width:40px;height:44px;}
 .listening .dialogInner .between > h2 {font-size:20px;}
 @media(max-width:1000px) {
-  .player.glass,.mobileNav.glass {--glass-filter:grayscale(1) blur(14px);}
-  .glassAmbient {height:193px;}
   .caption {padding-block:6px;}
-  .filmstrip,.caption {--photo-filter:grayscale(1) blur(13px);}
   .player .center .controls {gap:4px;}
   .player .now .miniCover {border-radius:16px;}
   .player.glass .now .sub {display:block;font-size:12px;}
@@ -490,7 +471,7 @@ dialog.glass.listening .dialogInner {
   header .search input:focus-visible {outline:2px solid Highlight;}
 }
 @media (prefers-reduced-motion:reduce) {
-  .panorama > div,.featurePane h1,.featurePane::after,.slidePreview,.glassAmbient img,.coverGlow img {
+  .panorama > div,.featurePane h1,.featurePane::after,.slidePreview,.coverGlow img {
     animation:none!important;transition:none!important;
   }
 }
@@ -503,7 +484,7 @@ dialog.glass.listening .dialogInner {
     box-shadow:none;
     border:1px solid var(--stroke);
   }
-  .optic::before,.featurePane::after,.coverGlow,.glassAmbient {display:none;}
+  .optic::before,.featurePane::after,.coverGlow {display:none;}
   dialog::backdrop {backdrop-filter:none;}
 }
 

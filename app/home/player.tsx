@@ -12,7 +12,6 @@ import { formatLabel } from "@/lib/music";
 import { Box } from "@/app/dialogs";
 import { Studio } from "@/app/studio";
 import { Timeline } from "@/app/timeline";
-import { CoverLens } from "@/app/liquid-glass";
 import { img, Icon } from "./shared";
 
 export function Player({view}:HomeProps){
@@ -79,7 +78,6 @@ export function Player({view}:HomeProps){
     </button>
   );
   return (<>
-      <div className="glassAmbient" aria-hidden="true"><img key={current.id} src={img(current)} alt="" decoding="async" /></div>
       {[view.player.first,view.player.second].map((deck,index)=><audio
         key={index}
         ref={deck}
@@ -110,7 +108,7 @@ export function Player({view}:HomeProps){
         }})}
       />)}
       <footer style={ready?undefined:{display:"none"}} className={"player glass glass-surface" + (playing ? " playing" : "")}>
-        <CoverLens src={img(current)} />
+        <span className="playbackGlint" key={current.id} aria-hidden="true" />
         <div className="playerInside">
           <div className="now">
             <button

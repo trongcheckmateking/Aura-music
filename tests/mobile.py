@@ -1,5 +1,6 @@
 """Mobile end-to-end smoke test. Uses an isolated loopback Miniflare, never a live account."""
 import os
+import base64
 import subprocess
 from playwright.sync_api import sync_playwright, expect
 
@@ -169,6 +170,57 @@ try:
                     lens.style.getPropertyValue('--lens-stretch')==='1.0000';
                 }""")
             settled(0)
+            # Scroll an actual high-contrast target underneath the three stationary bars.
+            # Comparing pixels also catches a new opaque element between glass and content.
+            def glass_pixels(level,offset):
+                page.evaluate("""async ([v,dy])=>{
+                  document.documentElement.style.setProperty('--clarity',String(v));
+                  scrollTo(0,dy);
+                  await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));
+                }""",[level,offset])
+                assert page.evaluate("scrollY")==offset
+                png=base64.b64encode(page.screenshot(scale="css")).decode()
+                return page.evaluate("""async png=>{
+                  const img=new Image();
+                  img.src="data:image/png;base64,"+png;
+                  await img.decode();
+                  const canvas=document.createElement("canvas");
+                  canvas.width=img.width; canvas.height=img.height;
+                  const c=canvas.getContext("2d",{willReadFrequently:true});
+                  c.drawImage(img,0,0);
+                  return ['header','.player','.mobileNav'].map(sel=>{
+                    const r=document.querySelector(sel).getBoundingClientRect();
+                    const {data}=c.getImageData(r.x+r.width*.25,r.y+r.height*.42,r.width*.5,8);
+                    let sum=0;
+                    for(let i=0;i<data.length;i+=4)sum+=data[i+1];
+                    return sum*4/data.length;
+                  });
+                }""",png)
+            for level in [0,1]:
+                # Verify the actual photo labels, including nested metadata.
+                page.evaluate("v=>document.documentElement.style.setProperty('--clarity',String(v))",level)
+                styles=page.locator(".caption, .featurePane, .filmstrip, .featureMeta .mark, header .search").evaluate_all("""els=>els.map(el=>{
+                  const css=getComputedStyle(el);
+                  return [el.className,css.backgroundColor,css.backdropFilter,css.opacity]
+                })""")
+                assert len(styles)>=4, styles
+                for name,bg,filt,opacity in styles:
+                    assert bg==("rgba(0, 0, 0, 0)" if level else "rgb(0, 0, 0)"), (level,name,bg)
+                    assert opacity=="1"
+                    if "optic" in name:
+                        assert ("blur(0px)" if level else "blur(7px)") in filt, (name,filt)
+            target=page.add_style_tag(content="""
+              body::after{content:"";position:absolute;top:0;inset-inline:0;height:160vh;
+                z-index:8;pointer-events:none;background:repeating-linear-gradient(#000 0 25vh,#fff 25vh 50vh)}
+            """)
+            for level in [0,.82,1]:
+                a=glass_pixels(level,0)
+                b=glass_pixels(level,211)
+                diff=[round(abs(p-q),1) for p,q in zip(a,b)]
+                assert max(diff)<8 if level==0 else min(diff)>level*40, (level,a,b,diff)
+                print("PASS scrolling behind header, player and navigation",level,diff)
+            target.evaluate("e=>e.remove()")
+            page.evaluate("()=>{scrollTo(0,0);document.documentElement.style.removeProperty('--clarity')}")
             page.mouse.move(12,146)
             expect(page.locator(".auraLight")).not_to_be_visible()
             rail.locator("a").last.tap()
@@ -221,8 +273,16 @@ try:
             page.mouse.move(rect["x"]+rect["width"]*.13,y,steps=20)
             page.wait_for_function("""()=>{
               const el=document.querySelector('.clarityControl input');
-              const sample=document.querySelector('.glassSample');
+              const sample=document.querySelector('.samplePlate');
               return +el.value<20 && +sample.style.getPropertyValue('--clarity')===el.valueAsNumber/100;
+            }""")
+            assert page.evaluate("""()=>{
+              const v=Number(document.querySelector('.clarityControl input').value)/100;
+              return ['header','.player','.mobileNav','.samplePlate'].every(sel=>{
+                const el=document.querySelector(sel);
+                return +el.style.getPropertyValue('--clarity')===v &&
+                  getComputedStyle(el).backdropFilter.includes('grayscale(1)');
+              });
             }""")
             page.mouse.move(rect["x"]+rect["width"]*.66,y,steps=14)
             assert page.evaluate("window.materialWrites===0 && !document.documentElement.style.getPropertyValue('--clarity')")
@@ -232,7 +292,7 @@ try:
             assert 60<float(value)<72, value
             expect(clarity).to_have_attribute("aria-valuetext",value+"%")
             assert page.evaluate("JSON.parse(localStorage.getItem('aura:material'))[0]")==float(value)
-            print("PASS 34 drag steps, live local preview, one write on release")
+            print("PASS 34 drag steps, live header, player, navigation and captions, one write on release")
             touch=ctx.new_cdp_session(page)
             def slide_to(kind, fraction=None):
                 points=[] if fraction is None else [{"x":rect["x"]+rect["width"]*fraction,"y":y}]
@@ -242,7 +302,7 @@ try:
                 slide_to("touchMove",.66-.03*step)
             page.wait_for_function("""()=>{
               const el=document.querySelector('.clarityControl input');
-              const preview=document.querySelector('.glassSample');
+              const preview=document.querySelector('.samplePlate');
               return el.valueAsNumber<36 && +preview.style.getPropertyValue('--clarity')===el.valueAsNumber/100;
             }""")
             assert page.evaluate("window.materialWrites") == 1
@@ -437,6 +497,7 @@ try:
             expect(html).to_have_attribute("lang","en")
             expect(html).to_have_attribute("data-font","roboto")
             expect(page.locator("#previous")).to_have_text("Previous")
+            assert html.evaluate("e=>e.style.getPropertyValue('--clarity')")=="0.82"
             assert html.evaluate("e=>e.style.getPropertyValue('--chosen')")=="#bca7ff"
             page.locator("#tracks button").tap()
             page.wait_for_function("document.querySelector('audio').currentTime>0.1")
