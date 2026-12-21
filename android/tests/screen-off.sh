@@ -26,10 +26,13 @@ trap 'key KEY_POWER' EXIT
 power="$(adb shell dumpsys power)"
 grep -q 'Display Power: state=OFF' <<< "$power"
 expect_session 3 'Gió qua đồi'
-key KEY_NEXTSONG
+# Dispatch through Android's media service, independently of the emulator keyboard mapping.
+adb shell media dispatch next
 expect_session 3 'Sau cơn mưa'
-key KEY_PLAYPAUSE
+sleep 2
+adb shell media dispatch pause
 expect_session 2 'Sau cơn mưa'
+media | grep -E 'state=2, position=[1-9][0-9]+,'
 power="$(adb shell dumpsys power)"
 grep -q 'Display Power: state=OFF' <<< "$power"
 echo "PASS screen off, next track, pause"

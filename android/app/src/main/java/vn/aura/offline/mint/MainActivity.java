@@ -365,6 +365,8 @@ public final class MainActivity extends Activity {
     sc = add(stage, new ScrollView(this), F, F);
     bar = add(stage, row(false), F, W);
     pad(bar, 18, 3, 18, 9);
+    bar.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+        new int[]{tint(BG, 170), tint(BG, 138), tint(BG, 108), CLEAR}));
     LinearLayout field = add(bar, row(false), F, 44);
     glass(field, 23);
     pad(field, 14, 0, 4, 0);
@@ -423,6 +425,11 @@ public final class MainActivity extends Activity {
     // Let content pass under the panes. Leave room for the last row even at large font sizes.
     LinearLayout dock = add(stage, row(true), F, W);
     ((FrameLayout.LayoutParams)dock.getLayoutParams()).gravity = Gravity.BOTTOM;
+    // The neutral fade softens text crossing behind the controls and keeps artwork visible.
+    pad(dock, 0, 14, 0, 0);
+    dock.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+        new int[]{CLEAR, tint(BG, 118), tint(BG, 145), tint(BG, 134), tint(BG, 141),
+                  tint(BG, 214), tint(BG, 170), tint(BG, 152), tint(BG, 139), tint(BG, 148)}));
     View.OnLayoutChangeListener safe = (v,l,t,r,b,ol,ot,or,ob) -> {
       int first = bar.getHeight() + dp(7), last = dock.getHeight()+dp(18);
       if (body.getPaddingTop()!=first || body.getPaddingBottom()!=last)

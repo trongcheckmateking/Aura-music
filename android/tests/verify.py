@@ -30,6 +30,7 @@ assert manifest.get(android+"versionName")=="1.2.0"
 assert manifest.find("application").get(android+"label")=="AURA Mint"
 for token in ("aura_brand","PorterDuff.Mode.SRC_IN","postOnAnimation(repaint)",
               "showSearch(", "isTouchExplorationEnabled", "METADATA_KEY_GENRE",
+              "dock.setBackground(new GradientDrawable", "bar.setBackground(new GradientDrawable",
               "Tuyển tập", "Độ trong của kính", "Kính mờ", "Siêu kính lỏng"):
     assert token in src, token
 icon = ET.parse(base/"res/mipmap-anydpi-v26/ic_launcher.xml").getroot()

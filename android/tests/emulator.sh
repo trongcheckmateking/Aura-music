@@ -39,6 +39,8 @@ until [[ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '
   sleep 2
 done
 echo "Android $(adb shell getprop ro.build.version.release) booted"
+# Stock API 26 images can boot without the first-run wizard. Emulate a configured phone.
+adb shell settings put secure user_setup_complete 1
 adb shell settings put system screen_off_timeout 180000
 adb shell wm size 1080x2340
 adb shell wm density 420
