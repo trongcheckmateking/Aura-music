@@ -24,7 +24,7 @@ const mf=new Miniflare({
       const sub=r.headers.get("authorization").slice(7);
       return Response.json({sub,email_verified:sub!=="unverified",email:sub==="owner"?"trong@gmail.com":"someone@gmail.com"});
     }
-    if(["youtube.googleapis.com","api.jamendo.com"].includes(new URL(r.url).hostname))return mockProvider(r);
+    if(new URL(r.url).hostname==="youtube.googleapis.com")return mockProvider(r);
     throw Error("Unmocked host");
   }
 });
@@ -43,8 +43,8 @@ try{
   assert.equal((await req("me",fake)).authenticated,false);
   await req("admin/usage",fake,"GET",null,404);
   assert.equal((await req("auth/status")).auth,"google");
-  assert.deepEqual(await req("sources"),{youtube:true,jamendo:true});
-  for(const name of ["youtube","jamendo"])assert.ok((await req("sources/"+name,{},"POST",{q:"nhạc"})).items.length);
+  assert.deepEqual(await req("sources"),{youtube:true});
+  assert.ok((await req("sources/youtube",{},"POST",{q:"nhạc"})).items.length);
   async function login(person){
     const r=await raw("auth/login?return_to=https://bad.example");
     assert.equal(r.status,303);

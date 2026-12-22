@@ -16,7 +16,7 @@ function run(...args){
 }
 const wrangler=(path,...args)=>run("node_modules/wrangler/bin/wrangler.js",...args,"--config",path);
 function fail(message){console.error(message);process.exit(1)}
-const labels=["GOOGLE_CLIENT_ID","GOOGLE_CLIENT_SECRET","YOUTUBE_API_KEY","JAMENDO_CLIENT_ID"];
+const labels=["GOOGLE_CLIENT_ID","GOOGLE_CLIENT_SECRET"];
 if(!["init","check","deploy","keys","secret","verify","url"].includes(command))
   fail("npm run cloud -- init <tên-miền-con.workers.dev> | keys | secret <TÊN> | deploy | verify | url | check");
 if(command==="init"){
@@ -48,7 +48,7 @@ if(!/^aura-[a-z0-9-]+$/.test(name)||vars.AURA_AUTH_MODE!=="google"||new URL(orig
    !origin.startsWith("https://")||db?.[0]?.binding!=="DB"||!db[0].database_id||r2?.[0]?.binding!=="BUCKET"||!r2[0].bucket_name)
   fail("Hãy kiểm tra tên Worker, tên miền HTTPS, D1 và R2 trong .aura/worker.json.");
 if(command==="keys"||command==="secret"){
-  const allowed=[...labels,"AURA_MODERATOR_EMAILS","AURA_MODERATOR_IDS","AURA_ADMIN_IDS","AURA_MODERATION_WEBHOOK"];
+  const allowed=[...labels,"YOUTUBE_API_KEY","AURA_MODERATOR_EMAILS","AURA_MODERATOR_IDS","AURA_ADMIN_IDS","AURA_MODERATION_WEBHOOK"];
   if(command==="secret"&&!allowed.includes(option))fail("Tên hợp lệ: "+allowed.join(", "));
   if(!process.stdin.isTTY)fail("Hãy chạy trên terminal cá nhân để nhập khóa ở chế độ ẩn.");
   for(const key of command==="keys"?labels:[option]){
@@ -65,13 +65,13 @@ if(command==="keys"||command==="secret"){
   const auth=await check("auth/status"),sources=await check("sources"),feed=await check("catalog");
   if(auth.auth!=="google"||auth.sync!==1||!Array.isArray(feed.songs)){console.error("Kiểm tra Google, D1 và phiên bản máy chủ.");process.exitCode=1}
   console.log("Đăng nhập:",auth.auth,"· Danh mục:",feed.songs.length,"bài ở trang đầu");
-  for(const key of ["youtube","jamendo"]){
-    if(!sources[key]){console.error(key+": thiếu cấu hình.");process.exitCode=1;continue}
+  if(!sources.youtube)console.log("YouTube chưa bật trên máy chủ này. Chọn 5 rồi 3 để thêm khóa khi cần.");
+  else {
     try{
-      const result=await check("sources/"+key,{q:key==="youtube"?"Sơn Tùng M-TP":"piano"});
-      if(!Array.isArray(result.items)||!result.items.length)throw Error("Không nhận được bài nào");
-      console.log(key,result.items.length,"kết quả.");
-    }catch(e){console.error(key,e.message);process.exitCode=1}
+      const result=await check("sources/youtube",{q:"Sơn Tùng M-TP"});
+      if(result.provider!=="youtube"||!Array.isArray(result.items)||!result.items.length)throw Error("Không nhận được bài nào");
+      console.log("YouTube trả về",result.items.length,"kết quả.");
+    }catch(e){console.error("YouTube",e.message);process.exitCode=1}
   }
 }else if(command!=="url"){
   if(read("package.json").name!=="aura-worker-installer"){
@@ -93,4 +93,4 @@ if(command==="keys"||command==="secret"){
   wrangler(out,"d1","migrations","apply","DB","--remote");
   wrangler(out,"deploy","--keep-vars");
 }
-console.log("Web và Android:",origin,"\nGoogle OAuth redirect URI:",origin+"/api/auth/callback");
+console.log("\nURL web để mở trên điện thoại",origin,"\nAuthorized redirect URIs (dán nguyên dòng tiếp theo vào Google Cloud)\n"+origin+"/api/auth/callback");

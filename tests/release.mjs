@@ -32,7 +32,7 @@ const mf = new Miniflare({
     : { script: code + "\nexport default {fetch(req,e){return api(req,e)}}" }),
   bindings: { AURA_AUTH_MODE:"sites",...searchBindings,AURA_ADMIN_IDS:"owner", AURA_CF_ACCOUNT_ID:"1".repeat(32), AURA_CF_ANALYTICS_TOKEN:"test-analytics-secret", AURA_MODERATOR_IDS: "reviewer", AURA_MODERATION_WEBHOOK:"https://mock.invalid/events" },
   outboundService:async request=>{
-    if(["youtube.googleapis.com","api.jamendo.com"].includes(new URL(request.url).hostname))return mockProvider(request);
+    if(new URL(request.url).hostname==="youtube.googleapis.com")return mockProvider(request);
     if(request.url==="https://api.cloudflare.com/client/v4/graphql"){
       assert.equal(request.headers.get("authorization"),"Bearer test-analytics-secret");
       const {query}=await request.json();
@@ -481,10 +481,10 @@ try {
   const {api} = await import("data:text/javascript;base64,"+Buffer.from(code).toString("base64"));
   assert.equal((await api(new Request("https://test.local/api/catalog"),{DB:db,AURA_DEMO:"1"}).then(r=>r.json())).songs.filter(s=>s.id.startsWith("aura-")).length,9);
   const noKeys={DB:db,BUCKET:r2};
-  assert.deepEqual(await (await api(new Request("https://test.local/api/sources"),noKeys)).json(),{youtube:false,jamendo:false});
-  for(const name of ["youtube","jamendo"]){
+  assert.deepEqual(await (await api(new Request("https://test.local/api/sources"),noKeys)).json(),{youtube:false});
+  for(const [name,status] of [["youtube",503],["jamendo",404]]){
     const res=await api(new Request("https://test.local/api/sources/"+name,{method:"POST",headers:{"x-aura":"1"},body:JSON.stringify({q:"tên bài"})}),noKeys);
-    assert.equal(res.status,503);
+    assert.equal(res.status,status);
   }
   const ownerRequest=path=>new Request("https://test.local/api/"+path,{headers:{"oai-authenticated-user-id":"owner"}});
   const localSettings={AURA_AUTH_MODE:"sites",DB:db,BUCKET:r2,AURA_ADMIN_IDS:"owner",AURA_RESERVED_BYTES:"9500000000"};

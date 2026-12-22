@@ -1,23 +1,20 @@
 "use client";
 
 import {useLayoutEffect,useState} from "react";
-import {AudioLines,Disc3,ExternalLink,Headphones,Link2,LoaderCircle,Play,Search,Video} from "lucide-react";
+import {AudioLines,ExternalLink,Headphones,Link2,LoaderCircle,Play,Search,Video} from "lucide-react";
 import {sourceNames,providerPage,embedLink,externalSearch,type OnlineItem} from "@/lib/sources";
-import {seconds} from "@/lib/client";
 import {useText} from "@/app/preferences";
 import {Box} from "@/app/dialogs";
 import type {HomeProps} from "./use-aura";
 
 const external={target:"_blank",rel:"noopener noreferrer"} as const;
-const icons={aura:AudioLines,youtube:Video,jamendo:Disc3};
+const icons={aura:AudioLines,youtube:Video};
 
 function OnlinePlayer({view,hit}:HomeProps & {hit:OnlineItem}){
   const t=useText();
-  const [failed,fail]=useState(false);
   const {first,second}=view.player;
   const {select}=view.navigation.sources;
   const provider=sourceNames[hit.provider];
-  const direct=hit.provider==="jamendo" && !!hit.stream && !failed;
   useLayoutEffect(()=>{
     const decks=[first.current,second.current];
     const close=()=>select(undefined);
@@ -39,11 +36,9 @@ function OnlinePlayer({view,hit}:HomeProps & {hit:OnlineItem}){
       <strong dir="auto">{hit.artist||provider}</strong>
       <a href={providerPage(hit)} {...external}>{t("Mở trên")} {provider} <ExternalLink/></a>
     </div>
-    {direct?<audio aria-label={hit.title} controls controlsList="nodownload" preload="none"
-      src={hit.stream} onError={()=>fail(true)}/>:
-      <iframe title={provider+" · "+hit.title} src={embedLink(hit)} allowFullScreen
+    <iframe title={provider+" · "+hit.title} src={embedLink(hit)} allowFullScreen
         referrerPolicy="strict-origin-when-cross-origin"
-        allow="autoplay; encrypted-media; fullscreen" className={hit.provider}/>}
+        allow="autoplay; encrypted-media; fullscreen" className={hit.provider}/>
     <p>{t("Chỉ nghe trực tuyến. Nếu không phát được, hãy mở trên trang gốc.")}</p>
   </Box>;
 }
@@ -53,14 +48,14 @@ function OnlineRow({hit,view,index}: HomeProps & {hit:OnlineItem;index:number}){
   const Icon=icons[hit.provider];
   const [failedImage,setFailedImage]=useState<string>();
   const name=sourceNames[hit.provider];
-  const title=hit.artist?hit.title:t(hit.kind==="playlist"?"Danh sách phát":hit.kind==="album"?"Album":"Liên kết")+" "+name;
+  const title=hit.artist?hit.title:t(hit.kind==="playlist"?"Danh sách phát":"Liên kết")+" "+name;
   return <li className="streamLine">
     <button className="streamPlay" onClick={()=>view.navigation.sources.select(hit)}
       aria-label={t("Mở trình phát")+" "+name+" · "+title}>
       <span className={"streamCover"+(hit.provider==="youtube" && hit.image?" videoArt":"")} data-tone={index%5} aria-hidden="true">
         {hit.image&&hit.image!==failedImage?<img loading="lazy" referrerPolicy="no-referrer" src={hit.image} alt="" onError={()=>setFailedImage(hit.image)}/>:<Icon/>}
       </span>
-      <span className="streamMeta"><strong dir="auto" title={title}>{title}</strong><span dir="auto">{hit.artist||name}{!!hit.duration&&" · "+seconds(hit.duration)}</span></span>
+      <span className="streamMeta"><strong dir="auto" title={title}>{title}</strong><span dir="auto">{hit.artist||name}</span></span>
       <span className="streamPlayIcon"><Play fill="currentColor"/></span>
     </button>
     <a className="sourceLink" href={providerPage(hit)} {...external} title={t("Mở trên")+" "+name}
@@ -79,7 +74,7 @@ export function MusicSources({view}:HomeProps){
   const online=view.pwa.online;
   const focus=()=>{window.scrollTo(0,0);searchRef.current?.focus({preventScroll:true})};
   const tabs=<div role="group" className="musicSources" aria-label={t("Nguồn nhạc")}>
-    {(["aura","youtube","jamendo"] as const).map(key=>{
+    {(["aura","youtube"] as const).map(key=>{
       const Icon=icons[key];
       return <button key={key} aria-pressed={source===key} aria-label={key==="aura"?"AURA Originals":sourceNames[key]}
         onClick={()=>{if(source!==key){change(key,query);window.scrollTo(0,0)}}}>
@@ -95,7 +90,7 @@ export function MusicSources({view}:HomeProps){
       <div className="onlineHeading">
         <div>
           <h1>{name}</h1>
-          <p>{t(source==="youtube"?"Tìm video nhạc hoặc dán liên kết YouTube.":"Tìm nhạc độc lập hoặc dán liên kết Jamendo.")}</p>
+          <p>{t("Tìm video nhạc hoặc dán liên kết YouTube.")}</p>
         </div>
         <div className="onlineTools">
           {link?<button className="btn mint" disabled={!online} onClick={()=>sources.select(items[0])}><Play/>{t("Mở trình phát")}</button>
@@ -110,7 +105,7 @@ export function MusicSources({view}:HomeProps){
       </div>
       <div className="sourceInfo" role="status">
         {!online?t("Ngoại tuyến"):
-          invalid?t("Liên kết chưa được hỗ trợ. Dùng liên kết video YouTube hoặc bài hát, album trên Jamendo."):
+          invalid?t("Hãy dùng liên kết video hoặc danh sách phát YouTube."):
           link?t("Đã nhận liên kết. Chọn mở trình phát để nghe."):
           term.length>120?t("Tên cần tìm tối đa 120 ký tự."):
           loading?t("Đang tìm…"):
@@ -130,7 +125,7 @@ export function MusicSources({view}:HomeProps){
       <div className="sourceNote">
         <Link2/><span>{t("Chỉ phát trực tuyến. Tải về trong album AURA.")}{" "}
         <a href="/rieng-tu" {...external}>{t("Quyền riêng tư")}</a>{" · "}
-        <a href={source==="youtube"?"https://www.youtube.com/t/terms":"https://www.jamendo.com/legal/terms-of-use"} {...external}>
+        <a href="https://www.youtube.com/t/terms" {...external}>
           {t("Điều khoản")} {name}</a></span>
       </div>
     </section>

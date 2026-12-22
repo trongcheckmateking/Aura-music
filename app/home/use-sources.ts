@@ -23,7 +23,7 @@ export function useSources(){
     const ctl=new AbortController();
     call<Support>("sources","GET",undefined,ctl.signal)
       .then(s=>{if(!ctl.signal.aborted)configure(s)})
-      .catch(()=>{if(!ctl.signal.aborted)configure({youtube:false,jamendo:false})});
+      .catch(()=>{if(!ctl.signal.aborted)configure({youtube:false})});
     return ()=>ctl.abort();
   },[online]);
   useEffect(()=>()=>active.current?.abort(),[]);

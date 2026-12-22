@@ -13,11 +13,11 @@ Hai cửa hàng cộng lại là 124 USD năm đầu, 99 USD/năm sau nếu gi�
 
 ## Tìm kiếm trên nguồn nhạc ngoài
 
-Cấu hình riêng từng nguồn theo [hướng dẫn YouTube và Jamendo](SOURCES.md). Luồng phát không đi qua R2. Mỗi truy vấn API dùng tài nguyên Worker và D1 cho giới hạn sử dụng. Kiểm tra hạn mức ở từng nhà cung cấp trước khi bật cho nhiều người.
+Cấu hình theo [hướng dẫn YouTube](SOURCES.md). Luồng phát không đi qua R2. Mỗi truy vấn API dùng tài nguyên Worker và D1 cho giới hạn sử dụng. Kiểm tra hạn mức ở từng nhà cung cấp trước khi bật cho nhiều người.
 
 ## Đưa web lên Cloudflare riêng
 
-Dùng [hướng dẫn AURA 1.4.1](INDEPENDENT.md) để tạo Worker, D1 và R2 độc lập, kết nối Google, kiểm tra nguồn và ghép Android. Các lệnh triển khai đọc thông tin tài nguyên từ `.aura/worker.json`. Tệp trong `dist/server/wrangler.json` dành cho phát triển cục bộ. Chỉ dùng lệnh triển khai đã cấu hình đích thật.
+Dùng [hướng dẫn AURA 1.4.2](INDEPENDENT.md) để tạo Worker, D1 và R2 độc lập, kết nối Google, kiểm tra nguồn và ghép Android. Các lệnh triển khai đọc thông tin tài nguyên từ `.aura/worker.json`. Tệp trong `dist/server/wrangler.json` dành cho phát triển cục bộ. Chỉ dùng lệnh triển khai đã cấu hình đích thật.
 
 Trước khi chuyển một máy chủ đã có dữ liệu, sao lưu D1 và R2, thử khôi phục vào tài khoản thử, đối chiếu quyền bài hát, bản ghi, tệp và mã người dùng. Việc cài máy chủ mới tạo kho riêng. Không gộp định danh cũ vào Google chỉ vì hai tài khoản có cùng tên hiển thị.
 

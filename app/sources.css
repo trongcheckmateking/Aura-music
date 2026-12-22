@@ -58,7 +58,6 @@ dialog.glass.onlinePlayer {width:min(760px,95vw);max-width:95vw;max-height:92dvh
 .onlinePlayer .creditLine a {gap:6px;min-height:40px;font-size:.94rem}
 .onlinePlayer iframe,.onlinePlayer audio {display:block;width:100%;border:0}
 .onlinePlayer iframe {aspect-ratio:16/9;min-height:212px;min-width:200px;background:#101010}
-.onlinePlayer iframe.jamendo {height:295px;background:var(--surface)}
 .onlinePlayer p {font-size:.9rem;line-height:1.45;margin:0}
 @media(hover:hover){
   .musicSources button:hover,.sourceLink:hover {background:var(--hover);color:var(--fg)}
@@ -73,7 +72,7 @@ dialog.glass.onlinePlayer {width:min(760px,95vw);max-width:95vw;max-height:92dvh
 @media(max-width:540px){
   .musicSources .fullBrand{display:none}
   .musicSources{width:100%;gap:3px;padding:3px;margin-bottom:8px}
-  .musicSources button{flex:1 1 auto;padding:6px 9px;gap:6px;font-size:.9rem}
+  .musicSources button{flex:1 1 0;padding:6px 9px;gap:6px;font-size:.9rem}
   .musicSources .auraMark,.musicSources svg{width:17px;height:17px}
   .onlineTools .btn{padding-inline:12px;font-size:.9rem}
   .streamList{gap:8px}

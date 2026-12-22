@@ -24,7 +24,7 @@ jobs:
           npm ci
           node scripts/local-demo.mjs
       - run: npx tsc --noEmit
-      - run: node --test tests/pwa.mjs tests/request-policy.mjs tests/optics.mjs
+      - run: node --test tests/pwa.mjs tests/request-policy.mjs tests/optics.mjs tests/sources.mjs tests/installer.mjs
       - run: node --test tests/cache.mjs tests/moderation.mjs tests/listening.mjs tests/routes.mjs
       - run: node tests/glass-contrast.mjs
       - run: node tests/sound.mjs

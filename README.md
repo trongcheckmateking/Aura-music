@@ -1,23 +1,23 @@
 # AURA Music
 
-**Bản 1.4.1** · [Cài máy chủ Cloudflare riêng và ghép Android](docs/INDEPENDENT.md) · Dùng Node 24 và chạy `node scripts/setup-cloud.mjs` sau khi cài các công cụ phát triển bên dưới. Gói máy chủ biên dịch sẵn có trình cài riêng `node setup.mjs`.
+**Bản 1.4.2** · [Cài máy chủ Cloudflare riêng và ghép Android](docs/INDEPENDENT.md) · Dùng Node 24 và chạy `node scripts/setup-cloud.mjs` sau khi cài các công cụ phát triển bên dưới. Gói máy chủ biên dịch sẵn có trình cài riêng `node setup.mjs`.
 
 [Web thử nghiệm cũ](https://aura-music-trong.im-trong-0113.chatgpt.site/) · [Cài trên điện thoại](https://aura-music-trong.im-trong-0113.chatgpt.site/cai-dat)
 
 Website tiếng Việt cho nghệ sĩ tự phát hành và người nghe tìm nhạc. Ứng dụng TypeScript dùng React và Vinext, API Worker cùng tên miền, D1 lưu hồ sơ và danh mục, R2 lưu tệp nhạc cùng ảnh.
 
 
-## Ba nguồn trong Khám phá
+## Hai nguồn trong Khám phá
 
 - **AURA Originals** dùng danh mục đã duyệt. Người nghe có thể dùng EQ, danh sách phát và lưu từng bài hoặc cả album trong Thư viện. Khi danh mục trống, AURA dùng bộ mẫu để nghe thử.
-- **YouTube** mở trình phát chính thức. **Jamendo** mở tiện ích nhúng của Jamendo hoặc luồng nghe do API cung cấp. Hai nguồn chỉ dùng trực tuyến, tách khỏi danh sách phát, lượt nghe, kho nhạc và bộ nhớ ngoại tuyến của AURA.
+- **YouTube** mở trình phát chính thức. Nguồn này chỉ dùng trực tuyến, tách khỏi danh sách phát, lượt nghe, kho nhạc và bộ nhớ ngoại tuyến của AURA.
 - Chọn nguồn và gõ tên không dấu để lọc tuyển chọn. Có thể dán liên kết chia sẻ vào ô tìm kiếm. Khi có cấu hình phía máy chủ, chọn **Tìm tại đây** hoặc nhấn Enter để gửi truy vấn đến nguồn đã chọn. **Tìm trên** mở trang của dịch vụ. Quyền phát phụ thuộc bản nhạc, khu vực và thiết bị.
 
 Xem [cách bật tìm kiếm và kiểm soát hạn mức](docs/SOURCES.md).
 
 ## Ứng dụng Android
 
-[AURA Music 1.4.1](android/README.md) cài song song với Mint 1.2.0 trên Android 8+. Ứng dụng phát nhạc máy và chín bản mẫu, hỗ trợ nghe nền, điều khiển màn hình khóa, EQ và hẹn giờ. Kết nối máy chủ tại **Cá nhân → Kết nối AURA**. Chọn **Nhạc online** để dùng trình phát chính thức của YouTube hoặc Jamendo. Tìm bằng tên dùng chung API AURA với web. Bản thử trên GitHub Actions dùng khóa ký tạm, cần khóa riêng ổn định khi phát hành.
+[AURA Music 1.4.2](android/README.md) cài song song với Mint 1.2.0 trên Android 8+. Ứng dụng phát nhạc máy và chín bản mẫu, hỗ trợ nghe nền, điều khiển màn hình khóa, EQ và hẹn giờ. Kết nối máy chủ tại **Cá nhân → Kết nối AURA**. Chọn **Nhạc online** để dùng trình phát chính thức của YouTube. Tìm bằng tên dùng chung API AURA với web. Bản thử trên GitHub Actions dùng khóa ký tạm, cần khóa riêng ổn định khi phát hành.
 
 ## Nghe và quản lý nhạc
 

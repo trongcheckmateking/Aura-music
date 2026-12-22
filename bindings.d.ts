@@ -4,9 +4,7 @@ declare namespace Cloudflare {
     GOOGLE_CLIENT_ID?:string;
     GOOGLE_CLIENT_SECRET?:string;
     YOUTUBE_API_KEY?:string;
-    JAMENDO_CLIENT_ID?:string;
     AURA_YOUTUBE_SEARCHES_DAY?:string;
-    AURA_JAMENDO_SEARCHES_DAY?:string;
     AURA_ADMIN_IDS?:string;
     AURA_RESERVED_BYTES?:string;
     AURA_CF_ACCOUNT_ID?:string;

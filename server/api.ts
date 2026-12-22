@@ -119,7 +119,7 @@ async function handle(req: Request, env:Bindings, metrics:RequestCounts) {
     ).first<Profile & { deleting: number | null; suspended: number | null }>();
   if(op==="sources"){
     if(method==="GET" && url.pathname==="/api/sources")return json(configured(env));
-    ensure(method==="POST" && (id==="youtube"||id==="jamendo") && url.pathname==="/api/sources/"+id,nf,404);
+    ensure(method==="POST" && id==="youtube" && url.pathname==="/api/sources/"+id,nf,404);
     ensure(isAllowedWrite(req),"Yêu cầu bị từ chối.",403);
     return json(await searchOnline(req,env,uid,id,await body(req),now));
   }
