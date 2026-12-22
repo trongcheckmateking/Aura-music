@@ -1,0 +1,92 @@
+.musicSources,.musicSources button,.onlineHeading,.onlineTools,.streamLine,.streamPlay,
+.sourceLink,.sourceNote,.curation,.onlinePlayer .creditLine,.creditLine a {display:flex;align-items:center}
+.musicSources {
+  width:max-content;max-width:100%;gap:5px;margin:1px 0 12px;padding:4px;border-radius:32px;
+  border:1px solid var(--line);background:linear-gradient(118deg,#ffffff09,transparent),var(--surface);
+  box-shadow:inset 0 1px 1px #ffffff20,0 5px 17px #0000000c;
+}
+.musicSources button {
+  padding:8px 19px;font-size:.94rem;min-height:44px;gap:8px;letter-spacing:-.015em;
+  font-weight:580;white-space:nowrap;border-radius:26px;min-width:0;color:var(--dim)
+}
+.musicSources button[aria-pressed=true] {
+  color:var(--fg);background:color-mix(in srgb,var(--fg) 10%,var(--surface));
+  box-shadow:inset 0 1px 1px #ffffff5c,inset 0 0 0 1px var(--line),0 3px 7px #0002
+}
+.musicSources button[aria-pressed=true] svg,.curation svg{color:var(--accent)}
+.musicSources .auraMark,.musicSources svg {height:19px;width:19px;flex:none}
+.onlineSource {margin:clamp(20px,3vw,36px) 0 24px}
+.onlineHeading {justify-content:space-between;flex-wrap:wrap;gap:16px}
+.onlineHeading h1 {font-size:clamp(1.9rem,3.9vw,2.8rem);letter-spacing:-.045em;line-height:1.15}
+.onlineHeading p,.onlinePlayer p {color:var(--dim);line-height:1.52;margin:6px 0 0}
+.onlineTools {gap:9px;flex-wrap:wrap}
+.onlineTools .btn {min-height:44px;padding:10px 16px;font-size:.93rem;max-width:100%;height:auto}
+.onlineTools svg,.sourceNote svg,.creditLine a svg,.sourceLink svg,.curation svg,.streamPlayIcon svg{width:18px;height:18px;flex:none}
+.sourceInfo {font-size:.9rem;color:var(--dim);line-height:1.5;margin:16px 0}
+.curation {gap:9px;font-size:1.1rem;margin:24px 0 12px;letter-spacing:-.018em}
+.streamList{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin:0;padding:0}
+.streamLine {border-radius:21px;background:var(--surface);border:1px solid var(--line);padding-right:8px;min-width:0}
+.streamPlay {text-align:start;gap:14px;flex:1;min-width:0;padding:12px 0 12px 12px;border-radius:19px}
+.streamCover,.sourceLink,.streamPlayIcon {display:grid;place-items:center;flex:none}
+.streamCover {width:64px;aspect-ratio:1;border-radius:14px;overflow:hidden;
+  background:radial-gradient(circle at 12% 4%,var(--tone,#8dc8b0),transparent 85%),#172931;
+  box-shadow:inset 0 1px 1px #ffffff70;color:white}
+.streamCover[data-tone="1"]{--tone:#a59bd6}
+.streamCover[data-tone="2"]{--tone:#c67758}
+.streamCover[data-tone="3"]{--tone:#c8aa58}
+.streamCover[data-tone="4"]{--tone:#619eba}
+.streamCover.videoArt {width:clamp(68px,20%,114px);aspect-ratio:16/9;border-radius:8px}
+.streamCover.videoArt img {object-fit:contain}
+.streamCover img{height:100%;width:100%;object-fit:cover}
+.streamCover svg{width:28px;height:28px;filter:drop-shadow(0 2px 6px #0005)}
+.streamMeta {min-width:0;flex:1;line-height:1.45}
+.streamMeta strong,.streamMeta span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.streamMeta strong{font-weight:630}
+.streamMeta span {color:var(--dim);font-size:.91rem;margin-top:2px}
+.sourceLink,.streamPlayIcon {width:44px;height:44px;border-radius:50%}
+.sourceLink {color:var(--dim)}
+.streamPlayIcon {background:color-mix(in srgb,var(--fg) 7%,transparent);color:var(--fg)}
+.sourceNote {gap:9px;font-size:.9rem;line-height:1.55;color:var(--dim);margin:22px 2px;align-items:baseline}
+.sourceNote svg {align-self:flex-start;margin-top:2px}
+.sourceNote a,.onlinePlayer a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.sourceEmpty {padding:26px 16px;border:1px dashed var(--line);border-radius:20px}
+dialog.glass.onlinePlayer {width:min(760px,95vw);max-width:95vw;max-height:92dvh;overflow:auto}
+.onlinePlayer .dialogInner {gap:14px;padding:clamp(14px,3vw,26px)}
+.onlinePlayer h2,.creditLine strong {min-width:0;overflow-wrap:anywhere}
+.onlinePlayer .between .icon {flex:none}
+.onlinePlayer .creditLine {justify-content:space-between;gap:6px;flex-wrap:wrap}
+.onlinePlayer .creditLine a {gap:6px;min-height:40px;font-size:.94rem}
+.onlinePlayer iframe,.onlinePlayer audio {display:block;width:100%;border:0}
+.onlinePlayer iframe {aspect-ratio:16/9;min-height:212px;min-width:200px;background:#101010}
+.onlinePlayer p {font-size:.9rem;line-height:1.45;margin:0}
+@media(hover:hover){
+  .musicSources button:hover,.sourceLink:hover {background:var(--hover);color:var(--fg)}
+  .streamPlay:hover .streamPlayIcon {color:var(--accent)}
+}
+@media(prefers-reduced-motion:no-preference) {
+  :root:not([data-motion="reduce"]) .musicSources button:active,
+  :root:not([data-motion="reduce"]) .streamPlay:active .streamPlayIcon{transform:scale(.94)}
+  :root:not([data-motion="reduce"]) .streamPlayIcon{transition:transform .18s ease-out}
+}
+@media(max-width:850px){.streamList{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:540px){
+  .musicSources .fullBrand{display:none}
+  .musicSources{width:100%;gap:3px;padding:3px;margin-bottom:8px}
+  .musicSources button{flex:1 1 0;padding:6px 9px;gap:6px;font-size:.9rem}
+  .musicSources .auraMark,.musicSources svg{width:17px;height:17px}
+  .onlineTools .btn{padding-inline:12px;font-size:.9rem}
+  .streamList{gap:8px}
+  .streamLine{border-radius:17px;padding-right:3px}
+  .streamPlay{padding:10px 0 10px 10px;gap:10px}
+  .streamCover{width:52px;border-radius:12px}
+  .streamPlayIcon{width:36px;height:36px}
+  .streamMeta span{font-size:.875rem}
+  .sourceNote{font-size:.875rem}
+}
+@media(max-width:372px){
+  .musicSources button{padding-inline:6px;font-size:.875rem}
+  .musicSources .auraMark,.musicSources button svg{display:none}
+  .streamCover{width:46px}
+  .streamPlay{gap:7px}
+  .streamMeta strong{font-size:.93rem}
+}

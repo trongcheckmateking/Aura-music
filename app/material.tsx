@@ -1,8 +1,10 @@
 "use client";
+import {useText} from "@/app/preferences";
 
-import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
+import { bindClarity, defaultClarity as defaults } from "./clarity";
+import { useEffect, useLayoutEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { AudioLines, RotateCcw } from "lucide-react";
-import { rimField } from "./optics";
+import { defaultBounce, releaseFrames, rimField } from "./optics";
 
 const cache = new Map<string,string>();
 const motionQuery = "(prefers-reduced-motion: reduce)";
@@ -11,6 +13,11 @@ let systemMotion:MediaQueryList | undefined;
 export function motionOff() {
   systemMotion ??= matchMedia(motionQuery);
   return systemMotion.matches || document.documentElement.dataset.motion === "reduce";
+}
+
+export function bounceLevel() {
+  const value = document.documentElement.style.getPropertyValue("--bounce-level");
+  return value ? Number(value) : defaultBounce;
 }
 
 function mapUrl(width:number, height:number, radius:number, band:number) {
@@ -52,7 +59,7 @@ export function GlassEdge({src, slide}: {src:string; slide?:number}) {
       const w=edge.clientWidth, h=edge.clientHeight;
       const radius = Math.round(parseFloat(getComputedStyle(panel).borderTopLeftRadius)||16);
       const k=Math.min(1,520/w,300/h);
-      const band=slide===undefined ? 6 : 10;
+      const band=slide===undefined ? 7 : 12;
       edge.style.setProperty("--art-width",art.clientWidth+"px");
       edge.style.setProperty("--art-height",art.clientHeight+"px");
       edge.style.setProperty("--art-left",(-panel.offsetLeft-panel.clientLeft)+"px");
@@ -82,7 +89,7 @@ export function GlassEdge({src, slide}: {src:string; slide?:number}) {
         <defs>
           <filter id={id} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
             <feImage href={map} x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="bevel" />
-            <feDisplacementMap in="SourceGraphic" in2="bevel" scale={slide===undefined ? 18 : 38}
+            <feDisplacementMap in="SourceGraphic" in2="bevel" scale={slide===undefined ? 24 : 46}
               xChannelSelector="R" yChannelSelector="G" result="bent" />
             <feColorMatrix in="bevel" type="matrix" result="rim"
               values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 1 0 0" />
@@ -112,10 +119,15 @@ export function playerOrigin(dialog: HTMLDialogElement) {
   return `translate3d(${dx}px,${dy}px,0) scale(${scale})`;
 }
 
-const defaults = 70;
 export function MaterialSettings({src,title}:{src:string;title:string}) {
+  const t=useText();
   const [level, setLevel] = useState(() =>
-    Math.round(100 * Number(document.documentElement.style.getPropertyValue("--clarity") || defaults/100)));
+    Math.round(1000 * Number(document.documentElement.style.getPropertyValue("--clarity") || defaults/100))/10);
+  const slider=useRef<HTMLInputElement>(null);
+  const percent=useRef<HTMLElement>(null);
+  const [bounce,setBounce] = useState(() => Math.round(100*bounceLevel()));
+  const sample = useRef<HTMLDivElement>(null);
+  const preview = useRef<Animation|null>(null);
   const [still, setStill] = useState(() => document.documentElement.dataset.motion === "reduce");
   const [system,setSystem] = useState(() => ({
     still:matchMedia(motionQuery).matches, flat:matchMedia(transparencyQuery).matches
@@ -130,33 +142,61 @@ export function MaterialSettings({src,title}:{src:string;title:string}) {
       flat.removeEventListener("change",sync);
     };
   },[]);
-  function change(value:number, reduced:boolean) {
-    setLevel(value); setStill(reduced);
+  useEffect(()=>{
+    if(system.still || still) preview.current?.cancel();
+    return ()=>preview.current?.cancel();
+  },[system.still,still]);
+  useLayoutEffect(()=>{
+    if(system.flat||!slider.current||!percent.current)return;
+    const surfaces=Array.from(document.querySelectorAll<HTMLElement>(
+      "header:has(.topBar), .glass.glass-surface, .optic"
+    ));
+    return bindClarity(slider.current,percent.current,surfaces,level,v=>change(v,still));
+  },[level,still,system.flat,bounce]);
+  function change(value:number, reduced:boolean, amount=bounce) {
+    setLevel(value); setStill(reduced); setBounce(amount);
     const root=document.documentElement;
-    root.style.setProperty("--clarity",String(value/100));
-    root.dataset.motion = reduced ? "reduce" : "normal";
-    try { localStorage.setItem("aura:material",JSON.stringify([value,reduced])); } catch {}
+    if(value!==level)root.style.setProperty("--clarity",String(value/100));
+    if(amount!==bounce)root.style.setProperty("--bounce-level",String(amount/100));
+    if(reduced!==still)root.dataset.motion = reduced ? "reduce" : "normal";
+    if (amount!==bounce && sample.current?.animate && !motionOff()) {
+      preview.current?.cancel();
+      preview.current=sample.current.animate(releaseFrames(amount/100),{duration:410,easing:"ease-out"});
+    }
+    try { localStorage.setItem("aura:material",JSON.stringify([value,reduced,amount])); } catch {}
   }
   return <>
     <div className="glassSample">
       <img src={src} alt="" />
-      <div className="samplePlate optic">
+      <div className="samplePlate optic" ref={sample}>
         <GlassEdge src={src}/>
         <AudioLines aria-hidden="true"/><b>{title}</b>
       </div>
     </div>
     <label className="clarityControl">
-      <span className="between">Độ trong của kính <strong>{system.flat ? "Theo thiết bị" : level+"%"}</strong></span>
-      <input type="range" min="0" max="100" step="1" value={system.flat ? 0 : level}
-        aria-label="Độ trong của kính" disabled={system.flat}
+      <span className="between">{t("Độ trong của kính")} <strong ref={percent}>{system.flat ? t("Theo thiết bị") : level+"%"}</strong></span>
+      <input ref={slider} className="glassRange" type="range" min="0" max="100" step="0.1" key={system.flat?"flat":"clear"}
+        defaultValue={system.flat?0:level} aria-valuetext={system.flat?undefined:level+"%"}
+        aria-label={t("Độ trong của kính")} disabled={system.flat}
         style={{"--pos":(system.flat ? 0 : level)+"%"} as CSSProperties}
-        onChange={e=>change(Number(e.target.value),still)} />
+        />
+    </label>
+    <div className="glassLimits">
+      <button type="button" disabled={system.flat} onClick={()=>change(0,still)}>{t("Kính mờ")}</button>
+      <button type="button" disabled={system.flat} onClick={()=>change(100,still)}>{t("Siêu kính lỏng")}</button>
+    </div>
+    <label className="clarityControl">
+      <span className="between">{t("Độ nảy")} <strong>{system.still || still ? t("Đã tắt") : bounce+"%"}</strong></span>
+      <input type="range" min="0" max="100" step="1" value={bounce}
+        aria-label={t("Độ nảy")} aria-valuetext={bounce+"%"} disabled={system.still || still}
+        style={{"--pos":bounce+"%"} as CSSProperties}
+        onChange={e=>change(level,still,Number(e.target.value))}/>
     </label>
     <label className="motionChoice">
-      <span>Giảm chuyển động{system.still && <small>Đang bật trên thiết bị</small>}</span>
+      <span>{t("Giảm chuyển động")}{system.still && <small>{t("Đang bật trên thiết bị")}</small>}</span>
       <input type="checkbox" role="switch" checked={system.still || still} disabled={system.still}
         onChange={e=>change(level,e.target.checked)} />
     </label>
-    <button className="btn soft resetMaterial" onClick={()=>change(defaults,false)}><RotateCcw/>Khôi phục mặc định</button>
+    <button className="btn soft resetMaterial" onClick={()=>change(defaults,false,Math.round(100*defaultBounce))}><RotateCcw/>{t("Khôi phục mặc định")}</button>
   </>;
 }

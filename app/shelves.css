@@ -1,0 +1,200 @@
+/* A compact row of playable collections. Only the album sleeves keep colour. */
+.mixes {--mix-gap:clamp(12px,1.4vw,22px);}
+.mixes .sectionTitle {margin-bottom:12px;}
+.mixes .sectionTitle h2 {line-height:1.2;margin-right:auto;}
+.mixSwitch {
+  display:grid;grid-template-columns:repeat(2,1fr);
+  isolation:isolate;position:relative;flex:none;
+  padding:3px;border-radius:26px;
+  box-shadow:var(--glass-depth);
+}
+.mixSwitch::before {
+  content:"";position:absolute;inset:3px auto 3px 3px;width:calc(50% - 3px);
+  background:var(--photo-text);border-radius:inherit;
+  opacity:calc(1 - .14 * var(--clarity));
+  box-shadow:0 2px 7px #0003,inset 0 1px 2px #fff8;
+}
+.mixSwitch[data-mode="artist"]::before {transform:translateX(100%);}
+.mixSwitch button {
+  position:relative;z-index:1;border-radius:22px;
+  min-height:38px;padding:0 16px;
+  font-size:.875rem;font-weight:600;white-space:nowrap;
+  color:var(--photo-detail);
+}
+.mixSwitch button[aria-pressed="true"] {color:var(--bg);font-weight:700;}
+.mixSwitch button:focus-visible {outline-offset:-3px;outline-color:currentColor;}
+.mixStrip,.releaseShelf .cards {
+  overflow-x:auto;
+  scroll-snap-type:x mandatory;
+  overscroll-behavior-x:contain;
+  padding:5px 2px 10px;
+  margin:-5px -2px -10px;
+  scrollbar-width:thin;
+  scrollbar-color:var(--stroke) transparent;
+}
+.mixStrip {
+  display:grid;
+  position:relative;
+  grid-auto-flow:column;
+  gap:var(--mix-gap);
+  grid-auto-columns:calc((100% - 2 * var(--mix-gap))/3);
+}
+.mixes[data-count="2"] .mixStrip {grid-auto-columns:calc((100% - var(--mix-gap))/2);}
+.mixCard {
+  position:relative;
+  isolation:isolate;
+  scroll-snap-align:start;
+  overflow:hidden;
+  border-radius:23px;
+  background:var(--surface);
+  height:clamp(174px,13.6vw,214px);
+}
+.mixBackdrop,.mixPlate,.mixToggle {position:absolute;inset:0;width:100%;height:100%;border-radius:inherit;}
+.mixBackdrop {object-fit:cover;object-position:center 40%;transform:scale(1.2);}
+.mixPlate.optic {box-shadow:var(--photo-rim);overflow:hidden;pointer-events:none;}
+.mixPlate::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  background:linear-gradient(115deg,#ffffff0d,transparent 60%),radial-gradient(ellipse 33% 4px at 22% 0,#fff,transparent);
+  opacity:calc(.18 + .80 * var(--clarity));
+}
+.mixToggle {
+  padding:clamp(16px,1.4vw,24px);
+  padding-right:39%;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-start;
+  align-items:flex-start;
+  color:var(--photo-text);
+  text-align:left;
+  text-shadow:0 1px 3px var(--bg);
+  z-index:1;
+}
+.mixToggle strong {font-size:clamp(18px,1.57vw,26px);letter-spacing:-.035em;line-height:1.16;text-wrap:balance;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;flex-shrink:0;}
+.mixToggle > span {font-size:13px;font-weight:500;margin-top:6px;color:var(--photo-detail);}
+.mixToggle .mixInfo {margin-top:4px;}
+.mixToggle :is(.mixNow,.mixHandle) {
+  margin-top:2px;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+}
+.mixNow {display:flex;gap:6px;align-items:center;}
+.mixNow > span:last-child {overflow:hidden;text-overflow:ellipsis;}
+.mixBars {display:flex;align-items:center;gap:2px;flex-shrink:0;height:14px;}
+.mixBars i {width:2px;height:6px;border-radius:1px;background:currentColor;}
+.mixBars i:nth-child(2) {height:13px;}
+.mixBars i:last-child {height:9px;}
+@keyframes mixPulse {from {transform:scaleY(.43)} to {transform:scaleY(1.08)}}
+.mixToggle .mixDetails {display:flex;gap:4px;align-items:center;margin-top:auto;margin-left:56px;font-weight:650;height:44px;line-height:1.2;}
+.mixDetails svg {flex-shrink:0;transition:transform .25s ease;}
+.mixCard[data-open="true"] .mixDetails svg {transform:rotate(180deg);}
+.mixCard[data-open="true"] .mixPlate {border-color:var(--photo-text);}
+.mixPlay {
+  position:absolute;z-index:2;
+  bottom:clamp(16px,1.4vw,24px);left:clamp(16px,1.4vw,24px);
+  width:44px;height:44px;border-radius:50%;display:grid;place-items:center;
+  color:var(--bg);background:var(--photo-text);
+  box-shadow:0 3px 13px #0004,inset 0 1px 2px #fff8;
+}
+.mixPlay svg {width:18px;height:18px;}
+.mixToggle:focus-visible {outline-offset:-4px;outline-color:var(--photo-text);}
+.mixStack {position:absolute;inset:0 0 0 auto;width:40%;max-width:205px;pointer-events:none;}
+.mixStack img {
+  position:absolute;width:78%;aspect-ratio:1;object-fit:cover;
+  border-radius:15%;top:50%;right:8%;
+  box-shadow:0 9px 22px #0006,0 0 0 1px #fff5;
+  transform-origin:center 75%;
+  transform:translate(22%,-37%) rotate(22deg);
+}
+.mixStack img:nth-child(2) {z-index:1;transform:translate(11%,-44%) rotate(9deg);}
+.mixStack img:first-child {z-index:2;transform:translate(-7%,-49%) rotate(-9deg);}
+.mixStep {display:flex;gap:4px;}
+.mixStep button {
+  display:grid;place-items:center;min-width:36px;height:36px;
+  border-radius:50%;background:var(--surface);border:1px solid var(--line);color:var(--fg);
+}
+.mixStep button svg {width:18px;}
+@media (hover:hover) and (pointer:fine) {
+  .mixStep button:hover {background:var(--hover);}
+  .mixPlay:hover {filter:brightness(.93);}
+}
+@media(prefers-reduced-motion:no-preference) {
+  :root:not([data-motion="reduce"]) .mixSwitch::before {transition:transform .32s var(--glass-spring);}
+  :root:not([data-motion="reduce"]) .mixCard[data-playing="true"] .mixBars i {animation:mixPulse .36s ease-in-out infinite alternate;}
+  :root:not([data-motion="reduce"]) .mixCard[data-playing="true"] .mixBars i:nth-child(2) {animation-delay:-.25s;animation-duration:.52s;}
+  :root:not([data-motion="reduce"]) .mixCard[data-playing="true"] .mixBars i:last-child {animation-delay:-.1s;animation-duration:.27s;}
+  :root:not([data-motion="reduce"]) .mixStack img {transition:transform .4s var(--glass-spring);}
+  :root:not([data-motion="reduce"]) .mixCard:is(:focus-within,:active,[data-open="true"]) .mixStack img:first-child {
+    transform:translate(-10%,-55%) rotate(-14deg);
+  }
+  @media(hover:hover) and (pointer:fine) {
+    :root:not([data-motion="reduce"]) .mixCard:hover .mixStack img:first-child {transform:translate(-10%,-55%) rotate(-14deg);}
+  }
+}
+.musicFrame {
+  border:1px solid var(--line);
+  border-radius:22px;
+  background:var(--surface);
+  padding:3px clamp(12px,1.4vw,24px);
+}
+.musicFrame .songRow:last-child {border:0;}
+.mixSongs {margin-top:14px;}
+.mixHeading {display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px;border-bottom:1px solid var(--line);}
+.mixHeading h3 {font-size:1rem;margin:0;overflow-wrap:anywhere;}
+.mixHeading button {flex:none;font-size:.875rem;font-weight:600;min-height:44px;padding-inline:6px;color:var(--fg);text-decoration:underline;text-underline-offset:4px;}
+.releaseShelf .cards {
+  grid-template-columns:none;
+  grid-auto-flow:column;
+  grid-auto-columns:calc((100% - 5 * var(--release-gap))/6);
+  --release-gap:clamp(12px,1.35vw,22px);
+  gap:var(--release-gap);
+  padding-block:9px 14px;
+  margin-block:-9px -14px;
+}
+.releaseShelf .release {scroll-snap-align:start;}
+@media(min-width:1001px) {
+  .mixes:is([data-count="2"],[data-count="3"]) .mixStep {display:none;}
+}
+@media(min-width:701px) and (max-width:1000px) {
+  .mixStrip {grid-auto-columns:44%;}
+  .mixes[data-count="2"] .mixStep {display:none;}
+  .releaseShelf .cards {grid-auto-columns:22%;}
+}
+@media(max-width:700px) {
+  .mixStrip,.mixes[data-count="2"] .mixStrip {grid-auto-columns:min(87%,340px);}
+  .mixCard {height:170px;border-radius:21px;}
+  .mixSwitch button {padding:0 11px;}
+  .mixes .sectionTitle {margin:20px 0 10px;gap:5px;}
+  .mixes .sectionTitle h2 {font-size:clamp(17px,4.9vw,21px);}
+  .mixStep {gap:2px;}
+  .mixStep button {border:0;background:transparent;min-width:42px;height:44px;}
+  .mixStep button svg {width:21px;}
+  .mixToggle .mixDetails {margin-left:52px;font-size:12px;white-space:nowrap;}
+  .mixStrip,.releaseShelf .cards {scrollbar-width:none;}
+  .releaseShelf .cards {grid-auto-columns:45%;}
+  .musicFrame {padding:1px 10px;border-radius:18px;}
+}
+@media(max-width:409px) {
+  .mixes[data-switch="true"] h2 {
+    position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;
+  }
+  .mixSwitch button {padding:0 14px;}
+}
+@media(max-width:374px) {
+  .mixStrip,.mixes[data-count="2"] .mixStrip {grid-auto-columns:94%;}
+  .mixToggle {padding:13px 37% 13px 13px;}
+  .mixPlay {left:13px;bottom:13px;}
+  .mixToggle .mixDetails {font-size:12px;}
+  .releaseShelf .cards {grid-auto-columns:49%;}
+}
+@media(prefers-reduced-motion:reduce) {.mixDetails svg {transition:none;}}
+:root[data-motion="reduce"] .mixDetails svg {transition:none;}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active) {
+  .mixPlate::before,.mixBackdrop {display:none;}
+  .mixStack img,.mixPlate.optic,.mixPlay {box-shadow:none;}
+}
+@media(forced-colors:active) {
+  .mixPlay,.mixCard {border:1px solid ButtonText;}
+  .mixSwitch::before {display:none;}
+  .mixSwitch button[aria-pressed="true"] {text-decoration:underline;}
+}

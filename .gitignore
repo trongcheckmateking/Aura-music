@@ -44,7 +44,11 @@ yarn-error.log*
 # OS metadata
 .DS_Store
 
-# Local deployments and audio fixtures in standalone source checkouts
+# Local deployment metadata. Only the bundled AURA samples are tracked.
 /.openai/hosting.json
 /public/music/
 /public/highlands.webp
+
+# Independent Worker settings and validation output
+/.aura/
+/.aura-preview/

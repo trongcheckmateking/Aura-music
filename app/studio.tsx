@@ -1,4 +1,5 @@
 "use client";
+import {useText} from "@/app/preferences";
 
 import {
   useEffect,
@@ -63,13 +64,13 @@ function stored(): Settings {
 // media element. Connect it only once the requested audio processor is ready.
 class Rack {
   context?: AudioContext;
-  source?: MediaElementAudioSourceNode;
+  sources: MediaElementAudioSourceNode[]=[];
   node?: AudioWorkletNode;
   meter?: AnalyserNode;
   pending?: Promise<void>;
   stopped = false;
   constructor(
-    private player: HTMLAudioElement,
+    private players: HTMLAudioElement[],
     private settings: () => Settings,
     private report: (message: string) => void,
     private failed: () => void,
@@ -77,7 +78,7 @@ class Rack {
   async start() {
     if (
       this.context?.state !== "running" &&
-      (this.source || this.settings().on)
+      (this.sources.length || this.settings().on)
     ) {
       this.context ??= new AudioContext({ latencyHint: "playback" });
       await this.context.resume();
@@ -131,9 +132,12 @@ class Rack {
     this.node = node;
     this.meter = meter;
     node.connect(meter).connect(ctx.destination);
-    if (this.source) this.source.disconnect();
-    else this.source = ctx.createMediaElementSource(this.player);
-    this.source.connect(node);
+    // Both decks share a single DSP graph, including during overlap.
+    for(const [i,player] of this.players.entries()) {
+      const source=this.sources[i]??=ctx.createMediaElementSource(player);
+      source.disconnect();
+      source.connect(node);
+    }
     this.apply();
   }
   apply() {
@@ -145,15 +149,15 @@ class Rack {
     this.meter?.disconnect();
     this.node = undefined;
     this.meter = undefined;
-    if (this.source && this.context) {
-      this.source.disconnect();
-      this.source.connect(this.context.destination);
+    if(this.context)for(const source of this.sources){
+      source.disconnect();
+      source.connect(this.context.destination);
     }
   }
   dispose() {
     this.stopped = true;
     this.node?.port.close();
-    this.source?.disconnect();
+    for(const source of this.sources)source.disconnect();
     void this.context?.close().catch(() => {});
   }
 }
@@ -228,6 +232,7 @@ function Spectrum({
 export type SoundControl = { wake: () => void };
 type Props = {
   audio: RefObject<HTMLAudioElement | null>;
+  decks: RefObject<HTMLAudioElement | null>[];
   ref: Ref<SoundControl>;
   song: Song;
   playing: boolean;
@@ -238,6 +243,7 @@ type Props = {
 };
 export function Studio({
   audio,
+  decks,
   ref,
   song,
   playing,
@@ -246,6 +252,7 @@ export function Studio({
   show,
   close,
 }: Props) {
+  const t=useText();
   const [settings, set] = useState(fresh);
   const [status, report] = useState("");
   const [issue, error] = useState(false);
@@ -289,7 +296,7 @@ export function Studio({
   function wake() {
     if (!audio.current || (!cfg.current.on && !rack.current)) return;
     const r = (rack.current ??= new Rack(
-      audio.current,
+      decks.flatMap(deck=>deck.current?[deck.current]:[]),
       () => cfg.current,
       report,
       fail,
@@ -329,15 +336,15 @@ export function Studio({
     <>
       <button
         className={"eqTrigger" + (on ? " enabled" : "")}
-        aria-label="Bộ chỉnh âm"
-        title="Bộ chỉnh âm"
+        aria-label={t("Bộ chỉnh âm")}
+        title={t("Bộ chỉnh âm")}
         onClick={show}
       >
         <SlidersVertical size={18} />
         <span>EQ</span>
       </button>
       {visible && (
-        <Box close={close} label="Bộ chỉnh âm" variant="studio">
+        <Box close={close} label={t("Bộ chỉnh âm")} variant="studio">
           <div className="listenRow">
             <img src={coverFor(song)} alt="" />
             <div className="studioTrack">
@@ -352,7 +359,7 @@ export function Studio({
             />
             <button
               className="audition"
-              aria-label={playing ? "Tạm dừng" : "Nghe thử"}
+              aria-label={playing ? t("Tạm dừng") : t("Nghe thử")}
               onClick={toggle}
             >
               {playing ? (
@@ -364,17 +371,17 @@ export function Studio({
           </div>
           <div className="between studioMode">
             <div>
-              <strong>{on ? "EQ 10 dải" : "Âm thanh gốc"}</strong>
+              <strong>{on ? t("EQ 10 dải") : t("Âm thanh gốc")}</strong>
               <small>
                 {on
-                  ? status ||
-                    (playing ? "Đang khởi động…" : "Sẵn sàng khi phát")
-                  : "Bật EQ hoặc chọn một cấu hình"}
+                  ? status.replace("Bù mức −",t("Bù mức −")).replace("Bù mức 0 dB",t("Bù mức 0 dB")) ||
+                    (playing ? t("Đang khởi động…") : t("Sẵn sàng khi phát"))
+                  : t("Bật EQ hoặc chọn một cấu hình")}
               </small>
             </div>
             <button
               role="switch"
-              aria-label="Bật EQ"
+              aria-label={t("Bật EQ")}
               aria-checked={on}
               className="power"
               onClick={() => change({ ...settings, on: !on })}
@@ -384,8 +391,7 @@ export function Studio({
           </div>
           {issue && (
             <p role="alert">
-              Không thể bật EQ trên trình duyệt này. AURA đã chuyển về âm thanh
-              gốc.
+              {t("Không thể bật EQ trên trình duyệt này. AURA đã chuyển về âm thanh gốc.")}
             </p>
           )}
           <div className="presets">
@@ -395,7 +401,7 @@ export function Studio({
                 aria-pressed={on && preset === name}
                 onClick={() => change({ on: true, values })}
               >
-                {name}
+                {t(name)}
               </button>
             ))}
           </div>
@@ -427,10 +433,10 @@ export function Studio({
           <label className="bass">
             <span>
               <AudioLines size={18} />
-              Tăng bass
+              {t("Tăng bass")}
             </span>
             <input
-              aria-label="Tăng bass"
+              aria-label={t("Tăng bass")}
               type="range"
               min={0}
               max={9}
@@ -450,7 +456,7 @@ export function Studio({
             <small>Hz · ±9 dB</small>
             <button onClick={() => change(fresh)}>
               <RotateCcw size={16} />
-              Đặt lại
+              {t("Đặt lại")}
             </button>
           </div>
         </Box>

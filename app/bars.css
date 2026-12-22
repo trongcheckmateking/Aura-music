@@ -1,0 +1,91 @@
+/* Clip only the second row of the sticky glass. Its footprint in the
+   document stays constant so the list never jumps or feeds back into scroll.
+   The clipped region also stops intercepting taps meant for the list. */
+@media (max-width:700px) and (prefers-reduced-motion:no-preference) {
+  :root:not([data-motion="reduce"]) header:has(.topBar) {
+    clip-path:inset(0);
+    transition:clip-path .25s cubic-bezier(.2,.84,.25,1);
+  }
+  :root:not([data-motion="reduce"]) header[data-search-hidden] {
+    clip-path:inset(0 0 calc(var(--search-height) + var(--search-gap)));
+    transition-duration:.2s;
+  }
+  :root:not([data-motion="reduce"]) header[data-search-hidden] .search {
+    pointer-events:none;
+    translate:0 -10px;
+    opacity:0;
+    transition-duration:.16s,.12s;
+  }
+}
+
+/* Only lift the face. Gesture boundaries and the lens measurement stay fixed. */
+.glassNav .tabFace {
+  display:flex;
+  flex-direction:inherit;
+  align-items:center;
+  justify-content:center;
+  gap:inherit;
+  pointer-events:none;
+}
+.glassNav > [data-glass-tab] {isolation:isolate;}
+@media (prefers-reduced-motion:no-preference) {
+  :root:not([data-motion="reduce"]) .glassNav .tabFace {
+    transition:translate .26s var(--glass-spring), scale .26s var(--glass-spring);
+  }
+  :root:not([data-motion="reduce"]) .glassNav > :is([data-tab-contact],[data-lens-target]) .tabFace {
+    translate:0 -2px;
+    scale:1.045;
+    transition-duration:65ms;
+    transition-timing-function:ease-out;
+  }
+  :root:not([data-motion="reduce"]) header .search {
+    transition:translate .25s var(--glass-spring),opacity .18s ease-out,box-shadow .2s,border-color .2s;
+  }
+  :root:not([data-motion="reduce"]) header .search:focus-within {
+    translate:0 -1.5px;
+    transition-duration:95ms;
+  }
+  :root:not([data-motion="reduce"]) :is(.personalLinks,.player .controls,.player .now,.actions) :is(button,a):not(:disabled):active {
+    translate:0 -1.5px;
+  }
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  :root:not([data-motion="reduce"]) .glassNav:not([data-lens-drag]) > a:hover:not([data-tab-contact]) .tabFace {
+    translate:0 -1px;
+    scale:1.02;
+  }
+}
+@media not (prefers-reduced-transparency:reduce) {
+  .glassNav > [data-glass-tab]::before {
+    content:"";
+    position:absolute;
+    inset:0 1px;
+    border-radius:inherit;
+    pointer-events:none;
+    z-index:-1;
+    opacity:0;
+    background:
+      radial-gradient(ellipse 48% 8px at var(--tab-contact-x,50%) 0,#fffffff0,transparent),
+      radial-gradient(ellipse 66% 84% at var(--tab-contact-x,50%) var(--tab-contact-y,50%),#ffffff19,transparent);
+    box-shadow:inset 0 1px 1px #fffb,inset 0 -1px 2px #fff6,0 5px 12px -6px #0009,0 0 14px -3px var(--tab-halo);
+    transition:opacity 215ms ease-out;
+  }
+  .glassNav > [data-tab-contact]::before {
+    opacity:1;
+    transition-duration:38ms;
+  }
+  :root[data-theme="light"] .glassNav > [data-glass-tab]::before {
+    box-shadow:inset 0 1px 2px #fff,inset 0 -1px 3px #fffb,0 4px 9px -4px #0005;
+  }
+  header .search {
+    border-color:var(--glass-stroke);
+    box-shadow:var(--glass-depth),0 4px 11px -5px #0005;
+  }
+  header .search:focus-within {
+    border-color:var(--glass-stroke);
+    box-shadow:var(--glass-rim),0 0 0 2px var(--glass-text),0 6px 16px -7px #0006;
+  }
+}
+@media (forced-colors:active) {
+  .glassNav > [data-glass-tab]::before {display:none;}
+}

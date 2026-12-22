@@ -13,9 +13,10 @@ export async function call<T = any>(
   const opt: RequestInit = {
     method,
     signal,
-    cache: "no-store",
+    cache: path.startsWith("catalog?") && !/saved=|liked=/.test(path) ? "default" : "no-store",
     headers: {
       "X-Aura": "1",
+      ...(binary?{"X-Aura-Size":String(data.size)}:{}),
       ...(data
         ? {
             "Content-Type": binary
@@ -30,10 +31,10 @@ export async function call<T = any>(
   if (!(res.headers.get("content-type") || "").includes("application/json"))
     throw new Error("Không kết nối được với AURA. Hãy tải lại trang.");
   const result: any = await res.json();
-  if (!res.ok) throw new Error(result.error || "Đã xảy ra lỗi.");
+  if (!res.ok) throw Object.assign(new Error(result.error || "Đã xảy ra lỗi."),{status:res.status});
   return result;
 }
-export type Feed = { songs: Song[]; person: Profile | null; more: boolean };
+export type Feed = { songs: Song[]; person: Profile | null; more: boolean; after?:string|null };
 export async function imageFile(file: File) {
   if (
     file.size > 12 * 1024 * 1024 ||
@@ -107,37 +108,45 @@ export async function uploadSong(
   progress: (n: number) => void,
   signal: AbortSignal,
 ) {
-  const { id } = await call(
-    "upload",
-    "POST",
-    { ...fields, bytes: file.size },
-    signal,
-  );
-  let publishing = false;
-  try {
-    const parts: { partNumber: number; etag: string }[] = [];
-    if (cover) await call("upload/" + id + "/cover", "PUT", cover, signal);
-    for (let offset = 0; offset < file.size; offset += PART) {
-      const chunk = file.slice(offset, offset + PART);
-      const path: string = "upload/" + id + "/" + (parts.length + 1);
-      let part;
-      try {
-        part = await call(path, "PUT", chunk, signal);
-      } catch (e) {
-        if (signal.aborted) throw e;
-        part = await call(path, "PUT", chunk, signal);
-      }
-      parts.push(part);
-      progress(Math.round(((offset + chunk.size) / file.size) * 96));
-    }
-    publishing = true;
-    return await call<{id:string; status:"pending"}>("upload/" + id + "/publish", "POST", { parts });
-  } catch (e) {
-    if (!publishing) await call("upload/" + id, "DELETE").catch(() => {});
-    else {
-      const check = await call<{id:string; moderation:string}[]>("submissions").catch(() => null);
-      if (check?.some((track) => track.id === id && track.moderation !== "draft")) return {id, status:"pending" as const};
-    }
-    throw e;
+  // Hash chunks serially so a same-sized replacement cannot be spliced into a draft.
+  const hash=async(b:ArrayBuffer)=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",b))).join(".");
+  const chunks:string[]=[];
+  for(let pos=0;pos<file.size;pos+=PART) {
+    signal.throwIfAborted();
+    chunks.push(await hash(await file.slice(pos,pos+PART).arrayBuffer()));
   }
+  const key="aura:resume:"+await hash(new TextEncoder().encode(JSON.stringify([fields,chunks])).buffer);
+  type Part={partNumber:number;etag:string};
+  type Draft={id:string;uploadId:string;parts:Part[];moderation?:string;created:number;cover?:string};
+  let draft:Draft|null=null;
+  try{draft=JSON.parse(localStorage.getItem(key)||"null")}catch{}
+  const forget=()=>{try{localStorage.removeItem(key)}catch{}};
+  if(draft?.id && /^[0-9a-f-]{36}$/.test(draft.id)){
+    try {
+      const saved=await call<Draft>("upload/"+draft.id,"GET",undefined,signal);
+      if(saved.moderation!=="draft"){forget();return {id:saved.id,status:"pending" as const}}
+      if(saved.uploadId===draft.uploadId && saved.created>Date.now()-86400000)draft=saved;
+      else {forget();draft=null}
+    }catch(e){if((e as {status:number}).status!==404)throw e;forget();draft=null}
+  }else draft=null;
+  if(!draft)draft={...await call<Draft>("upload","POST",{...fields,bytes:file.size},signal),created:Date.now(),parts:[]};
+  const persist=()=>{try{localStorage.setItem(key,JSON.stringify(draft))}catch{}};
+  persist();
+  const root="upload/"+draft.id;
+  if(cover && !draft.cover)await call(root+"/cover","PUT",cover,signal);
+  const parts:Part[]=[];
+  for(let pos=0;pos<file.size;pos+=PART){
+    const n=parts.length+1,chunk=file.slice(pos,pos+PART);
+    let part=draft.parts.find(p=>p.partNumber===n);
+    if(!part){
+      const put=()=>call<Part>(root+"/"+n,"PUT",chunk,signal);
+      try{part=await put()}catch(e){if(signal.aborted)throw e;part=await put()}
+      draft.parts.push(part);persist();
+    }
+    parts.push(part);
+    progress(Math.round((pos+chunk.size)/file.size*96));
+  }
+  const result=await call<{id:string;status:"pending"}>(root+"/publish","POST",{parts});
+  forget();
+  return result;
 }

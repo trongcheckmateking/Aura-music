@@ -1,11 +1,12 @@
 /* Three equal stops. Width is stable during the entire gesture. */
 .glassNav {
   --edge-light: #ffffff55;
-  --tab-halo: #ffffff2e;
-  --tab-ink: #dcffec;
-  --tab-tint: #acffda24;
+  --tab-halo:rgb(255 255 255 / calc(.04 + .18 * var(--clarity)));
+  --tab-ink: #ffffff;
+  --tab-tint:rgb(0 0 0 / calc(.58 - .43 * var(--clarity)));
+  --glint-peak: #ffffff07;
   --shine: #ffffffa6;
-  --edge-ambient: 0 -4px 17px #ffffff12, 0 0 5px #ffffff1f;
+  --edge-ambient: 0 -4px 19px #ffffff18, 0 0 5px #ffffff21, 0 9px 16px -6px #07070785;
   touch-action: pan-y pinch-zoom;
   user-select:none;
   -webkit-user-select:none;
@@ -13,11 +14,12 @@
 }
 :root[data-theme="light"] .glassNav {
   --edge-light:#ffffffdc;
-  --tab-halo:#ffffffec;
-  --tab-ink:#064331;
-  --tab-tint:#6edaad47;
+  --tab-halo:rgb(255 255 255 / calc(.18 + .77 * var(--clarity)));
+  --tab-ink:#101010;
+  --tab-tint:rgb(255 255 255 / calc(.58 - .43 * var(--clarity)));
+  --glint-peak: #ffffff80;
   --shine:#fff;
-  --edge-ambient:0 -2px 12px #fff9, 0 4px 16px #122e2514;
+  --edge-ambient:0 -2px 12px #fffd, 0 6px 16px -4px #2727272e;
 }
 header nav.desktopGlass {
   width:clamp(350px,28.4vw,385px);
@@ -62,7 +64,6 @@ nav.mobileNav.glass {
 .glassNav > a[data-glass-tab] svg {
   transition:transform 250ms var(--glass-spring);
 }
-.glassNav:not([data-lens-drag]) > a[data-glass-tab]:active svg {transform:scale(.89);}
 .glassNav[data-lens-drag], .glassNav[data-lens-drag] > a {cursor:grabbing;}
 .glassNav[data-lens-drag] > a[aria-current] {color:var(--glass-secondary);}
 .glassNav:not([data-lens-drag]) > a[aria-current], .glassNav[data-lens-drag] > a[data-lens-target] {
@@ -80,59 +81,82 @@ nav.mobileNav.glass {
   height:var(--lens-h);
   width:var(--lens-w);
   border-radius:999px;
-  transform:translate3d(var(--lens-x,0px),var(--lens-y,0px),0) scale(var(--lens-stretch,1),var(--lens-height,1));
+  transform:translate3d(var(--lens-x,0px),calc(var(--lens-y,0px) - var(--lens-lift,0px)),0)
+    scale(var(--lens-stretch,1),var(--lens-height,1));
   visibility:hidden;
   opacity:0;
+  overflow:hidden;
   border:1px solid var(--edge-light);
+  /* Opposite rims catch the light. Keep the center quiet behind the label. */
   background:
-    radial-gradient(ellipse 72% 78% at var(--lens-shine-x,50%) -33%, var(--shine),transparent),
-    linear-gradient(150deg,#ffffff26,transparent 46%,#ffffff07 74%,#ffffff30),
+    radial-gradient(ellipse 76% 21% at 32% 0%,#ffffff4f,transparent 94%),
+    radial-gradient(ellipse 65% 20% at 77% 107%,#ffffff70,transparent),
+    linear-gradient(142deg,#ffffff0a,transparent 25% 75%,#ffffff0a),
     var(--tab-tint);
   box-shadow:
-    inset 0 1px 2px #fffa,inset 1px 0 2px #ffffff57,inset -1px 0 2px #ffffff3b,
-    inset 0 -2px 6px #fff2,0 0 14px var(--tab-halo),0 2px 5px #06161030;
+    var(--glass-depth),
+    0 0 13px var(--tab-halo),0 5px 8px -3px #070707ad,0 2px 3px #10101059;
 }
 .glassNav[data-lens-visible="true"] .glassSelection {visibility:visible;opacity:1;}
-.glassNav[data-lens-ready="true"] .glassSelection {
-  transition:opacity 130ms;
-}
-.glassNav[data-lens-drag] .glassSelection {
-  border-color:var(--shine);
+.glassNav[data-lens-ready="true"] .glassSelection {transition:opacity 130ms;}
+.glassNav[data-lens-drag] .glassSelection {border-color:var(--shine);}
+.glassSelection::before, .glassSelection::after, .lensGlint {
+  position:absolute;
+  pointer-events:none;
+  border-radius:inherit;
 }
 .glassSelection::before, .glassSelection::after {
   content:"";
-  position:absolute;
-  border-radius:inherit;
-  pointer-events:none;
-}
-.glassSelection::before {
-  inset:-1px 10% auto;
-  height:3px;
-  background:radial-gradient(ellipse at var(--lens-shine-x,50%) 0%,white,transparent 65%);
+  inset:-1px 7% auto;
+  height:7px;
+  background:radial-gradient(ellipse 43% 75% at 42% 0%,#fff 7%,var(--shine) 31%,transparent);
+  transform:translate3d(var(--lens-shift,0%),0,0);
 }
 .glassSelection::after {
-  inset:auto 8% -1px;
-  height:5px;
-  background:radial-gradient(ellipse at 50% 100%,var(--shine),transparent 68%);
-  opacity:.6;
+  inset:auto 7% -1px;
+  height:6px;
+  background:radial-gradient(ellipse 42% 78% at 60% 100%,#fff,var(--shine) 18%,transparent);
+  transform:translate3d(calc(-1 * var(--lens-shift,0%)),0,0);
+  opacity:.76;
+}
+.lensGlint {
+  inset:0;
+  background:linear-gradient(116deg,transparent 15%,#ffffff0c 32%,var(--glint-peak) 39%,#ffffff0c 41%,transparent 57%);
+  transform:translate3d(calc(var(--lens-shift,0%) * 1.5),0,0);
+  opacity:calc(.16 + var(--lens-energy,0)*.69);
 }
 :root[data-theme="light"] .glassNav .glassSelection {
-  box-shadow:inset 0 2px 3px white,inset 1px -2px 3px #fff9,0 0 9px #fff7,0 3px 8px #09453524;
+  border-color:#ffffffed;
+  box-shadow:var(--glass-depth),
+    0 0 8px #fff9,0 5px 9px -3px #43434352,0 1px 3px #3b3b3b38;
+}
+@keyframes tabBounce {
+  0%   {transform:scale(.88,.82);}
+  42%  {transform:translateY(calc(-3px * var(--bounce-level,.65)))
+         scale(calc(1 + .18 * var(--bounce-level,.65)),calc(1 + .24 * var(--bounce-level,.65)));}
+  66%  {transform:scale(calc(1 + .045 * var(--bounce-level,.65)),calc(1 - .09 * var(--bounce-level,.65)));}
+  84%  {transform:scale(calc(1 + .025 * var(--bounce-level,.65)),calc(1 + .05 * var(--bounce-level,.65)));}
+  100% {transform:none;}
+}
+@media(prefers-reduced-motion:no-preference) {
+  :root:not([data-motion="reduce"]) .glassNav[data-lens-ready]:not([data-lens-drag]) > a[aria-current]:focus-visible svg {
+    animation:tabBounce .46s ease-out;
+  }
 }
 :root[data-theme="black"] {
   --mist:0 0 15px #ffffff14, 0 -2px 6px #ffffff0e;
-  --play-halo:0 0 14px #ffffff38,0 2px 19px #90ffbb17;
+  --play-halo:0 0 14px #ffffff38,0 2px 19px #e2e2e217;
 }
 :root[data-theme="light"] {
-  --mist:0 0 13px #ffffffbf,0 3px 11px #122e2512;
-  --play-halo:0 0 12px #ffffffba,0 3px 11px #20342824;
+  --mist:0 0 13px #ffffffbf,0 3px 11px #27272712;
+  --play-halo:0 0 12px #ffffffba,0 3px 11px #2f2f2f24;
 }
 @media not (prefers-reduced-transparency:reduce) {
   .player.glass.glass-surface,.player.glass[data-over-content="true"] {
     box-shadow:var(--glass-rim),var(--mist),var(--glass-shadow);
   }
   .heroActions .btn.mint,.personalActions .btn.mint,.controls .icon.playBig {
-    box-shadow:inset 0 1px 2px #fffc,inset 0 -2px 4px #007b5833,var(--play-halo);
+    box-shadow:inset 0 1px 2px #fffc,inset 0 -2px 4px #5e5e5e33,var(--play-halo);
   }
   .featurePane.optic, .filmstrip.optic, dialog.glass[open] {
     box-shadow:var(--photo-rim),var(--mist),var(--photo-shadow);
@@ -153,7 +177,7 @@ nav.mobileNav.glass {
   align-items:flex-start;
   justify-content:center;
   gap:26px;
-  background:#071412;
+  background:#101010;
   color:#fff;
   --accent:var(--mint);
   box-shadow:var(--mist);
@@ -161,7 +185,7 @@ nav.mobileNav.glass {
 .personalArt, .personalBanner::after {position:absolute;inset:0;pointer-events:none;}
 .personalArt {
   z-index:-1;
-  background:linear-gradient(90deg,#081714 4%,#0d221c 25%,#10251f 39%,#10251fbb 46%,transparent 67%),
+  background:linear-gradient(90deg,#121212 4%,#1c1c1c 25%,#202020 39%,#202020bb 46%,transparent 67%),
     url("/music/cover-7.webp") right 57% / 61% auto no-repeat;
 }
 .personalBanner::after {
@@ -170,7 +194,7 @@ nav.mobileNav.glass {
 }
 .identity {display:flex;align-items:center;gap:22px;max-width:60%;}
 .identity h1 {font-size:clamp(30px,3.5vw,54px);line-height:1.14;margin:8px 0;letter-spacing:-.045em;}
-.identity p {color:#e0ece6;overflow-wrap:anywhere;}
+.identity p {color:#eeeeee;overflow-wrap:anywhere;}
 .identityPhoto {
   height:clamp(90px,8vw,120px);
   aspect-ratio:1;
@@ -180,11 +204,11 @@ nav.mobileNav.glass {
   place-items:center;
   border:1px solid #ffffff42;
   background:radial-gradient(ellipse at 30% 0%,#ffffff47,transparent 56%),
-    linear-gradient(145deg,#ddfff42b,#a6faca0d 62%,#ffffff2b);
+    linear-gradient(145deg,#ffffff2b,#ffffff0d 62%,#ffffff2b);
   box-shadow:var(--photo-rim),0 0 22px #ffffff21,inset 0 -4px 16px #ffffff14;
   overflow:hidden;
 }
-.identityPhoto > svg {width:50%;height:50%;color:#dcfff0;stroke-width:1.45;}
+.identityPhoto > svg {width:50%;height:50%;color:#ffffff;stroke-width:1.45;}
 .identityPhoto .avatar {width:100%;height:100%;font-size:2rem;}
 .personalActions {display:flex;flex-wrap:wrap;gap:12px;}
 .personalActions .btn.soft {
@@ -230,7 +254,7 @@ nav.mobileNav.glass {
   .personalArt {
     height:188px;
     bottom:auto;
-    background:linear-gradient(180deg,transparent 37%,#071412 100%),
+    background:linear-gradient(180deg,transparent 37%,#101010 100%),
       url("/music/cover-7.webp") center 65% / cover no-repeat;
   }
   .identity {max-width:100%;gap:14px;}
@@ -264,11 +288,20 @@ nav.mobileNav.glass {
 }
 @media (prefers-reduced-transparency:reduce),(forced-colors:active) {
   .glassNav .glassSelection, :root[data-theme="light"] .glassNav .glassSelection {
-    background:var(--hover);box-shadow:none;border:1px solid var(--accent);
+    background:var(--hover);box-shadow:none;border:1px solid var(--fg);
   }
-  .glassSelection::before,.glassSelection::after,.personalArt {display:none;}
+  .glassSelection::before,.glassSelection::after,.lensGlint,.personalArt {display:none;}
   header nav.desktopGlass,nav.mobileNav.glass,.identityPhoto,.personalBanner {box-shadow:none;background:var(--surface);color:var(--fg);}
   .personalBanner {--accent:var(--aura-focus);padding-block:32px;min-height:auto;}
   .personalBanner p,.personalActions .btn.soft,.identityPhoto svg {color:var(--fg);}
   .glassNav > a[data-glass-tab] {text-shadow:none!important;}
 }
+
+.syncPanel .btn,.syncPanel input[readonly] {margin-block:6px}
+.syncPanel input[readonly] {width:100%;padding:12px;border-radius:14px;background:var(--hover);color:inherit;border:1px solid currentColor}
+.syncPanel p {line-height:1.55;margin-block:10px}
+.syncPanel .resumeRow {display:flex;align-items:center;text-align:left;width:100%;gap:14px;padding:12px 6px;font-variant-numeric:tabular-nums}
+.syncPanel .resumeRow svg {color:var(--accent);width:20px}
+.syncPanel .resumeRow span {flex:1;min-width:0}
+.syncPanel .resumeRow :is(b,small) {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.syncPanel .resumeRow small {color:var(--dim);margin-top:4px}

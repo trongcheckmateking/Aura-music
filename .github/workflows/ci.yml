@@ -1,0 +1,62 @@
+name: AURA checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Check clean Git build and local Cloudflare bindings
+        env:
+          AURA_ORIGIN: https://auramusic.example.workers.dev
+          AURA_D1_ID: 10000000-0000-4000-8000-000000000001
+        run: |
+          npm ci
+          test ! -e .openai/hosting.json
+          npm run build
+          test ! -e dist/.openai/hosting.json
+          npm run check:cf
+      - name: Prepare local development fixtures
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          node scripts/local-demo.mjs
+      - run: npx tsc --noEmit
+      - run: node --test tests/pwa.mjs tests/request-policy.mjs tests/optics.mjs tests/sources.mjs tests/installer.mjs
+      - run: node --test tests/cache.mjs tests/moderation.mjs tests/listening.mjs tests/routes.mjs
+      - run: node tests/glass-contrast.mjs
+      - run: node tests/sound.mjs
+      - run: npm run build
+      - run: node --import ./scripts/sites-env.mjs tests/release.mjs --built
+      - run: npm run test:independent
+      - name: Check touch navigation, player and offline audio in Chrome
+        if: github.event_name == 'pull_request'
+        timeout-minutes: 4
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ui-smoke"
+          "$RUNNER_TEMP/ui-smoke/bin/pip" install --disable-pip-version-check playwright==1.58.0
+          CHROME="$(command -v google-chrome)" "$RUNNER_TEMP/ui-smoke/bin/python" tests/mobile.py
+  wasm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compare Rust DSP with checked-in WebAssembly
+        env:
+          RUSTUP_TOOLCHAIN: 1.100.1
+        run: |
+          rustup toolchain install 1.100.1 --profile minimal --target wasm32-unknown-unknown
+          bash dsp/check.sh

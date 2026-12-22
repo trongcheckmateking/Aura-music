@@ -1,0 +1,103 @@
+.musicLibrary {margin:clamp(18px,2.8vw,40px) auto 12px;width:100%}
+.libraryHeading,.libraryTabs,.libraryTabs button,.deviceLine,.deviceLine :is(a,button),.localBadge,.albumFeedback,.albumTools,.albumConfirm,.albumTracks li,.albumTrack,.openDisc,.albumHero{display:flex;align-items:center}
+.libraryHeading,.deviceLine {justify-content:space-between;gap:10px;flex-wrap:wrap}
+.libraryHeading h1 {font-size:clamp(1.65rem,3.6vw,2.5rem);letter-spacing:-.045em}
+.libraryHeading .btn {min-height:44px;font-size:.875rem;gap:7px}
+.libraryHeading .btn svg,.deviceLine svg,.libraryTabs svg,.openDisc svg{width:18px;height:18px;flex:none}
+.libraryTabs {gap:8px;margin:20px 0 8px;flex-wrap:wrap}
+.libraryTabs button,.deviceLine button {min-height:44px;gap:7px;padding:8px 16px;border:1px solid var(--line);border-radius:28px;font-weight:600;font-size:.9rem}
+.libraryTabs button[aria-pressed="true"] {background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.libraryTabs button span {font-variant-numeric:tabular-nums;font-size:.8125rem;opacity:.8}
+.musicLibrary .guestNote {margin-block:26px;padding:16px 20px;border-radius:20px;line-height:1.5}
+.musicLibrary .guestNote p {margin:2px 0 0;color:var(--dim)}
+.deviceLine {margin-top:14px;gap:2px 9px}
+.deviceLine button {font-weight:550;padding-inline:12px}
+.deviceLine button span {color:var(--dim);font-weight:450;font-variant-numeric:tabular-nums}
+.deviceLine button[aria-pressed=true] {border-color:var(--accent);color:var(--accent)}
+.deviceLine a {min-height:44px;gap:7px;color:var(--accent);font-size:.9rem;font-weight:600;padding-inline:8px}
+.albumGroup {margin:clamp(20px,2.2vw,32px) 0 24px}
+.albumGroup h2 {margin:0 0 15px;font-size:clamp(1.125rem,2.4vw,1.4rem);letter-spacing:-.025em}
+.albumGrid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,194px),1fr));gap:24px clamp(16px,2vw,36px)}
+.albumCard {position:relative;text-align:start;justify-content:flex-start;isolation:isolate;display:flex;align-items:stretch;flex-direction:column;gap:14px;border-radius:18px}
+.recordSleeve {position:relative;isolation:isolate;display:block;flex:none;width:100%;aspect-ratio:1.2}
+.recordSleeve img,.recordDisc {position:absolute;top:0;left:0;height:100%;aspect-ratio:1;object-fit:cover;box-shadow:0 5px 13px #0003,0 0 0 1px #ffffff17}
+.recordSleeve img {width:auto;border-radius:10%;z-index:1}
+.recordDisc {left:auto;right:2%;height:92%;top:4%;border-radius:50%;border:1px solid #ffffff40;
+  background:conic-gradient(from 27deg,#0000,#ffffff2e 15%,#0000 23%,#0000 48%,#fff2 61%,#0000 76%),
+    repeating-radial-gradient(circle,#2a2a2a 0 1px,#141414 1.5px 3px)}
+.albumWords {display:grid;gap:4px;line-height:1.38}
+.albumWords strong,.albumWords span,.albumTrack :is(strong,small) {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.albumWords strong {font-size:1rem;letter-spacing:-.015em}
+.albumWords span {font-size:.875rem;color:var(--dim)}
+.albumWords .albumKind {font-size:.8125rem;font-weight:600}
+.albumWords .localBadge,.albumHero .localBadge {display:flex;gap:4px;margin-top:3px;color:var(--accent);font-size:.8125rem;font-weight:550}
+.localBadge svg {width:15px;height:15px;flex:none}
+.albumCard .openDisc {display:none}
+.albumGrid.solo {display:block}
+.solo .albumCard {display:grid;position:relative;overflow:hidden;grid-template-columns:minmax(124px,23%) minmax(0,1fr) auto;align-items:center;
+  width:100%;padding:clamp(20px,3vw,42px);border:1px solid var(--line);border-radius:28px;gap:clamp(18px,4vw,52px);background:var(--surface);box-shadow:inset 0 1px 0 #ffffff18}
+.solo .albumCard .blurCover {position:absolute;pointer-events:none;inset:0;width:100%;height:100%;object-fit:cover;opacity:.2;filter:blur(23px);z-index:-1;mask-image:linear-gradient(105deg,#000 10%,transparent 90%)}
+.solo .albumWords {gap:6px}
+.solo .albumWords strong {font-size:clamp(1.35rem,3.2vw,2.15rem);letter-spacing:-.045em;white-space:normal;overflow-wrap:anywhere;line-height:1.13}
+.solo .albumWords :is(.albumKind,.localBadge) {color:var(--accent)}
+.solo .albumWords span {color:var(--control);font-size:.95rem}
+.solo .openDisc {display:flex;background:var(--fg);color:var(--bg);gap:8px;padding:12px 18px;border-radius:24px;font-size:.9rem;font-weight:600}
+dialog.glass.albumSheet {max-width:min(580px,95vw);max-height:min(90dvh,950px);overflow-y:auto;scrollbar-width:thin}
+.albumSheet .dialogInner {gap:14px;padding:clamp(16px,3.6vw,28px)}
+.albumSheet .between {gap:12px}
+.albumSheet .between h2 {font-size:clamp(1.3rem,4vw,1.75rem);line-height:1.24;letter-spacing:-.025em;overflow-wrap:anywhere}
+.albumSheet .between .icon {flex:none}
+.albumHero {gap:clamp(14px,4vw,24px);line-height:1.45}
+.albumHero .recordSleeve {width:clamp(100px,29%,150px)}
+.albumHero p {margin:5px 0 0;color:var(--glass-secondary,var(--dim));font-size:.9rem}
+.albumTools,.albumConfirm {flex-wrap:wrap;gap:9px}
+.albumTools .btn {flex:1 0 auto;padding:10px 14px;min-height:44px;height:auto;font-size:.9rem;white-space:normal;max-width:100%}
+.albumTools svg {width:18px;height:18px;flex:none}
+.albumTools .btn:disabled,.albumSave:disabled:not(.stored) {opacity:.6}
+.albumConfirm {padding:12px 14px;border:1px solid var(--stroke);border-radius:17px;font-size:.9rem}
+.albumConfirm p {margin:0;width:100%}
+.albumFeedback {gap:8px;flex-wrap:wrap;margin:0;font-size:.875rem;color:var(--glass-secondary,var(--dim));line-height:1.45}
+.albumFeedback:empty {display:none}
+.albumTracks {margin:0;padding:0;list-style:none}
+.albumTracks li {gap:7px;border-top:1px solid color-mix(in srgb,var(--fg) 12%,transparent);padding:7px 0}
+.albumTrack {text-align:start;justify-content:flex-start;min-width:0;flex:1;gap:12px;border-radius:12px;min-height:48px}
+.albumTrack>span,.albumWords,.albumCard,.albumHero>div {min-width:0}
+.albumHero strong {overflow-wrap:anywhere}
+.albumTrack img {height:44px;width:44px;border-radius:10px;object-fit:cover;flex:none}
+.albumTrack strong {font-size:.975rem;line-height:1.4;font-weight:630}
+.albumTrack small {font-size:.865rem;color:var(--glass-secondary,var(--dim));margin-top:2px}
+.albumSave {width:44px;height:44px;display:grid;place-items:center;flex:none;border-radius:50%;background:color-mix(in srgb,var(--fg) 6%,transparent)}
+.albumSave svg {width:19px;height:19px}
+.albumSave.stored, .albumTracks .playing strong {color:var(--accent)}
+.albumSave.stored {background:color-mix(in srgb,var(--accent) 13%,transparent)}
+.musicLibrary .collection {margin-top:26px;gap:16px}
+.musicLibrary .collection .group input {background:var(--surface);border-radius:18px;padding:11px 14px}
+.musicLibrary .collectionRow {padding:7px 0;border-top:1px solid var(--line)}
+@media(hover:hover) {
+  .albumSave:hover,.deviceLine button:hover,.libraryTabs button:not([aria-pressed=true]):hover {background:var(--hover)}
+  .albumCard:hover .recordDisc {transform:translateX(4%) rotate(18deg)}
+}
+@media(prefers-reduced-motion:no-preference) {
+  :root:not([data-motion="reduce"]) .recordDisc {transition:transform .36s cubic-bezier(.24,.84,.35,1.24)}
+  :root:not([data-motion="reduce"]) .albumSave, :root:not([data-motion="reduce"]) .albumCard {transition:transform .2s ease-out,background-color .25s}
+  :root:not([data-motion="reduce"]) :is(.albumSave,.albumCard):active {transform:scale(.976)}
+}
+@media(max-width:700px) {
+  .albumGrid {grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 17px}
+  .solo .albumCard {grid-template-columns:36% minmax(0,1fr);gap:14px;padding:19px 16px;border-radius:22px}
+  .solo .albumWords strong {font-size:clamp(1.1rem,5.2vw,1.6rem)}
+  .solo .albumWords span {font-size:.875rem}
+  .solo .albumWords .albumKind {font-size:.8125rem}
+  .solo .openDisc {display:none}
+  .libraryTabs {gap:6px}
+  .libraryTabs button {font-size:.875rem;gap:5px;padding:9px 12px}
+  .musicLibrary .guestNote {padding:15px 16px}
+  .albumTools .btn {font-size:.875rem;padding-inline:12px}
+  .albumSheet .dialogInner {gap:13px}
+}
+@media(max-width:400px){
+  .libraryTabs button {padding-inline:11px}
+  .libraryTabs svg {display:none}
+  .libraryHeading .btn {padding-inline:12px}
+  .albumTrack {gap:8px}
+}

@@ -11,7 +11,12 @@ export type Song = {
   handle: string;
   avatar: string | null;
   genre: string;
+  mood?: string;
+  album?: string | null;
+  opus_bytes?: number;
+  bytes?: number;
   cover: string | null;
+  lossless_verified?: number;
   format: string;
   detail: string;
   duration: number;
@@ -21,6 +26,7 @@ export type Song = {
   licenseUrl?: string | null;
 };
 export type Account = {
+  admin?:boolean;
   authenticated: boolean;
   profile: Profile | null;
   likes: string[];
@@ -37,7 +43,9 @@ export const normalize = (v: string) =>
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
     .trim();
+export const moods=["Thư giãn","Vui vẻ","Tập trung","Buồn","Năng lượng","Khác"];
 export const genres = [
+  "V-pop", "Rap Việt", "Trữ tình", "Bolero", "Dân gian",
   "Lo-fi",
   "Indie",
   "Pop",
@@ -69,6 +77,7 @@ export const originals: Song[] = [
     name: String(name),
     handle: String(handle),
     genre: String(genre),
+    mood:moods[[0,3,2,4,0,1,4,2,1][i]],
     duration: Number(duration),
     format,
     detail: flac ? "16 bit / 44,1 kHz" : "320 kbps",
@@ -78,8 +87,11 @@ export const originals: Song[] = [
     published: 0,
   };
 });
-export const PART = 5 * 1024 * 1024,
-  MAX = 300 * 1024 * 1024;
+export const verified = (s: Song) => s.lossless_verified === 1 && ["FLAC","WAV"].includes(s.format);
+export const formatLabel = (s: Song) => ["FLAC","WAV"].includes(s.format) && !verified(s)
+  ? s.format + " (chưa xác minh)" : s.format;
+export const PART = 5 * 1024 * 1024;
+export {ACCOUNT_BYTES as MAX} from "./capacity.ts";
 export const blankAccount: Account = {
   authenticated: false,
   profile: null,

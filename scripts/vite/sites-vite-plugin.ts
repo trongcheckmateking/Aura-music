@@ -1,6 +1,7 @@
 // Vendored from @openai/sites-vite-plugin 0.2.0 (openai/sites#9).
 // See sites-vite-plugin.LICENSE for the upstream MIT license.
-import { cp, mkdir, rm } from "node:fs/promises";
+import { prepareHostedSchema } from "./hosted-schema";
+import { access, cp, mkdir, rm } from "node:fs/promises";
 import type { IncomingMessage } from "node:http";
 import { resolve } from "node:path";
 import type { Plugin } from "vite";
@@ -34,10 +35,21 @@ export function sites({ portable }: { portable: boolean }): Plugin {
       const hostingConfig = resolve(root, ".openai", "hosting.json");
 
       await rm(outputDirectory, { recursive: true, force: true });
+      // A standalone Git checkout has no Sites project. Never invent a project
+      // ID for it. A managed Sites build must still fail on missing metadata.
+      if (portable) {
+        try {
+          await access(hostingConfig);
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
+          throw error;
+        }
+      }
       await mkdir(outputDirectory, { recursive: true });
 
       await cp(hostingConfig, resolve(outputDirectory, "hosting.json"));
       await cp(resolve(root, "drizzle"), resolve(outputDirectory, "drizzle"), { recursive: true });
+      await prepareHostedSchema(resolve(outputDirectory, "drizzle"));
     },
   };
 }

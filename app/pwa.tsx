@@ -1,8 +1,11 @@
 "use client";
+import {useText,useLook} from "@/app/preferences";
 
-import {useEffect, useRef, useState, type ReactNode} from "react";
-import {Check, Download, Headphones, LoaderCircle, Smartphone, Trash2, Play, Pause, WifiOff, Share, EllipsisVertical} from "lucide-react";
-import {originals} from "@/lib/music";
+import {useEffect, useRef, useState} from "react";
+import {Download, Headphones, Smartphone, WifiOff, Share, EllipsisVertical} from "lucide-react";
+import {downloaded as localSongs,removeTrack,storeTrack,savedSamples,storeSample,eraseSample} from "../public/pwa/collection.js";
+import {sampleFor,remaining} from "@/lib/albums";
+import {originals,type Song} from "@/lib/music";
 
 interface InstallEvent extends Event {
   prompt:()=>Promise<void>;
@@ -14,19 +17,26 @@ declare global {
     auraInstalled?: boolean;
   }
 }
-const musicCache = "aura-originals-1";
-const files = originals.flatMap(song=>[song.cover!,song.source]);
 const display = "(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)";
 
 export function usePwa() {
+  const t=useText();
+  const [tracks,setTracks]=useState<Array<Song & {coverBytes?:number}>>([]);
+  const [operation,setOperation]=useState<"idle"|"downloading"|"stopping"|"erasing">("idle");
+  const saving=operation!=="idle";
   const [app,setApp]=useState(false);
   const [canPrompt,setPrompt]=useState(false);
   const [worker,setWorker]=useState<"preparing"|"ready"|"unavailable">("preparing");
-  const [downloaded,setDownloaded]=useState(false);
-  const [progress,setProgress]=useState<number|null>(null);
+  const [working,setWorking]=useState("");
+  const revision=useRef(0);
   const [message,report]=useState("");
   const task=useRef<AbortController|null>(null);
   const [online,setOnline]=useState(true);
+  useEffect(()=>{
+    if(!message||saving)return;
+    const timer=setTimeout(()=>report(""),6000);
+    return ()=>clearTimeout(timer);
+  },[message,saving]);
 
   useEffect(()=>{
     let active=true;
@@ -45,11 +55,12 @@ export function usePwa() {
       window.addEventListener(name,sync,options);
     let timer=0;
     async function check() {
-      if (!active || task.current) return;
-      try {
-        const keys = new Set((await (await caches.open(musicCache)).keys()).map(req=>new URL(req.url).pathname));
-        if (active && !task.current) setDownloaded(files.every(src=>keys.has(src)));
-      } catch { if(active) setWorker("unavailable"); }
+      if(!active || task.current)return;
+      const stamp=++revision.current;
+      try{
+        const [audio,samples]=await Promise.all([localSongs(navigator.onLine),savedSamples(originals)]);
+        if(active && stamp===revision.current)setTracks([...audio,...samples]);
+      } catch {if(active && stamp===revision.current)setWorker("unavailable")}
     }
     async function init() {
       try {
@@ -63,6 +74,7 @@ export function usePwa() {
         };
         sw.addEventListener("controllerchange",ready,options);
         window.addEventListener("focus",check,options);
+        window.addEventListener("online",check,options);
         timer=window.setTimeout(()=>{ if(active) setWorker("unavailable"); },18000);
         await sw.register("/sw.js",{scope:"/",updateViaCache:"none"});
         await sw.ready;
@@ -75,46 +87,58 @@ export function usePwa() {
     return ()=>{active=false;clearTimeout(timer);controller.abort();task.current?.abort();};
   },[]);
 
-  async function download() {
-    if (task.current || worker!=="ready") return;
+  async function save(songs:Song[]){
+    if(task.current || !online)return;
+    if(worker!=="ready"){report(t("Hãy đợi bộ nhớ sẵn sàng rồi tải lại."));return}
+    const pending=remaining(songs,tracks);
+    if(!pending.length)return;
     const ctl=new AbortController();
     task.current=ctl;
-    setProgress(0);report("");
-    try {
-      const cache=await caches.open(musicCache);
-      // Serial transfers bound memory use to one track. Retry skips complete files.
-      for (const [i,src] of files.entries()) {
+    revision.current++;
+    setOperation("downloading");
+    try{
+      for(const [i,s] of pending.entries()){
         ctl.signal.throwIfAborted();
-        if (!(await cache.match(src,{ignoreVary:true}))) {
-          const res=await fetch(src,{signal:ctl.signal,cache:"no-store"});
-          if (res.status!==200 || res.redirected || !/^(audio\/|image\/webp|application\/(?:octet-stream|x-flac))/i.test(res.headers.get("content-type") || ""))
-            throw Error("media");
-          await cache.put(src,res);
-        }
-        if (!ctl.signal.aborted) setProgress((i+1)/files.length);
+        setWorking(s.id);
+        report(t("Đang tải")+" "+(i+1)+"/"+pending.length+" · "+s.title);
+        const sample=sampleFor(s);
+        const saved=sample ? await storeSample(sample,ctl.signal) : await storeTrack(s,ctl.signal);
+        setTracks(prior=>[...prior.filter(x=>x.id!==s.id),saved]);
       }
-      if (!ctl.signal.aborted) setDownloaded(true);
-    } catch(e) {
-      if(!ctl.signal.aborted) report(e instanceof DOMException && e.name==="QuotaExceededError"
-        ? "Thiết bị thiếu dung lượng. Hãy giải phóng bộ nhớ rồi tải tiếp."
-        : "Tải chưa xong. Hãy kiểm tra mạng và nhấn Tải về để tiếp tục.");
-    } finally {
-      task.current=null;
-      setProgress(null);
-    }
+      report(t("Đã lưu trên thiết bị này."));
+    }catch(e){
+      report(ctl.signal.aborted ? t("Đã dừng tải. Các bài đã lưu vẫn còn trên máy.") : e instanceof DOMException && e.name==="QuotaExceededError"
+        ? t("Thiết bị thiếu dung lượng. Hãy giải phóng bộ nhớ rồi tải tiếp.")
+        : t("Tải chưa xong. Kiểm tra mạng, dung lượng và thử lại."));
+    }finally{task.current=null;setOperation("idle");setWorking("")}
   }
-  async function remove() {
-    if(task.current || !window.confirm("Gỡ bộ nhạc tải về trên thiết bị này? Danh sách yêu thích vẫn được giữ.")) return;
-    try {
-      await caches.delete(musicCache);
-      setDownloaded(false); report("");
-    } catch { report("Không thể gỡ bộ nhạc. Hãy thử lại."); }
+  function cancelDownload(){
+    if(operation!=="downloading" || !task.current)return;
+    setOperation("stopping");
+    task.current.abort();
   }
-  return {app,canPrompt,worker,downloaded,progress,message,online,download,remove};
+  async function erase(songs:Song[]){
+    if(task.current)return;
+    task.current=new AbortController();
+    revision.current++;
+    setOperation("erasing");
+    try{
+      for(const song of songs){
+        const sample=sampleFor(song);
+        if(sample)await eraseSample(sample);
+        else await removeTrack(song);
+        setTracks(prior=>prior.filter(s=>s.id!==song.id));
+      }
+      report(t("Đã gỡ bản tải về."));
+    }catch{report(t("Không thể gỡ bản tải về."))}
+    finally{task.current=null;setOperation("idle")}
+  }
+  return {tracks,save,erase,saving,operation,cancelDownload,working,app,canPrompt,worker,message,online,clear:()=>{if(!task.current)report("")}};
 }
-
 type Pwa=ReturnType<typeof usePwa>;
+
 export function InstallGuide({pwa}:{pwa:Pwa}) {
+  const {t,look}=useLook();
   const [platform,setPlatform]=useState(()=>{
     const ua=navigator.userAgent;
     if(/iPhone|iPad|iPod/.test(ua) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1)) return "iPhone";
@@ -131,25 +155,36 @@ export function InstallGuide({pwa}:{pwa:Pwa}) {
     try {
       await prompt.prompt();
       const choice = await prompt.userChoice;
-      setStatus(choice.outcome==="accepted" ? "Đã gửi yêu cầu cài đặt. Hãy tìm AURA trên màn hình chính." : "Bạn có thể cài sau từ menu trình duyệt.");
-    } catch {setStatus("Hãy cài từ menu trình duyệt theo hướng dẫn bên dưới.");}
+      setStatus(choice.outcome==="accepted" ? t("Đã gửi yêu cầu cài đặt. Hãy tìm AURA trên màn hình chính.") : t("Bạn có thể cài sau từ menu trình duyệt."));
+    } catch {setStatus(t("Hãy cài từ menu trình duyệt theo hướng dẫn bên dưới."));}
     finally {setPrompting(false);}
   }
   return <>
     <div className="appIdentity">
-      <img src="/pwa/icon-192.png" width="68" height="68" alt=""/>
-      <div><strong>AURA Music</strong><p>{pwa.app?"Đã cài trên thiết bị":"Nghe nhạc từ màn hình chính"}</p></div>
+      <img src="/pwa/aura-192.png" width="68" height="68" alt=""/>
+      <div><strong>AURA Music</strong><p>{pwa.app?t("Đã cài trên thiết bị"):t("Nghe nhạc từ màn hình chính")}</p></div>
     </div>
     {!pwa.app && <>
       {pwa.canPrompt && <button className="btn mint installConfirm" onClick={install} disabled={prompting}>
-        <Download/>Cài AURA Music
+        <Download/>{t("Cài AURA Music")}
       </button>}
       {status && <p role="status">{status}</p>}
-      <div className="platforms" role="group" aria-label="Thiết bị">
+      <div className="platforms" role="group" aria-label={t("Thiết bị")}>
         {["Android","iPhone","Máy tính"].map(item=>
-          <button key={item} onClick={()=>setPlatform(item)} aria-pressed={item===platform}>{item}</button>)}
+          <button key={item} onClick={()=>setPlatform(item)} aria-pressed={item===platform}>{t(item)}</button>)}
       </div>
-      {platform==="iPhone" ? <ol>
+      {look.language!=="vi" ? <ol>{(platform==="iPhone" ? [
+        "Mở AURA trong Safari rồi chạm Chia sẻ.",
+        "Chọn Thêm vào Màn hình chính.",
+        "Bật Mở dưới dạng ứng dụng web nếu có, rồi chạm Thêm."
+      ]:platform==="Android"?[
+        "Mở trang này trong Chrome.",
+        "Chạm menu và chọn Thêm vào màn hình chính hoặc Cài đặt và tạo lối tắt.",
+        "Chọn Cài đặt và mở AURA từ biểu tượng mới."
+      ]:[
+        "Mở trang trong Chrome hoặc Edge.",
+        "Chọn biểu tượng cài đặt trên thanh địa chỉ hoặc mục cài ứng dụng trong menu trình duyệt."
+      ]).map(line=><li key={line}>{t(line)}</li>)}</ol>:platform==="iPhone" ? <ol>
         <li>Mở AURA trong <b>Safari</b> và chạm <Share/> <b>Chia sẻ</b>.</li>
         <li>Chọn <b>Thêm vào Màn hình chính</b>.</li>
         <li>Bật <b>Mở dưới dạng ứng dụng web</b> nếu có, rồi chạm <b>Thêm</b>.</li>
@@ -163,38 +198,14 @@ export function InstallGuide({pwa}:{pwa:Pwa}) {
       </ol>}
     </>}
     <div className="pwaHint">
-      <Headphones aria-hidden="true"/><div><b>Nghe khi khóa màn hình</b>
-      <p>Chạm phát một bài rồi khóa máy. Giữ AURA mở ở nền. Các nút điều khiển tùy thiết bị.</p></div>
+      <Headphones aria-hidden="true"/><div><b>{t("Nghe khi khóa màn hình")}</b>
+      <p>{t("Chạm phát một bài rồi khóa máy. Giữ AURA mở ở nền. Các nút điều khiển tùy thiết bị.")}</p></div>
     </div>
-    <a className="btn soft" href="#library"><WifiOff/>Mở Thư viện để nghe offline</a>
+    <a className="btn soft" href="/thu-vien"><WifiOff/>{t("Mở Thư viện để nghe offline")}</a>
   </>;
 }
 
 export function InstallLink({pwa,show}:{pwa:Pwa;show:()=>void}){
-  return <button className="installLink" onClick={show}><Smartphone/>{pwa.app?"Ứng dụng AURA":"Cài AURA Music"}</button>;
-}
-export function OfflinePanel({pwa,play,playing,children}:{pwa:Pwa;play:()=>void;playing:boolean;children:ReactNode}){
-  const busy=pwa.progress!==null;
-  return <section className="offlinePanel" aria-label="Nhạc ngoại tuyến">
-    <div className="offlineAlbum">
-      <div className="sleeves" aria-hidden="true">{[2,1,0].map(i=><img key={i} alt="" src={originals[i].cover!}/>)}</div>
-      <div><h2>Nghe ngoại tuyến</h2><p>{pwa.downloaded?"Đã lưu 9 bài AURA trên thiết bị":"9 bài AURA · khoảng 15 MB"}</p></div>
-    </div>
-    <div className="downloadBtns">
-      {pwa.downloaded ? <>
-        <button className="btn mint" onClick={play}>{playing?<Pause/>:<Play/>}{playing?"Tạm dừng":"Phát bộ nhạc"}</button>
-        <button className="icon" title="Gỡ bản tải về" aria-label="Gỡ bản tải về" onClick={pwa.remove}><Trash2/></button>
-      </> : <button className="btn mint" onClick={pwa.download} disabled={busy || !pwa.online || pwa.worker!=="ready"}>
-        {busy?<><LoaderCircle className="spin"/>Đang tải {Math.floor(pwa.progress!*100)}%</>:<><Download/>Tải về</>}
-      </button>}
-    </div>
-    {pwa.downloaded && <details>
-      <summary><Check/>Danh sách đã tải</summary>
-      <div className="list">{children}</div>
-      <a href="/pwa/offline.html">Mở trình phát ngoại tuyến riêng</a>
-    </details>}
-    <div role="status" className="downloadStatus">{pwa.message || (pwa.worker==="unavailable"
-      ?"Chưa bật được lưu ngoại tuyến. Hãy mở bằng Chrome hoặc Safari và cho phép lưu dữ liệu trang."
-      :pwa.worker==="preparing"?"Đang chuẩn bị bộ nhớ…":!pwa.online && !pwa.downloaded?"Kết nối mạng để tải bộ nhạc.":"")}</div>
-  </section>;
+  const t=useText();
+  return <button className="installLink" onClick={show}><Smartphone/>{pwa.app?t("Ứng dụng AURA"):t("Cài AURA")}</button>;
 }

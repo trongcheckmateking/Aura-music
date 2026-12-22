@@ -1,5 +1,7 @@
 import {strict as assert} from "node:assert";
 import {test} from "node:test";
+import "./brand.mjs";
+import "./albums.mjs";
 import {readFileSync, existsSync} from "node:fs";
 import {runInNewContext} from "node:vm";
 import {originals} from "../lib/music.ts";
@@ -30,13 +32,13 @@ function simulator(){
     match:async url=>{
       requests.push(url);
       if(url==="/pwa/offline.html") return new Response(read("pwa/offline.html"));
-      if(url.endsWith(".flac")) return new Response("0123456789",{headers:{"Content-Type":"audio/flac"}});
+      if(url.endsWith(".flac")) return new Response("0123456789",{headers:{"Content-Type":"audio/flac","Content-Length":"10"}});
       return null;
     }
   };
   runInNewContext(read("sw.js"),{
     self:{location:{origin},addEventListener:(type,fn)=>events[type]=fn,skipWaiting:()=>{}},
-    caches,fetch:async()=>{throw Error("offline");},Response,URL,
+    caches,fetch:async()=>{throw Error("offline");},Response,URL,ReadableStream,
     Request:class extends Request {constructor(path,options){super(new URL(path,origin),options);}}
   });
   const request=(url,mode="cors",method="GET",range="")=>{
@@ -116,4 +118,51 @@ test("OS controls drive the active player, survive visibility changes, release o
   handlers.stop();assert.equal(session.playbackState,"none");assert.equal(session.metadata,null);
   play();api.disconnect();
   assert.ok(Object.values(handlers).every(fn=>fn===null));
+});
+
+test("Range streams only required chunks of a real song, then cancels the reader",async()=>{
+  const handlers={},origin="https://aura.test";
+  let n=0,cancelled=false;
+  const res=new Response(new ReadableStream({
+    pull(c){c.enqueue(new Uint8Array(4096).fill(++n))},cancel(){cancelled=true}
+  }),{headers:{"Content-Type":"audio/flac","Content-Length":String(300*1024*1024)}});
+  res.blob=res.arrayBuffer=()=>{throw Error("Must stream")};
+  runInNewContext(read("sw.js"),{
+    self:{location:{origin},addEventListener:(type,fn)=>handlers[type]=fn},
+    caches:{match:async()=>res}, Response,URL,ReadableStream
+  });
+  let result;
+  handlers.fetch({request:new Request(origin+"/api/listen/"+crypto.randomUUID(),{headers:{range:"bytes=4095-4097"}}),respondWith:r=>result=r});
+  assert.equal((await result).status,206);
+  assert.deepEqual([...new Uint8Array(await (await result).arrayBuffer())],[1,2,2]);
+  assert.ok(cancelled && n<5);
+});
+
+test("Offline originals appear once, survive temporary failures and are pruned on 404",async t=>{
+  const {downloaded,storeTrack,removeTrack}=await import("../public/pwa/collection.js");
+  const map=new Map(),id=crypto.randomUUID();
+  const song={id,title:"Thử",name:"Test",album:"Bình minh",bytes:3,published:1,source:"/api/listen/"+id};
+  const old=globalThis.caches;
+  globalThis.caches={open:async()=>({
+    keys:async()=>Array.from(map.keys(),k=>({url:"https://test.local"+k})),
+    put:async(k,r)=>{
+      const data=await r.arrayBuffer();
+      map.set(k,new Response(data,{headers:r.headers}));
+    },match:async k=>map.get(k)?.clone(),delete:async k=>map.delete(k)})};
+  t.after(()=>{globalThis.caches=old});
+  let status=503,payload="abc";
+  t.mock.method(globalThis,"fetch",async(url,options)=>options.method==="HEAD"?new Response(null,{status}):
+    new Response(payload,{headers:{"Content-Type":"audio/flac"}}));
+  await storeTrack(song);await storeTrack(song);
+  assert.equal((await downloaded(true)).length,1);
+  assert.equal((await downloaded())[0].bytes,3);
+  assert.equal((await downloaded())[0].album,"Bình minh");
+  assert.equal(map.get(song.source).headers.get("Content-Length"),"3");
+  status=404;
+  assert.deepEqual(await downloaded(true),[]);
+  assert.equal(map.size,0);
+  await storeTrack(song);await removeTrack(song);assert.equal(map.size,0);
+  payload="ab";
+  await assert.rejects(storeTrack(song));
+  assert.equal(map.size,0);
 });

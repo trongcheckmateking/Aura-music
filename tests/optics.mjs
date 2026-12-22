@@ -1,8 +1,11 @@
-import {follow,rimField} from "../app/optics.ts";
+import "./clarity.mjs";
+import "./shelves.mjs";
+import "./bars.mjs";
+import {follow,rimField,lensShape,rebound,defaultBounce,releaseFrames} from "../app/optics.ts";
 import assert from "node:assert/strict";
 import {test} from "node:test";
 
-test("a tap has the same response over time at 60-144 Hz", () => {
+test("a trailing edge has the same response over time at 60-144 Hz", () => {
   for (const freq of [60,90,120,144]) {
     for (const omega of [18,27,32]) {
       let x=0, speed=0;
@@ -39,4 +42,48 @@ test("glass curves toward the image, with neutral center and feathered inset", (
       assert.ok(at(x,h/2)[0]+at(w-1-x,h/2)[0]===256);
     }
   }
+});
+
+test("a bouncy tab settles identically at 60–144 Hz and its amount can be tuned",()=>{
+  for (const amount of [0,.2,defaultBounce,1]) {
+    for (const hz of [60,90,120,144]) {
+      let s={x:0,speed:0}, peak=0;
+      for (let frame=1;frame<=hz;frame++) {
+        s=rebound(s.x,s.speed,1,1/hz,amount);
+        const ref=rebound(0,0,1,frame/hz,amount);
+        assert.ok(Math.abs(s.x-ref.x)<1e-10 && Math.abs(s.speed-ref.speed)<1e-9);
+        peak=Math.max(peak,s.x);
+      }
+      assert.ok(Math.abs(s.x-1)<.0001 && Math.abs(s.speed)<.004);
+      if (!amount) assert.ok(peak<=1);
+      if (amount===defaultBounce) assert.ok(peak>1.08 && peak<1.10);
+      if (amount===1) assert.ok(peak>1.23 && peak<1.26);
+    }
+    const frames=releaseFrames(amount);
+    assert.equal(frames.at(-1).scale,"1");
+    assert.equal(parseFloat(frames[1].scale)>1,amount>0);
+  }
+});
+test("reversing a two-tab jump preserves inertia, including after an uneven frame",()=>{
+  const first=rebound(0,0,2,.073);
+  const turn=rebound(first.x,first.speed,0,0);
+  assert.ok(Math.abs(first.x-turn.x)<1e-12 && Math.abs(first.speed-turn.speed)<1e-12);
+  let s=turn;
+  for(const dt of [.007,.017,.058,.033,.1,.06,.75]) s=rebound(s.x,s.speed,0,dt);
+  assert.ok(Math.abs(s.x)<.001 && Math.abs(s.speed)<.01);
+});
+test("the lens stretches in transit, compresses at a wall and never leaves its rail",()=>{
+  for(const p of [-.35,0,.65,1.15]) for(const v of [-25,-7,0,7,25]) {
+    for(let i=-100;i<=300;i++) {
+      const {x,width,height,lift,energy}=lensShape(i/100,v,p,2);
+      assert.ok(x-width/2>=-.500001 && x+width/2<=2.500001);
+      assert.ok(width>.78 && width<1.4 && height>.83 && height<1.2);
+      assert.ok(lift<3.1 && energy>=0 && energy<=1);
+    }
+  }
+  assert.ok(lensShape(.8,14,0,2).width>1.28);
+  assert.ok(lensShape(2.12,0,0,2).width<.92);
+  assert.ok(lensShape(2.12,0,0,2).height>1.07);
+  for (const i of [0,1,2])
+    assert.deepEqual(lensShape(i,0,0,2),{x:i,width:1,height:1,lift:0,shine:0,energy:0});
 });
