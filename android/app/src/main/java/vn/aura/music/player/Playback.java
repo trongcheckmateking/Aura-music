@@ -257,7 +257,11 @@ public final class Playback extends Service {
           m.setDataSource(fd.getFileDescriptor(), fd.getStartOffset(), fd.getLength());
         }
       } else if(!song.origin.isEmpty()){
-        m.setDataSource(repo.cloud.stream(song));
+        if(repo.downloads.saved(song)){
+          try(java.io.FileInputStream cached=new java.io.FileInputStream(repo.downloads.audio(song))){
+            m.setDataSource(cached.getFD());
+          }
+        }else m.setDataSource(repo.cloud.stream(song));
       } else throw new IllegalArgumentException();
       m.prepareAsync();
     } catch (Exception ex) {

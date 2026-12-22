@@ -28,6 +28,6 @@ if [[ -z "${AURA_KEYSTORE:-}" ]] ; then
  echo "Unsigned output: build/aligned.apk"
  exit 0
 fi
-"$bt/apksigner" sign --ks "$AURA_KEYSTORE" --ks-pass env:AURA_KEYPASS --v4-signing-enabled false --out "$out/AURA-Music-1.4.0.apk" "$out/aligned.apk"
-"$bt/apksigner" verify --verbose --print-certs "$out/AURA-Music-1.4.0.apk"
-"$bt/zipalign" -c 4 "$out/AURA-Music-1.4.0.apk"
+"$bt/apksigner" sign --ks "$AURA_KEYSTORE" --ks-pass env:AURA_KEYPASS --v4-signing-enabled false --out "$out/AURA-Music-1.4.1.apk" "$out/aligned.apk"
+"$bt/apksigner" verify --verbose --print-certs "$out/AURA-Music-1.4.1.apk"
+"$bt/zipalign" -c 4 "$out/AURA-Music-1.4.1.apk"

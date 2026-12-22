@@ -53,7 +53,7 @@ final class CloudPanel {
     catch(Exception e){a.hint("Hãy mở trang Cá nhân trong trình duyệt.");}
   }
   void show(){
-    header(c.paired()?"Thư viện · @"+c.handle:"Kết nối AURA");
+    header(c.paired()?(c.handle.isEmpty()?"Thư viện AURA":"Thư viện · @"+c.handle):"Kết nối AURA");
     a.note(body,c.host);
     if(!c.paired()){
       a.space(body,12);
@@ -75,12 +75,14 @@ final class CloudPanel {
       action("Yêu thích",()->catalog("catalog?liked=1","Yêu thích",true));
       action("Danh sách phát",()->lists(null));
       action("Nghe tiếp",this::recent);
+      if(c.canUpload)action("Gửi bản thu để duyệt",this::uploads);
       action("Ngắt kết nối",()->{c.disconnect();show();});
     }
     action("Kho nhạc AURA",()->catalog("catalog","Kho nhạc AURA",true));
+    action("Album đã lưu",this::offline);
     action("Hồ sơ và đăng nhạc trên web",this::web);
     a.space(body,16);
-    a.note(body,"Tệp riêng trên điện thoại được giữ trên máy. Việc đồng bộ chỉ áp dụng cho nhạc AURA.");
+    a.note(body,"AURA chỉ gửi tệp trên máy khi bạn chọn và xác nhận đăng. Nhạc tải về lưu riêng trên thiết bị này.");
   }
   private void fetch(String path,Cloud.Result callback){
     final int current=page;
@@ -122,6 +124,10 @@ final class CloudPanel {
       LinearLayout title=a.flex(row,a.row(true));
       a.copy(title,s.title,16,a.WHITE,true);a.copy(title,s.artist+" · "+s.format,13,a.DIM,false);
       a.touch(title,"Phát "+s.title,()->{a.choose(s,tracks);dialog.dismiss();});
+      if(!s.bundled){
+        a.add(row,a.button("Album",0,a.CARD,a.WHITE,()->album(s)),76,44);
+        a.space(row,6);
+      }
       if(c.paired())title.setOnLongClickListener(v->{
         if(s.bundled){a.hint("Danh sách phát chỉ nhận bản phát hành của nghệ sĩ.");return true;}
         if(list==null)lists(s);
@@ -170,6 +176,108 @@ final class CloudPanel {
       a.copy(body,list.getString("name"),18,a.MINT,true);
       songs(list.getJSONArray("songs"),id);
     });
+  }
+  private void uploads(){
+    header("Chọn bản thu của bạn");
+    action("Quay lại",this::show);
+    a.note(body,"Chọn bản tự sáng tác đã thêm vào Nhạc máy. Với giấy phép khác, hãy dùng trang đăng nhạc trên web.");
+    for(Song s:a.repo.files)if(s.format.matches("MP3|WAV|FLAC"))action(s.title,()->submit(s));
+    action("Thêm nhạc từ máy",()->{dialog.dismiss();a.picker();});
+  }
+  private void submit(Song s){
+    header("Gửi bản thu");
+    action("Quay lại",this::uploads);
+    EditText title=input("Tên bài");title.setText(s.title);
+    EditText album=input("Tên album (nếu có)");
+    a.note(body,s.format+" · "+MainActivity.time(s.duration)+" · Thể loại khác");
+    action("Đọc điều khoản đăng nhạc",()->{
+      try{a.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(c.host+"/dieu-khoan")));}
+      catch(Exception e){a.hint("Chưa thể mở trình duyệt.");}
+    });
+    CheckBox ok=a.add(body,new CheckBox(a),F,W);
+    ok.setTextColor(a.WHITE);
+    ok.setText("Tôi sở hữu tác phẩm và bản thu này, có quyền cho phép lưu ngoại tuyến và đồng ý với điều khoản đăng nhạc 2026-12-20.1.");
+    action("Xác nhận gửi duyệt",()->{
+      String name=title.getText().toString().trim(),group=album.getText().toString().trim();
+      if(!ok.isChecked()||name.isEmpty()||name.length()>120||group.length()>100){
+        a.hint("Kiểm tra tên bài, album và xác nhận quyền đăng.");return;
+      }
+      header("Gửi bản thu");
+      TextView progress=a.copy(body,"Đang gửi…",16,a.MINT,true);
+      progress.setMaxLines(4);
+      a.note(body,"Giữ ứng dụng mở trong khi gửi. Bài chỉ công khai sau khi duyệt.");
+      action("Quay lại",this::show);
+      c.upload(s,name,group,progress::setText);
+    });
+  }
+  private void offline(){
+    header("Album đã lưu");
+    action("Quay lại",this::show);
+    int current=page;
+    a.repo.io.execute(()->{
+      ArrayList<Song> saved=a.repo.downloads.list(c.host);
+      a.runOnUiThread(()->{
+        if(current!=page)return;
+        if(saved.isEmpty())a.note(body,"Mở Kho nhạc AURA → Album để lưu bài được phép nghe ngoại tuyến.");
+        String previous="";
+        for(Song s:saved){
+          if(!previous.equals(s.album)){a.space(body,14);a.copy(body,s.album,19,a.MINT,true);previous=s.album;}
+          LinearLayout row=a.add(body,a.row(false),F,58);
+          a.flex(row,a.button(s.title,0,a.CARD,a.WHITE,()->{a.choose(s,saved);dialog.dismiss();}));
+          a.space(row,6);
+          a.add(row,a.button("Gỡ",0,a.CARD,a.WHITE,()->new AlertDialog.Builder(a)
+              .setTitle("Gỡ bản tải về?").setMessage(s.title).setNegativeButton("Hủy",null)
+              .setPositiveButton("Gỡ",(d,i)->a.repo.io.execute(()->{
+                try{a.repo.downloads.remove(s);a.runOnUiThread(()->{if(current==page)offline();});}
+                catch(Exception e){a.runOnUiThread(()->a.hint("Không gỡ được tệp."));}
+              })).show()),70,44);
+        }
+      });
+    });
+  }
+  private void album(Song anchor){
+    header(anchor.album);
+    action("Quay lại",this::show);
+    fetch("album/"+anchor.id,r->{
+      JSONArray rows=((JSONObject)r).getJSONArray("songs");
+      ArrayList<Song> all=new ArrayList<>(),available=new ArrayList<>();
+      for(int i=0;i<rows.length();i++){
+        Song song=c.song(rows.getJSONObject(i));all.add(song);
+        if(song.offline&&!a.repo.downloads.saved(song))available.add(song);
+      }
+      if(!available.isEmpty())action("Tải tất cả bài được phép · "+available.size(),()->save(available));
+      for(Song s:all){
+        a.space(body,15);a.copy(body,s.title,16,a.WHITE,true);
+        a.note(body,s.artist+" · "+s.format+" · "+MainActivity.time(s.duration));
+        if(!s.offline)a.note(body,"Chỉ phát trực tuyến");
+        else if(a.repo.downloads.saved(s))a.note(body,"Đã lưu trên máy");
+        else {
+          ArrayList<Song> one=new ArrayList<>();one.add(s);
+          action("Tải bài này",()->save(one));
+        }
+      }
+    });
+  }
+  private void save(ArrayList<Song> songs){
+    long total=0;for(Song song:songs)total+=song.bytes;
+    new AlertDialog.Builder(a).setTitle("Tải "+songs.size()+" bài?")
+      .setMessage("Cần khoảng "+Math.max(1,(total+999999)/1000000)+" MB. Giữ ứng dụng mở khi tải.")
+      .setNegativeButton("Hủy",null).setPositiveButton("Tải về",(d,i)->{
+        header("Lưu vào điện thoại");
+        TextView progress=a.copy(body,"Đang tải…",16,a.MINT,true);
+        action("Album đã lưu",this::offline);
+        a.repo.io.execute(()->{
+          int success=0;
+          for(Song s:songs){
+            if(!s.origin.equals(c.host))break;
+            try{a.repo.downloads.download(s);success++;}catch(Exception ignored){}
+            final int count=success;
+            a.runOnUiThread(()->progress.setText("Đã lưu "+count+" / "+songs.size()+" bài"));
+          }
+          final int saved=success;
+          a.runOnUiThread(()->a.hint(saved==songs.size()?"Đã tải xong.":"Một số bài chưa tải được. Kiểm tra mạng và dung lượng."));
+        });
+      }).show();
   }
   private void recent(){
     header("Nghe tiếp");

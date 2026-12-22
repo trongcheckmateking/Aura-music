@@ -825,7 +825,7 @@ public final class MainActivity extends Activity {
     space(body, 20);
     note(body, "Ứng dụng chỉ đọc các bài bạn chọn. Khi gỡ bài khỏi thư viện, tệp gốc vẫn còn trên máy.");
     space(body, 12);
-    note(body, "AURA Music   ·   1.4.0   ·   " + repo.builtins.size() + " bản nhạc mẫu");
+    note(body, "AURA Music   ·   1.4.1   ·   " + repo.builtins.size() + " bản nhạc mẫu");
   }
 
   void explore() {

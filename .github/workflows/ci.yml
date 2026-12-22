@@ -30,6 +30,7 @@ jobs:
       - run: node tests/sound.mjs
       - run: npm run build
       - run: node --import ./scripts/sites-env.mjs tests/release.mjs --built
+      - run: npm run test:independent
       - name: Check touch navigation, player and offline audio in Chrome
         if: github.event_name == 'pull_request'
         timeout-minutes: 4

@@ -1,6 +1,8 @@
 package vn.aura.music.player;
 
 import android.widget.Toast;
+import android.content.res.AssetFileDescriptor;
+import android.net.Uri;
 import java.io.*;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
@@ -20,6 +22,7 @@ final class Cloud {
   private volatile String sealed;
   private int generation;
   String handle="";
+  boolean canUpload;
   private static class Expired extends IOException {}
   interface Result {void done(Object value) throws Exception;}
   interface Failed {void error(String message);}
@@ -34,15 +37,18 @@ final class Cloud {
   boolean loved(Song s){return owns(s)?likes.contains(s.id):repo.hearts.contains(s.id);}
   void notice(String s){Toast.makeText(repo,s,Toast.LENGTH_SHORT).show();}
   private static Object send(String origin,String token,String method,String path,JSONObject body) throws Exception {
+    return transfer(origin,token,method,path,body==null?null:body.toString().getBytes(StandardCharsets.UTF_8),false);
+  }
+  private static Object transfer(String origin,String token,String method,String path,byte[] bytes,boolean binary)throws Exception{
     HttpsURLConnection c=(HttpsURLConnection)new URL(origin+"/api/"+path).openConnection();
     try {
       c.setConnectTimeout(8000);c.setReadTimeout(12000);c.setUseCaches(false);
       c.setInstanceFollowRedirects(false);c.setRequestMethod(method);
       c.setRequestProperty("X-Aura","1");c.setRequestProperty("Accept","application/json");
       if(!token.isEmpty())c.setRequestProperty("Authorization","Bearer "+token);
-      if(body!=null){
-        byte[] bytes=body.toString().getBytes(StandardCharsets.UTF_8);
-        c.setRequestProperty("Content-Type","application/json");
+      if(bytes!=null){
+        c.setRequestProperty("Content-Type",binary?"application/octet-stream":"application/json");
+        if(binary){c.setRequestProperty("X-Aura-Size",Integer.toString(bytes.length));c.setReadTimeout(45000);}
         c.setDoOutput(true);c.setFixedLengthStreamingMode(bytes.length);
         try(OutputStream out=c.getOutputStream()){out.write(bytes);}
       } else if("PUT".equals(method)||"POST".equals(method)){
@@ -56,7 +62,7 @@ final class Cloud {
     } finally {c.disconnect();}
   }
   private void set(String origin,String key){
-    generation++;host=origin;sealed=key;likes.clear();pending.clear();handle="";
+    generation++;host=origin;sealed=key;likes.clear();pending.clear();handle="";canUpload=false;
     repo.pref.edit().putString("cloudHost",host).putString("cloudKey",key).apply();
     repo.notifyUI();
   }
@@ -73,8 +79,7 @@ final class Cloud {
         repo.main.post(()->{
           if(gen!=generation)return;
           set(target.origin,encrypted);
-          if(paired())refresh();
-          ready.run();
+          if(paired())refresh(ready);else ready.run();
         });
       } catch(Exception e){
         repo.main.post(()->{if(gen==generation) failed.error(e instanceof Expired?
@@ -109,15 +114,50 @@ final class Cloud {
       }
     });
   }
-  void refresh(){
+  void upload(Song s,String title,String album,Collection.Feedback progress){
+    if(!canUpload||!paired()||!s.local||!s.format.matches("FLAC|WAV|MP3")){notice("Hãy chọn tệp FLAC, WAV hoặc MP3.");return;}
+    final String origin=host,key=sealed;
+    repo.io.execute(()->{
+      try(AssetFileDescriptor fd=repo.getContentResolver().openAssetFileDescriptor(Uri.parse(s.source),"r")){
+        if(fd==null||fd.getLength()<44||fd.getLength()>300000000)throw new IOException();
+        long size=fd.getLength();
+        String token=Vault.open(origin,key);
+        JSONObject fields=new JSONObject().put("title",title).put("album",album).put("bytes",size)
+            .put("duration",s.duration/1000.0).put("format",s.format).put("genre","Khác")
+            .put("rights",true).put("basis","original").put("terms","2026-12-20.1");
+        String id=((JSONObject)send(origin,token,"POST","upload",fields)).getString("id");
+        if(!Endpoint.track(id))throw new IOException();
+        JSONArray parts=new JSONArray();
+        try(DataInputStream in=new DataInputStream(fd.createInputStream())){
+          for(long pos=0;pos<size;){
+            if(!sealed.equals(key))throw new IOException();
+            byte[] part=new byte[(int)Math.min(5242880L,size-pos)];
+            in.readFully(part);
+            parts.put(transfer(origin,token,"PUT","upload/"+id+"/"+(parts.length()+1),part,true));
+            pos+=part.length;
+            int percent=(int)(pos*98/size);
+            repo.main.post(()->progress.show("Đang gửi · "+percent+"%"));
+          }
+        }
+        if(!sealed.equals(key))throw new IOException();
+        send(origin,token,"POST","upload/"+id+"/publish",new JSONObject().put("parts",parts));
+        repo.main.post(()->progress.show("Đã gửi. Bản thu đang chờ duyệt."));
+      }catch(Exception ex){
+        repo.main.post(()->progress.show("Chưa thể gửi. Kiểm tra kết nối, quyền đăng và hạn mức 300 MB trên web."));
+      }
+    });
+  }
+  void refresh(){refresh(()->{});}
+  void refresh(Runnable ready){
     if(!paired())return;
     request("GET","me",null,data->{
       JSONObject me=(JSONObject)data;
+      canUpload=me.optBoolean("canUpload");
       handle=me.getJSONObject("profile").getString("handle");
       JSONArray tracks=me.getJSONArray("likes");
       likes.clear();
       for(int i=0;i<tracks.length();i++)likes.add(tracks.getString(i));
-      repo.notifyUI();
+      repo.notifyUI();ready.run();
     },this::notice);
   }
   void favorite(Song s){

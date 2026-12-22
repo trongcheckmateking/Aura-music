@@ -45,7 +45,7 @@ const json = (value: unknown, status = 200) =>
       "X-Content-Type-Options": "nosniff",
     },
   });
-const songSQL = `SELECT s.id,s.title,s.album,s.genre,s.mood,s.bytes,s.opus_bytes,s.cover,s.format,s.lossless_verified,s.detail,s.duration,s.published,a.handle,a.name,a.avatar,s.credit,s.license_url licenseUrl,
+const songSQL = `SELECT s.id,s.title,s.album,CASE WHEN s.terms_version='${UPLOAD_TERMS_VERSION}' AND s.moderation='approved' THEN 1 ELSE 0 END offline,s.genre,s.mood,s.bytes,s.opus_bytes,s.cover,s.format,s.lossless_verified,s.detail,s.duration,s.published,a.handle,a.name,a.avatar,s.credit,s.license_url licenseUrl,
  '/api/listen/'||s.id source FROM songs s JOIN artists a ON a.uid=s.owner WHERE s.published IS NOT NULL AND s.moderation IN ('legacy','approved') AND a.deleting IS NULL AND a.suspended IS NULL `;
 const clean = (x: unknown, n: number, min = 0) => {
   ensure(typeof x === "string", "Hãy kiểm tra lại thông tin đã nhập.");
@@ -190,7 +190,7 @@ async function handle(req: Request, env:Bindings, metrics:RequestCounts) {
       "SELECT a.handle,a.name FROM blocked_artists b JOIN artists a ON a.uid=b.artist WHERE b.listener=? AND a.deleting IS NULL ORDER BY a.handle",
       uid,
     ).all<{handle: string; name: string}>()).results : [];
-    return json({ authenticated: !!uid, profile: person?.deleting ? null : person,
+    return json({ canUpload:device&&user.upload&&intake, authenticated: !!uid, profile: person?.deleting ? null : person,
       deleting: !!person?.deleting, moderator, admin, suspended: !!person?.suspended, likes: person?.deleting ? [] : likes, blocked });
   }
   if (get && op === "album" && id && !param) {

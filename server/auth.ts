@@ -18,8 +18,8 @@ function redirect(location:string, cookies:string[]=[]){
   for(const c of cookies)h.append("Set-Cookie",c);
   return new Response(null,{status:303,headers:h});
 }
-type Session={uid:string,kind:string,verified_email:string|null};
-const empty={uid:"",email:"",device:false,hash:""};
+type Session={uid:string,kind:string,verified_email:string|null,can_upload:number};
+const empty={uid:"",email:"",upload:false,device:false,hash:""};
 export async function identify(r:Request,e:Cloudflare.Env){
   const bearer=r.headers.get("Authorization");
   // Only the explicitly selected gateway may supply identity headers. Never trust
@@ -32,13 +32,16 @@ export async function identify(r:Request,e:Cloudflare.Env){
   const raw=device?bearer.match(/^Bearer ([a-f0-9]{64})$/)?.[1]:cookie(r,webCookie);
   if(!device && !raw)return empty;
   const hash=raw&&/^[a-f0-9]{64}$/.test(raw)?await digest(raw):"";
-  const session=hash?await e.DB.prepare("SELECT uid,kind,verified_email FROM aura_session WHERE hash=? AND kind=? AND expires>?")
+  const session=hash?await e.DB.prepare("SELECT uid,kind,verified_email,can_upload FROM aura_session WHERE hash=? AND kind=? AND expires>?")
     .bind(hash,device?"device":"web",Date.now()).first<Session>():null;
   if(!device && !session)return empty;
   ensure(session,"Kết nối đã hết hạn. Hãy ghép lại thiết bị.",401);
   if(device){
     const p=new URL(r.url).pathname;
-    const allow=(r.method==="GET"&&/^\/api\/(me|catalog|history|playlists(\/[\w-]+)?|sources)$/.test(p))
+    const upload=session.can_upload===1 && (
+      (r.method==="POST" && (p==="/api/upload" || /^\/api\/upload\/[a-f0-9-]{36}\/publish$/.test(p)))
+      || (r.method==="PUT" && /^\/api\/upload\/[a-f0-9-]{36}\/[1-9][0-9]?$/.test(p)));
+    const allow=upload || (r.method==="GET"&&/^\/api\/(me|catalog|history|album\/[a-f0-9-]{36}|playlists(\/[\w-]+)?|sources)$/.test(p))
       || (["PUT","DELETE"].includes(r.method)&&/^\/api\/favorite\/[\w-]+$/.test(p))
       || (r.method==="PUT" && /^\/api\/(history|playlists\/[\w-]+)\/[\w-]+$/.test(p))
       || (r.method==="POST" && ["/api/auth/logout","/api/playlists"].includes(p))
@@ -46,7 +49,7 @@ export async function identify(r:Request,e:Cloudflare.Env){
     ensure(allow,"Thiết bị không có quyền thực hiện thao tác này.",403);
     ensure(await e.DB.prepare("SELECT 1 FROM artists WHERE uid=? AND suspended IS NULL AND deleting IS NULL").bind(session.uid).first(),"Tài khoản không còn hoạt động.",401);
   }
-  return {uid:session.uid,email:session.verified_email||"",hash,device};
+  return {uid:session.uid,email:session.verified_email||"",hash,device,upload:session.can_upload===1};
 }
 type Identity=Awaited<ReturnType<typeof identify>>;
 async function pkce(s:string){
@@ -67,9 +70,9 @@ export async function auth(r:Request,e:Cloudflare.Env,user:Identity,body:(r:Requ
   const googleReady=!!(https && !sites && e.GOOGLE_CLIENT_ID && e.GOOGLE_CLIENT_SECRET);
   const callback=url.origin+"/api/auth/callback";
   const cleanup=()=>sql("DELETE FROM aura_session WHERE rowid IN (SELECT rowid FROM aura_session WHERE expires<=? LIMIT 100)",now);
-  const add=async (value:string,id:string,kind:string,mail:string|null=null)=>
-    sql("INSERT INTO aura_session(hash,uid,kind,verified_email,expires) VALUES(?,?,?,?,?)",
-      await digest(value),id,kind,mail,now+(kind==="pair"?5*minute:lifetime));
+  const add=async (value:string,id:string,kind:string,mail:string|null=null,upload=0)=>
+    sql("INSERT INTO aura_session(hash,uid,kind,verified_email,expires,can_upload) VALUES(?,?,?,?,?,?)",
+      await digest(value),id,kind,mail,now+(kind==="pair"?5*minute:lifetime),upload);
   if(path==="/api/auth/status" && r.method==="GET")
     return reply({auth:sites?"sites":googleReady?"google":"unconfigured",sync:1});
   if(path==="/api/auth/login" && r.method==="GET"){
@@ -128,7 +131,8 @@ export async function auth(r:Request,e:Cloudflare.Env,user:Identity,body:(r:Requ
     return reply({ok:true});
   }
   ensure(path==="/api/auth/pair" && url.protocol==="https:","Cần kết nối HTTPS.",400);
+  const upload=r.body && (await body(r)).upload===true?1:0;
   const code=crypto.randomUUID().replaceAll("-","");
-  await db.batch([cleanup(),sql("DELETE FROM aura_session WHERE uid=? AND kind='pair'",uid),await add(code,uid,"pair")]);
+  await db.batch([cleanup(),sql("DELETE FROM aura_session WHERE uid=? AND kind='pair'",uid),await add(code,uid,"pair",null,upload)]);
   return reply({code,expires:now+5*minute});
 }

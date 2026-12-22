@@ -20,10 +20,17 @@ final class Song {
   final long duration;
   final boolean local, bundled;
 
-  final String origin;
+  final String origin,album,record;
+  final long bytes;
+  final boolean offline;
   Song(JSONObject o) { this(o,""); }
   Song(JSONObject o,String origin) {
     this.origin=origin;
+    album=o.isNull("album")?o.optString("title"):o.optString("album");
+    bytes=o.optLong("bytes",0);
+    offline=!origin.isEmpty()&&o.optInt("offline",0)==1;
+    try{record=new JSONObject(o.toString()).put("origin",origin).toString();}
+    catch(JSONException ex){throw new IllegalArgumentException(ex);}
     id = o.optString("id");
     title = o.optString("title");
     artist = o.optString("name");
@@ -66,6 +73,7 @@ public final class Collection extends Application {
         }
       };
   Cloud cloud;
+  Offline downloads;
   SharedPreferences pref;
   JSONArray personal;
   Runnable changed;
@@ -74,6 +82,7 @@ public final class Collection extends Application {
   public void onCreate() {
     super.onCreate();
     pref = getSharedPreferences("aura", MODE_PRIVATE);
+    downloads=new Offline(this);
     cloud=new Cloud(this);
     try {
       JSONArray j =

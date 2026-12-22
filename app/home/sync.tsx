@@ -42,11 +42,12 @@ export function useProgress(player:Player,handle?:string){
 export function SyncTools({view}:HomeProps){
   const [panel,open]=useState<"device"|"recent">();
   const [list,setList]=useState<Recent[]>([]);
+  const [upload,setUpload]=useState(false);
   const [code,setCode]=useState("");
   const [notice,say]=useState("");
   const [busy,pending]=useState(false);
   const [confirm,setConfirm]=useState(false);
-  const close=()=>{open(undefined);say("");setCode("");setConfirm(false)};
+  const close=()=>{open(undefined);setUpload(false);say("");setCode("");setConfirm(false)};
   useEffect(()=>{
     if(!code)return;
     const timer=setTimeout(()=>{setCode("");say("Mã đã hết hạn. Hãy tạo mã mới.")},300000);
@@ -76,12 +77,16 @@ export function SyncTools({view}:HomeProps){
       {panel==="device"?<>
         <p>Trong AURA trên điện thoại, mở <b>Cá nhân → Kết nối AURA</b>. Dán mã để đồng bộ bài yêu thích, danh sách phát và lịch sử nghe.</p>
         <p>Mã dùng một lần trong 5 phút. Chỉ nhập mã trên điện thoại của bạn.</p>
+        <label style={{display:"flex",alignItems:"center",gap:10,paddingBlock:10}}>
+          <input type="checkbox" checked={upload} onChange={e=>{setUpload(e.target.checked);setCode("");say("")}}/>
+          Cho phép điện thoại gửi bản thu để duyệt
+        </label>
         {code&&<><input aria-label="Mã kết nối Android" readOnly value={code} onFocus={e=>e.target.select()}/>
           <button className="btn mint wide" onClick={()=>run(async()=>{
             await navigator.clipboard.writeText(code);say("Đã sao chép mã.")
           })}><Copy/>Sao chép mã</button></>}
         <button className={"btn wide "+(code?"soft":"mint")} disabled={busy} onClick={()=>run(async()=>{
-          const data=await call<{code:string}>("auth/pair","POST");
+          const data=await call<{code:string}>("auth/pair","POST",{upload});
           setCode("AURA1|"+location.origin+"|"+data.code);
         })}>{code?"Tạo mã mới":"Tạo mã kết nối"}</button>
       </>:<>

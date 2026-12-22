@@ -30,12 +30,14 @@ for token in ("onPause()", "online.hidePlayer()", "setAllowFileAccess(false)", "
               "MIXED_CONTENT_NEVER_ALLOW", "setInstanceFollowRedirects(false)", "w.destroy()", "onRenderProcessGone", "Glass.labelAlpha(", "canvas.drawRoundRect(bounds",
               "X-Aura", "loadDataWithBaseURL", "job.fetch(yt,q)", "request!=job"):
     assert token in src, token
+for token in ("auth/redeem", "AndroidKeyStore", "history/", "playlists/", "album/", "X-Aura-Size", "setInstanceFollowRedirects(false)", "Endpoint.track", "Gửi bản thu để duyệt"):
+    assert token in src, token
 for token in ("ACTION_OPEN_DOCUMENT", "EXTRA_LOCAL_ONLY", "EXTRA_ALLOW_MULTIPLE",
               "takePersistableUriPermission", "releasePersistableUriPermission",
               "MediaSession", "ACTION_AUDIO_BECOMING_NOISY", "ACTION_SEEK_TO",
               "areAnimatorsEnabled", "Khám phá", "Thư viện", "Cá nhân"):
     assert token in src, token
-assert manifest.get(android+"versionName")=="1.4.0"
+assert manifest.get(android+"versionName")=="1.4.1"
 assert manifest.find("application").get(android+"label")=="AURA Music"
 for token in ("aura_brand","PorterDuff.Mode.SRC_IN","postOnAnimation(repaint)",
               "showSearch(", "isTouchExplorationEnabled", "METADATA_KEY_GENRE",

@@ -48,3 +48,7 @@ yarn-error.log*
 /.openai/hosting.json
 /public/music/
 /public/highlands.webp
+
+# Independent Worker settings and validation output
+/.aura/
+/.aura-preview/
