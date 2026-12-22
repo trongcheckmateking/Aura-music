@@ -1,6 +1,8 @@
 # AURA Music
 
-[Nghe ngay](https://aura-music-trong.im-trong-0113.chatgpt.site/) · [Cài trên điện thoại](https://aura-music-trong.im-trong-0113.chatgpt.site/cai-dat)
+**Bản 1.4.1** · [Cài máy chủ Cloudflare riêng và ghép Android](docs/INDEPENDENT.md) · Dùng Node 24 và chạy `node scripts/setup-cloud.mjs` sau khi cài các công cụ phát triển bên dưới. Gói máy chủ biên dịch sẵn có trình cài riêng `node setup.mjs`.
+
+[Web thử nghiệm cũ](https://aura-music-trong.im-trong-0113.chatgpt.site/) · [Cài trên điện thoại](https://aura-music-trong.im-trong-0113.chatgpt.site/cai-dat)
 
 Website tiếng Việt cho nghệ sĩ tự phát hành và người nghe tìm nhạc. Ứng dụng TypeScript dùng React và Vinext, API Worker cùng tên miền, D1 lưu hồ sơ và danh mục, R2 lưu tệp nhạc cùng ảnh.
 
@@ -15,7 +17,7 @@ Xem [cách bật tìm kiếm và kiểm soát hạn mức](docs/SOURCES.md).
 
 ## Ứng dụng Android
 
-[AURA Music 1.3.0](android/README.md) cài song song với Mint 1.2.0 trên Android 8+. Ứng dụng phát nhạc máy và chín bản mẫu, hỗ trợ nghe nền, điều khiển màn hình khóa, EQ và hẹn giờ. Chọn **Nhạc online** để dùng trình phát chính thức của YouTube hoặc Jamendo. Tìm bằng tên dùng chung API AURA với web. Bản thử trên GitHub Actions dùng khóa ký tạm, cần khóa riêng ổn định khi phát hành.
+[AURA Music 1.4.1](android/README.md) cài song song với Mint 1.2.0 trên Android 8+. Ứng dụng phát nhạc máy và chín bản mẫu, hỗ trợ nghe nền, điều khiển màn hình khóa, EQ và hẹn giờ. Kết nối máy chủ tại **Cá nhân → Kết nối AURA**. Chọn **Nhạc online** để dùng trình phát chính thức của YouTube hoặc Jamendo. Tìm bằng tên dùng chung API AURA với web. Bản thử trên GitHub Actions dùng khóa ký tạm, cần khóa riêng ổn định khi phát hành.
 
 ## Nghe và quản lý nhạc
 
@@ -76,7 +78,7 @@ Nhấn **EQ** ở thanh phát, chọn một trong năm cấu hình hoặc kéo c
 ## Cấu trúc
 
 - `app/page.tsx` ghép các phần trong `app/home`. Các hook phụ trách điều hướng, tài khoản, danh mục, phát và thao tác bài. `app/use-listening.ts` quản lý chất lượng, đo thời gian phát và chuẩn bị bài kế. `app/use-playback.ts` nối với Media Session.
-- `server/api.ts` đọc danh tính qua `identity(req)`. Cổng tin cậy phải loại các header danh tính do khách gửi rồi gắn danh tính đã xác thực. Worker trần không được tin các header này từ Internet. Bản local mặc định không có đăng nhập thật.
+- `server/auth.ts` xác thực tài khoản Google trên Worker riêng. Mặc định không tin tiêu đề nhận dạng từ trình duyệt. Chỉ dùng chế độ `sites` sau cổng xác thực của Sites hoặc trong kiểm thử cô lập. `server/history.ts` quản lý vị trí phát.
 - `server/library.ts` xử lý playlist, theo dõi và lượt nghe. `server/operations.ts` quản lý hạn mức và webhook. `app/api/[...path]/route.ts` nối Worker với D1 và R2.
 - `lib/music.ts` khai báo bộ mẫu hư cấu. Ảnh, bản thu gốc, cấu hình hosting thật và dữ liệu người dùng không nằm trong Git.
 

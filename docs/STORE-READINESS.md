@@ -1,6 +1,6 @@
 # AURA Music · Kiểm tra phát hành và vận hành
 
-Đây là mã PWA và Worker dùng cổng đăng nhập hiện tại. Việc qua kiểm thử ở Miniflare chưa xác nhận hoạt động của cổng đăng nhập trên production hay việc duyệt ứng dụng tại các cửa hàng.
+Bản độc lập dùng Google OAuth và phiên thiết bị có thể thu hồi. Xem [hướng dẫn máy chủ](INDEPENDENT.md). Việc qua kiểm thử ở Miniflare chưa xác nhận hoạt động của cổng đăng nhập trên production hay việc duyệt ứng dụng tại các cửa hàng.
 
 ## Nâng cấp cơ sở dữ liệu
 
@@ -17,6 +17,9 @@ Sao lưu và kiểm tra khả năng khôi phục trước khi chạy trên dữ 
 | 0009_albums.sql | Tên album tùy chọn và chỉ mục theo nghệ sĩ | Thử trùng tên giữa hai nghệ sĩ, ẩn một bài và kiểm tra đĩa đơn cũ. |
 
 Kiểm tra số bản thu, trạng thái và liên kết R2 trước và sau. Khi lỗi, dừng chuyển lưu lượng và sửa tiến bằng migration mới, hoặc quay về Worker tương thích. Không xóa dữ liệu để chạy lại. Dùng [hướng dẫn kiểm thử](../README.md) cho từng lần phát hành.
+
+| 0010_sync.sql | Phiên web, ghép thiết bị, lịch sử | Thử đồng thời một mã trên hai thiết bị, thu hồi và xóa lịch sử. |
+| 0011_device_upload.sql | Quyền gửi bài từ thiết bị | Mặc định tắt, không cấp quyền xóa hay kiểm duyệt. |
 
 ### Gói triển khai được quản lý
 
@@ -38,7 +41,7 @@ Kiểm tra số bản thu, trạng thái và liên kết R2 trước và sau. Kh
 | `AURA_DEMO` | Đặt 1 để hiện nghệ sĩ hư cấu cả khi đã có bản thu thật. Mặc định chỉ thêm mẫu vào danh mục thật rỗng. |
 | `AURA_LISTEN_BYTES_HOUR` | Hạn mức byte truyền qua Worker mỗi giờ, mặc định 1 GiB. Đặt số nguyên dương. |
 
-Cổng xác thực phải loại bỏ header khách tự nhận danh tính. Đường đọc mã người dùng duy nhất là `identity(req)`. Kiểm tra tài khoản người duyệt bằng đăng nhập thật ở staging. Không bật Worker riêng với header chưa xác thực.
+Trên máy chủ riêng, chỉ dùng `AURA_AUTH_MODE=google`. Mã trong `server/auth.ts` xác thực phiên và quyền trên máy chủ. Chế độ `sites` chỉ dành cho cổng Sites xác thực đáng tin cậy và kiểm thử cô lập.
 
 Giới hạn mỗi phút theo thao tác gồm sửa hồ sơ 12, ảnh 12, yêu thích 60, từng loại báo cáo thường 8, bản quyền 4, tạo lượt tải 12, thao tác upload 120, playlist 90, theo dõi và chặn 60 mỗi loại, lượt nghe 60, kiểm duyệt 90 và thao tác ghi của quản trị dung lượng 12. Tài khoản dùng mã băm định danh, khách dùng giá trị băm địa chỉ từ Cloudflare. Hạn mức nghe xét tài khoản hoặc cookie phiên khách, dự phòng bằng băm IP. HTTP 429 có Retry-After. Tính theo byte đã yêu cầu, gồm cả Range. Có thể tính dư do yêu cầu bị hủy, cấp trước tối đa 4 MiB cho khoảng nhỏ và thay isolate. Tệp có sẵn trong cache trình duyệt không đi qua Worker. Giới hạn ứng dụng không thay thế kiểm soát lưu lượng ở biên.
 

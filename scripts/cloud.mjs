@@ -74,8 +74,10 @@ if(command==="keys"||command==="secret"){
     }catch(e){console.error(key,e.message);process.exitCode=1}
   }
 }else if(command!=="url"){
-  run("scripts/local-demo.mjs");
-  run("scripts/run-framework.mjs","build");
+  if(read("package.json").name!=="aura-worker-installer"){
+    run("scripts/local-demo.mjs");
+    run("scripts/run-framework.mjs","build");
+  }
   const base=read("dist/server/wrangler.json");
   const cfg={name,main:base.main,compatibility_date:base.compatibility_date,compatibility_flags:base.compatibility_flags,
     no_bundle:true,rules:base.rules,assets:base.assets,workers_dev:true,preview_urls:false,
