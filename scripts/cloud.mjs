@@ -8,7 +8,25 @@ const [command,option]=process.argv.slice(2);
 const read=path=>JSON.parse(readFileSync(path,"utf8"));
 const write=(path,obj)=>writeFileSync(path,JSON.stringify(obj,null,2)+"\n",{mode:0o600});
 const config=".aura/worker.json", out="dist/server/standalone.json";
-const dry=command==="check";
+const gitBuild=command==="git-deploy"||command==="git-check";
+const dry=command==="check"||command==="git-check";
+function fromBuildEnvironment(){
+  // Only non-sensitive resource identifiers belong in Build variables.
+  // Secrets are attached to the Worker in Settings → Variables and Secrets.
+  const origin=(process.env.AURA_ORIGIN||"").trim().replace(/\/$/,"");
+  const databaseId=(process.env.AURA_D1_ID||"").trim();
+  if(!/^https:\/\/auramusic\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.workers\.dev$/.test(origin))
+    fail("Cần AURA_ORIGIN trong Settings → Build, dạng https://auramusic.tenban.workers.dev");
+  if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(databaseId)||/^0{8}(?:-0{4}){3}-0{12}$/.test(databaseId))
+    fail("Cần AURA_D1_ID trong Settings → Build. Dùng Database ID của auramusic-db.");
+  const bucket=(process.env.AURA_R2_BUCKET||"auramusic-music").trim();
+  if(!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(bucket)) fail("Kiểm tra tên kho R2 trong AURA_R2_BUCKET.");
+  if(!existsSync("dist/server/wrangler.json")||!existsSync("dist/server/index.js")||!existsSync("dist/client/music/cover-7.webp"))
+    fail("Hãy chạy npm run build ở thư mục gốc của bản Git có nhạc mẫu.");
+  return {name:"auramusic",vars:{AURA_AUTH_MODE:"google",AURA_ORIGIN:origin},
+    d1_databases:[{binding:"DB",database_name:"auramusic-db",database_id:databaseId}],
+    r2_buckets:[{binding:"BUCKET",bucket_name:bucket}]};
+}
 function run(...args){
   const p=spawnSync(process.execPath,args,{stdio:"inherit",env:{...process.env,WRANGLER_SEND_METRICS:"false",WRANGLER_WRITE_LOGS:"false"}});
   if(p.error)throw p.error;
@@ -17,7 +35,7 @@ function run(...args){
 const wrangler=(path,...args)=>run("node_modules/wrangler/bin/wrangler.js",...args,"--config",path);
 function fail(message){console.error(message);process.exit(1)}
 const labels=["GOOGLE_CLIENT_ID","GOOGLE_CLIENT_SECRET"];
-if(!["init","check","deploy","keys","secret","verify","url"].includes(command))
+if(!gitBuild&&!["init","check","deploy","keys","secret","verify","url"].includes(command))
   fail("npm run cloud -- init <tên-miền-con.workers.dev> | keys | secret <TÊN> | deploy | verify | url | check");
 if(command==="init"){
   mkdirSync(".aura",{recursive:true});
@@ -36,15 +54,15 @@ if(command==="init"){
   if(!read(config).r2_buckets?.length)
     wrangler(config,"r2","bucket","create",saved.name+"-music","--location","apac","--binding","BUCKET","--update-config");
 }
-if(!dry&&!existsSync(config))fail("Chạy init trước hoặc khôi phục .aura/worker.json từ bản sao lưu của bạn.");
-const settings=dry?{
+if(!gitBuild&&!dry&&!existsSync(config))fail("Chạy init trước hoặc khôi phục .aura/worker.json từ bản sao lưu của bạn.");
+const settings=gitBuild?fromBuildEnvironment():dry?{
   name:"aura-check",vars:{AURA_AUTH_MODE:"google",AURA_ORIGIN:"https://aura-check.example.org"},
   d1_databases:[{binding:"DB",database_name:"aura-check",database_id:"10000000-0000-4000-8000-000000000001"}],
   r2_buckets:[{binding:"BUCKET",bucket_name:"aura-check"}]
 }:read(config);
 const {name,vars,d1_databases:db,r2_buckets:r2}=settings;
 const origin=vars.AURA_ORIGIN;
-if(!/^aura-[a-z0-9-]+$/.test(name)||vars.AURA_AUTH_MODE!=="google"||new URL(origin).origin!==origin||
+if((gitBuild?name!=="auramusic":!/^aura-[a-z0-9-]+$/.test(name))||vars.AURA_AUTH_MODE!=="google"||new URL(origin).origin!==origin||
    !origin.startsWith("https://")||db?.[0]?.binding!=="DB"||!db[0].database_id||r2?.[0]?.binding!=="BUCKET"||!r2[0].bucket_name)
   fail("Hãy kiểm tra tên Worker, tên miền HTTPS, D1 và R2 trong .aura/worker.json.");
 if(command==="keys"||command==="secret"){
@@ -74,7 +92,7 @@ if(command==="keys"||command==="secret"){
     }catch(e){console.error("YouTube",e.message);process.exitCode=1}
   }
 }else if(command!=="url"){
-  if(read("package.json").name!=="aura-worker-installer"){
+  if(!gitBuild&&read("package.json").name!=="aura-worker-installer"){
     run("scripts/local-demo.mjs");
     run("scripts/run-framework.mjs","build");
   }

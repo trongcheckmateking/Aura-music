@@ -7,6 +7,8 @@
   },
   "scripts": {
     "cloud": "node scripts/cloud.mjs",
+    "deploy:cf": "node scripts/cloud.mjs git-deploy",
+    "check:cf": "node scripts/cloud.mjs git-check",
     "test:independent": "node --import ./scripts/sites-env.mjs tests/independent.mjs",
     "install:ci": "node scripts/install-ci.mjs",
     "dev": "node scripts/run-framework.mjs dev",

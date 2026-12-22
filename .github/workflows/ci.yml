@@ -17,11 +17,20 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - name: Prepare synthetic media and bindings
+      - name: Check clean Git build and local Cloudflare bindings
+        env:
+          AURA_ORIGIN: https://auramusic.example.workers.dev
+          AURA_D1_ID: 10000000-0000-4000-8000-000000000001
+        run: |
+          npm ci
+          test ! -e .openai/hosting.json
+          npm run build
+          test ! -e dist/.openai/hosting.json
+          npm run check:cf
+      - name: Prepare local development fixtures
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
-          npm ci
           node scripts/local-demo.mjs
       - run: npx tsc --noEmit
       - run: node --test tests/pwa.mjs tests/request-policy.mjs tests/optics.mjs tests/sources.mjs tests/installer.mjs

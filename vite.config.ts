@@ -42,6 +42,7 @@ export default defineConfig(async () => {
         viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },
         inspectorPort: false,
         config: {
+          ...(!managedLinux ? {name:"auramusic"} : {}),
           main: "./worker/index.ts",
           compatibility_flags: ["nodejs_compat"],
           d1_databases: [{ binding: "DB", database_name: "local", database_id: "00000000-0000-4000-8000-000000000000" }],

@@ -1,5 +1,7 @@
 # AURA Music 1.4.2 · Máy chủ riêng và Android
 
+Nếu đã kết nối Worker `auramusic` với GitHub, hãy [làm theo hướng dẫn Cloudflare trên Dashboard](CLOUDFLARE-GIT.md). Trình cài dưới đây dành cho người muốn tạo một Worker mới.
+
 Bạn có thể nghe 9 bản mẫu và nhạc đã chọn trên điện thoại ngay sau khi cài APK. Để tìm nhạc trực tuyến và đồng bộ, chỉ chủ dự án cần thiết lập máy chủ một lần. Người nghe cần địa chỉ web, hoặc mã do chính họ tạo sau khi đăng nhập.
 
 ## 1. Chuẩn bị trên máy tính
