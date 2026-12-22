@@ -34,10 +34,10 @@ export function AccountCenter({deletion = false}: {deletion?:boolean}) {
       }}>{t("Xóa bản thu")}</button></dialog>}
     {error && <p role="alert">{error}</p>}
     {!me && !error && <p role="status">{t("Đang kiểm tra phiên đăng nhập…")}</p>}
-    {me && !me.authenticated && <a className="btn mint" href={"/signin-with-chatgpt?return_to="+encodeURIComponent(back)}>{t("Đăng nhập để tiếp tục")}</a>}
-    {done ? <p role="status">{t("Đã xóa tài khoản AURA. Tài khoản ChatGPT vẫn giữ nguyên.")}</p> : me?.authenticated && !me.profile && !me.deleting ? <p>{t("Tài khoản đăng nhập này chưa có hồ sơ AURA.")}</p> : null}
+    {me && !me.authenticated && <a className="btn mint" href={"/api/auth/login?return_to="+encodeURIComponent(back)}>{t("Đăng nhập để tiếp tục")}</a>}
+    {done ? <p role="status">{t("Đã xóa tài khoản AURA. Tài khoản dùng để đăng nhập vẫn được giữ nguyên.")}</p> : me?.authenticated && !me.profile && !me.deleting ? <p>{t("Tài khoản đăng nhập này chưa có hồ sơ AURA.")}</p> : null}
     {deletion && !done && (me?.profile || me?.deleting) && <section>
-      <p>{t("Thao tác này xóa hồ sơ AURA và dữ liệu liên quan. Không thể hoàn tác. Bạn vẫn giữ tài khoản ChatGPT. Nhật ký quyền tối thiểu và bản ngoại tuyến trên thiết bị được mô tả trong")} <a href="/rieng-tu">{t("Quyền riêng tư")}</a>.</p>
+      <p>{t("Thao tác này xóa hồ sơ AURA và dữ liệu liên quan. Không thể hoàn tác. Bạn vẫn giữ tài khoản dùng để đăng nhập. Nhật ký quyền tối thiểu và bản ngoại tuyến trên thiết bị được mô tả trong")} <a href="/rieng-tu">{t("Quyền riêng tư")}</a>.</p>
       <form onSubmit={async e => {e.preventDefault();setError("");setSaving(true);try {
         await call("account","DELETE",{confirm:confirmation});setDone(true);
       } catch(e) {setError((e as Error).message);await refresh();} finally {setSaving(false);}}}>

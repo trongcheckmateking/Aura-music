@@ -20,7 +20,10 @@ final class Song {
   final long duration;
   final boolean local, bundled;
 
-  Song(JSONObject o) {
+  final String origin;
+  Song(JSONObject o) { this(o,""); }
+  Song(JSONObject o,String origin) {
+    this.origin=origin;
     id = o.optString("id");
     title = o.optString("title");
     artist = o.optString("name");
@@ -62,6 +65,7 @@ public final class Collection extends Application {
           return b.getByteCount();
         }
       };
+  Cloud cloud;
   SharedPreferences pref;
   JSONArray personal;
   Runnable changed;
@@ -70,6 +74,7 @@ public final class Collection extends Application {
   public void onCreate() {
     super.onCreate();
     pref = getSharedPreferences("aura", MODE_PRIVATE);
+    cloud=new Cloud(this);
     try {
       JSONArray j =
           new JSONArray(new String(read(getAssets().open("collection.json"), 65536), "UTF-8"));
@@ -91,6 +96,7 @@ public final class Collection extends Application {
   }
 
   void favorite(Song t) {
+    if(cloud.owns(t)){cloud.favorite(t);return;}
     if (!hearts.remove(t.id)) hearts.add(t.id);
     pref.edit().putStringSet("hearts", new HashSet<>(hearts)).apply();
     notifyUI();

@@ -163,9 +163,20 @@ public final class Playback extends Service {
     begin(t);
   }
 
-  void begin(Song t) {
+  long initialSeek;
+  final Runnable checkpoint=new Runnable(){
+    public void run(){
+      if(playing){repo.cloud.save(song,position());h.postDelayed(this,15000);}
+    }
+  };
+  void resumeSong(Song t,long offset){
+    queue=new ArrayList<>();queue.add(t);index=0;begin(t,offset);
+  }
+  void begin(Song t){begin(t,0);}
+  void begin(Song t,long offset) {
     releaseEngine();
     song = t;
+    initialSeek=offset;
     artwork = null;
     repo.pref.edit().putString("last", t.id).apply();
     play();
@@ -212,6 +223,7 @@ public final class Playback extends Service {
           p -> {
             if (engine == p) {
               ready = true;
+              if(initialSeek>0){seek(initialSeek);initialSeek=0;}
               applyTone(tone());
               startReady();
             }
@@ -232,7 +244,7 @@ public final class Playback extends Service {
                       : "Không phát được bài này. Hãy chọn tệp âm thanh khác.");
             return true;
           });
-      // Accept only a granted document or an asset packaged inside this APK.
+      // Only a granted document, bundled asset or validated public AURA stream.
       if (song.local) {
         Uri file = Uri.parse(song.source);
         if (!"content".equals(file.getScheme())) throw new IllegalArgumentException();
@@ -244,6 +256,8 @@ public final class Playback extends Service {
         try (AssetFileDescriptor fd = getAssets().openFd(song.source.substring(1))) {
           m.setDataSource(fd.getFileDescriptor(), fd.getStartOffset(), fd.getLength());
         }
+      } else if(!song.origin.isEmpty()){
+        m.setDataSource(repo.cloud.stream(song));
       } else throw new IllegalArgumentException();
       m.prepareAsync();
     } catch (Exception ex) {
@@ -255,6 +269,7 @@ public final class Playback extends Service {
     try {
       engine.setVolume(1, 1);
       engine.start();
+      h.removeCallbacks(checkpoint);h.postDelayed(checkpoint,15000);
       loading = false;
       playing = true;
       update();
@@ -272,6 +287,7 @@ public final class Playback extends Service {
     if (completed && mode == 2) {
       seek(0);
       engine.start();
+      h.removeCallbacks(checkpoint);h.postDelayed(checkpoint,15000);
       return;
     }
     if (completed && !shuffle && mode == 0 && index == queue.size() - 1) {
@@ -294,6 +310,8 @@ public final class Playback extends Service {
   }
 
   void pauseInternal(boolean abandon) {
+    h.removeCallbacks(checkpoint);
+    if(playing)repo.cloud.save(song,position());
     resumeOnFocus = false;
     if (loading) releaseEngine();
     else if (ready && playing) {
@@ -409,6 +427,8 @@ public final class Playback extends Service {
   }
 
   void releaseEngine() {
+    h.removeCallbacks(checkpoint);
+    if(playing)repo.cloud.save(song,position());
     releaseTone();
     MediaPlayer p = engine;
     engine = null;

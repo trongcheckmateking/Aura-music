@@ -18,7 +18,7 @@ import { bounceLevel, playerOrigin } from "./material";
 import { UPLOAD_TERMS_VERSION } from "@/lib/policy";
 import { call, inspect, imageFile, seconds, uploadSong } from "@/lib/client";
 
-export const signIn = "/signin-with-chatgpt?return_to=%2F%3Fjoin%3D1";
+export const signIn = "/api/auth/login";
 export function Box({
   children,
   close,
@@ -129,7 +129,7 @@ export function ProfileBox({
           <AudioLines size={44} />
           <h3>{t("Tạo trang âm nhạc của riêng bạn")}</h3>
           <p>
-            {t("Đăng nhập bằng ChatGPT để tạo hồ sơ, đăng nhạc và đồng bộ bài hát yêu thích.")}
+            {t("Đăng nhập để tạo hồ sơ, đăng nhạc và đồng bộ thư viện với điện thoại.")}
           </p>
         </div>
         <a className="btn mint wide" href={signIn} target="_top">

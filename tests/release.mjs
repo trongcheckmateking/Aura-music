@@ -30,7 +30,7 @@ const mf = new Miniflare({
         compatibilityFlags: ["nodejs_compat"],
       }
     : { script: code + "\nexport default {fetch(req,e){return api(req,e)}}" }),
-  bindings: { ...searchBindings,AURA_ADMIN_IDS:"owner", AURA_CF_ACCOUNT_ID:"1".repeat(32), AURA_CF_ANALYTICS_TOKEN:"test-analytics-secret", AURA_MODERATOR_IDS: "reviewer", AURA_MODERATION_WEBHOOK:"https://mock.invalid/events" },
+  bindings: { AURA_AUTH_MODE:"sites",...searchBindings,AURA_ADMIN_IDS:"owner", AURA_CF_ACCOUNT_ID:"1".repeat(32), AURA_CF_ANALYTICS_TOKEN:"test-analytics-secret", AURA_MODERATOR_IDS: "reviewer", AURA_MODERATION_WEBHOOK:"https://mock.invalid/events" },
   outboundService:async request=>{
     if(["youtube.googleapis.com","api.jamendo.com"].includes(new URL(request.url).hostname))return mockProvider(request);
     if(request.url==="https://api.cloudflare.com/client/v4/graphql"){
@@ -487,7 +487,7 @@ try {
     assert.equal(res.status,503);
   }
   const ownerRequest=path=>new Request("https://test.local/api/"+path,{headers:{"oai-authenticated-user-id":"owner"}});
-  const localSettings={DB:db,BUCKET:r2,AURA_ADMIN_IDS:"owner",AURA_RESERVED_BYTES:"9500000000"};
+  const localSettings={AURA_AUTH_MODE:"sites",DB:db,BUCKET:r2,AURA_ADMIN_IDS:"owner",AURA_RESERVED_BYTES:"9500000000"};
   const denied=await api(ownerRequest("admin/usage"),{DB:db,BUCKET:r2});
   assert.equal(denied.status,404);
   const localUsage=await api(ownerRequest("admin/usage"),localSettings);
@@ -499,7 +499,7 @@ try {
   assert.equal((await api(ownerRequest("quota"),{...localSettings,AURA_RESERVED_BYTES:"bad",AURA_MODERATOR_IDS:"reviewer"}).then(r=>r.json())).paused,true);
   const before=await db.prepare("SELECT used FROM storage_state").first("used");
   const failing=await api(new Request("https://test.local/api/upload",{method:"POST",headers:{"oai-authenticated-user-id":"quota2","x-aura":"1"},body:JSON.stringify(form)}),
-    {DB:db,BUCKET:{async createMultipartUpload(){throw Error("offline")}},AURA_MODERATOR_IDS:"reviewer"});
+    {AURA_AUTH_MODE:"sites",DB:db,BUCKET:{async createMultipartUpload(){throw Error("offline")}},AURA_MODERATOR_IDS:"reviewer"});
   assert.equal(failing.status,500);
   assert.equal(await db.prepare("SELECT used FROM storage_state").first("used"),before,"failed initiation frees reservation");
   const cookie="aura_sid="+crypto.randomUUID();
@@ -522,7 +522,7 @@ try {
   let removed = [], aborted = false;
   const gone = await api(new Request("https://test.local/api/account", {
     method:"DELETE", headers:{"x-aura":"1","oai-authenticated-user-id":"expired"},body:JSON.stringify({confirm:"XÓA AURA"})
-  }),{DB:db,BUCKET:{
+  }),{AURA_AUTH_MODE:"sites",DB:db,BUCKET:{
     resumeMultipartUpload:()=>({async abort(){aborted=true;throw Error("NoSuchUpload")}}),
     async delete(keys){removed=keys}
   }});

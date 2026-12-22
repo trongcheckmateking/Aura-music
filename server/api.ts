@@ -1,3 +1,5 @@
+import {identify,auth} from "./auth";
+import {history} from "./history";
 import {
   normalize,
   originals,
@@ -90,22 +92,21 @@ async function body(req: Request) {
 const nf = "Không tìm thấy nội dung này.";
 const key = (id: string) => "audio/" + id;
 const artKey = (s: string) => "art/" + s.split("/").pop();
-export function identity(req: Request) {
-  return req.headers.get("oai-authenticated-user-id") || "";
-}
 async function handle(req: Request, env:Bindings, metrics:RequestCounts) {
   const { DB: db, BUCKET: r2, AURA_LISTEN_BYTES_HOUR, AURA_DEMO, AURA_MODERATOR_IDS, AURA_MODERATOR_EMAILS }=env;
   const reserved=reservedBytes(env.AURA_RESERVED_BYTES);
   const url = new URL(req.url),
     [, , op, id = "", param = ""] = url.pathname.split("/");
-  const uid = identity(req);
+  const user=await identify(req,env);
+  if(op==="auth")return auth(req,env,user,body);
+  const {uid,device}=user;
   const split = (list?: string) => (list || "").split(",").map((x) => x.trim()).filter(Boolean);
-  const admin=!!uid && split(env.AURA_ADMIN_IDS).includes(uid);
+  const admin=!device && !!uid && split(env.AURA_ADMIN_IDS).includes(uid);
   const moderatorIds = split(AURA_MODERATOR_IDS);
   const moderatorEmails = split(AURA_MODERATOR_EMAILS).map((x) => x.toLowerCase());
-  const email = req.headers.get("oai-authenticated-user-email")?.trim().toLowerCase();
+  const email = user.email.trim().toLowerCase();
   const intake = Boolean(moderatorIds.length || moderatorEmails.length);
-  const moderator = !!uid && (moderatorIds.includes(uid) || (!!email && moderatorEmails.includes(email)));
+  const moderator = !device && !!uid && (moderatorIds.includes(uid) || (!!email && moderatorEmails.includes(email)));
   const method = req.method,
     get = method === "GET" || method === "HEAD",
     now = Date.now();
@@ -124,6 +125,7 @@ async function handle(req: Request, env:Bindings, metrics:RequestCounts) {
   }
   if(!get && op!=="admin" && (uid || op==="plays" || op==="copyright") && isAllowedWrite(req))
     await limitWrite(req,db,uid,op,id,now);
+  if(op==="history")return json(await history(req,db,uid,id,songSQL,body));
   if(op==="admin"){
     ensure(admin,nf,404);
     if(!get && isAllowedWrite(req))await limitWrite(req,db,uid,op,id,now);

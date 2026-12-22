@@ -1,4 +1,6 @@
 "use client";
+import {SyncTools} from "./sync";
+import {call} from "@/lib/client";
 import {LibraryPage} from "./albums";
 import {go} from "@/lib/routes";
 import {useText} from "@/app/preferences";
@@ -59,6 +61,7 @@ export function AccountPage({view}:HomeProps){
               <button onClick={() => open("material")}><Layers />{t("Kính và chuyển động")}</button>
               {me && (
                 <>
+                  <SyncTools view={view}/>
                   <a href="/thong-ke"><AudioLines/>{t("Thống kê nghệ sĩ")}</a>
                   <a href="/tai-khoan"><ShieldCheck />{t("Quyền riêng tư và nhạc đã gửi")}</a>
                   {account.moderator && <a href="/kiem-duyet"><Flag />{t("Bảng kiểm duyệt")}</a>}
@@ -66,7 +69,8 @@ export function AccountPage({view}:HomeProps){
               )}
               {account.admin && <a href="/quan-tri"><Gauge/>{t("Quản trị dung lượng")}</a>}
               {account.authenticated && (
-                <a href="/signout-with-chatgpt?return_to=%2F" target="_top"><LogOut />{t("Đăng xuất")}</a>
+                <button onClick={()=>call("auth/logout","POST").then(r=>location.assign(r.redirect))
+                  .catch(e=>view.navigation.say(e.message))}><LogOut />{t("Đăng xuất")}</button>
               )}
             </div>
           </section>

@@ -69,6 +69,20 @@ export function useAccount(nav:Navigation) {
       .catch((e) => { if (navigator.onLine) say(e.message); })
       .finally(() => setLoaded(true));
   },[]);
+  useEffect(()=>{
+    if(!loaded||!me)return;
+    const refreshSession=()=>{
+      if(document.hidden||!navigator.onLine||likeBusy.current.size)return;
+      void call<Account>("me").then(next=>{
+        if(!likeBusy.current.size){
+          setAccount(next);
+          if(liked)refresh();
+        }
+      }).catch(()=>{});
+    };
+    document.addEventListener("visibilitychange",refreshSession);
+    return ()=>document.removeEventListener("visibilitychange",refreshSession);
+  },[loaded,me?.handle,liked]);
   function needProfile(after = "") {
     if (me) return false;
     postJoin.current = after;

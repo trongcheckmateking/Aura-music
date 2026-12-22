@@ -35,7 +35,7 @@ for token in ("ACTION_OPEN_DOCUMENT", "EXTRA_LOCAL_ONLY", "EXTRA_ALLOW_MULTIPLE"
               "MediaSession", "ACTION_AUDIO_BECOMING_NOISY", "ACTION_SEEK_TO",
               "areAnimatorsEnabled", "Khám phá", "Thư viện", "Cá nhân"):
     assert token in src, token
-assert manifest.get(android+"versionName")=="1.3.0"
+assert manifest.get(android+"versionName")=="1.4.0"
 assert manifest.find("application").get(android+"label")=="AURA Music"
 for token in ("aura_brand","PorterDuff.Mode.SRC_IN","postOnAnimation(repaint)",
               "showSearch(", "isTouchExplorationEnabled", "METADATA_KEY_GENRE",

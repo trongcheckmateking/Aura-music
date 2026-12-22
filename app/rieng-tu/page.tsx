@@ -1,12 +1,14 @@
 export const metadata = {description:"Cách AURA xử lý dữ liệu và các lựa chọn của người dùng.",title:"Quyền riêng tư | AURA Music"};
 export default function Privacy() {
   return <main className="aura-policy" lang="vi"><a href="/">← AURA Music</a><h1>Quyền riêng tư</h1>
-    <p>AURA Music cho phép nghe các bài công khai mà không cần tài khoản AURA. Để tạo hồ sơ, tải nhạc, đồng bộ bài yêu thích, chặn hoặc báo cáo, AURA nhận mã định danh từ dịch vụ đăng nhập ChatGPT. AURA không lưu mật khẩu ChatGPT.</p>
+    <p>AURA Music cho phép nghe các bài công khai mà không cần tài khoản AURA. Để tạo hồ sơ, tải nhạc, đồng bộ bài yêu thích, chặn hoặc báo cáo, AURA nhận mã định danh từ Google trên máy chủ độc lập hoặc từ cổng xác thực của phiên bản được lưu trữ. AURA không lưu mật khẩu. Khi đăng nhập Google, AURA dùng mã định danh và email đã xác minh để phân quyền. Phiên đăng nhập có hiệu lực tối đa 30 ngày.</p>
     <h2>Dữ liệu AURA sử dụng</h2>
     <p>Hồ sơ gồm tên người dùng, nghệ danh, tiểu sử và ảnh. AURA lưu bản thu, ảnh bìa, metadata và thời điểm xác nhận quyền khi bạn gửi nhạc. Ứng dụng lưu danh sách yêu thích, người bị chặn và nội dung báo cáo để cung cấp các chức năng bạn chọn. Hồ sơ và bài được duyệt có thể được bất kỳ ai có link xem hoặc nghe.</p>
-    <p>Dữ liệu ứng dụng được lưu bằng dịch vụ Cloudflare D1 và R2 do nền tảng Sites cung cấp. Trình duyệt có thể lưu lựa chọn nền, màu chủ đạo, ngôn ngữ, phông chữ, chuyển động, EQ và mã bài yêu thích của khách trên thiết bị. Các mục khách không gắn với tài khoản và có thể xóa bằng cách xóa dữ liệu trang trong trình duyệt.</p>
+    <p>Dữ liệu ứng dụng được lưu bằng dịch vụ Cloudflare D1 và R2. Trình duyệt có thể lưu lựa chọn nền, màu chủ đạo, ngôn ngữ, phông chữ, chuyển động, EQ và mã bài yêu thích của khách trên thiết bị. Các mục khách không gắn với tài khoản và có thể xóa bằng cách xóa dữ liệu trang trong trình duyệt.</p>
     <p>Trình duyệt lưu độ chồng âm và lời LRC bạn đã chọn cùng độ trễ theo từng bài. Người dùng chung hồ sơ trình duyệt có thể thấy lời này. Hãy dùng nút xóa lời hoặc xóa dữ liệu trang để gỡ. AURA đọc tệp danh sách và đối chiếu trên thiết bị. Khi lưu vào tài khoản, ứng dụng gửi tên danh sách và mã bài đã chọn. Khi phát nhạc, các yêu cầu nghe và thống kê vẫn hoạt động như bình thường.</p>
     <p>Để nghe ngoại tuyến, trình duyệt lưu giao diện ngoại tuyến, phông chữ và biểu tượng ứng dụng. Khi bạn chọn tải một bài hoặc cả album, AURA lưu bản thu, ảnh bìa và thông tin bài hát trên thiết bị. Để gỡ bản tải, mở album trong Thư viện. Người khác dùng cùng trình duyệt có thể nghe các bản đã tải. Tên bài, nghệ sĩ và bìa đang phát có thể hiện trên màn hình khóa.</p>
+    <h2>Đồng bộ thiết bị</h2>
+    <p>Khi đã có hồ sơ, AURA lưu vị trí nghe của tối đa 30 bài gần nhất. Trong Cá nhân → Nghe tiếp, bạn có thể xóa lịch sử. Bản nhạc riêng trên điện thoại không được gửi đi. Mã kết nối Android dùng một lần trong 5 phút. Phiên thiết bị có hiệu lực tối đa 30 ngày, độc lập với đăng xuất trình duyệt. Dùng Cá nhân → Kết nối Android để thu hồi quyền truy cập.</p>
     <h2>YouTube và Jamendo</h2>
     <p>Tuyển chọn lọc ngay trên máy. Với tính năng tìm trực tuyến đã bật, AURA chỉ gửi từ khóa đến dịch vụ được chọn khi bạn bấm tìm hoặc nhấn Enter. Ứng dụng dùng YouTube API Services và API Jamendo. AURA không lưu nội dung tìm bên ngoài vào D1, không gửi mã đăng nhập AURA đến các nguồn này. Bộ đếm lượt tìm theo nguồn dùng mã băm trong cửa sổ một phút và tổng số yêu cầu theo ngày.</p>
     <p>Khi bạn xem kết quả có ảnh, mở trình phát hoặc truy cập trang gốc, dịch vụ có thể nhận địa chỉ IP, thông tin trình duyệt và trang giới thiệu, đồng thời có thể dùng cookie hoặc bộ nhớ trên thiết bị. AURA không sao chép âm thanh này vào kho tải về. Đọc <a href="https://policies.google.com/privacy">Chính sách quyền riêng tư của Google</a> và <a href="https://www.jamendo.com/legal/privacy">Chính sách quyền riêng tư của Jamendo</a>.</p>
@@ -19,7 +21,7 @@ export default function Privacy() {
     <h2>Liên hệ và độ tuổi</h2>
     <p>TODO chủ dự án điền tên đơn vị vận hành, kênh liên hệ về dữ liệu, cách thực hiện quyền truy cập, chỉnh sửa và xóa, độ tuổi tối thiểu cùng quy trình đồng ý của người giám hộ khi cần.</p>
     <h2>Quản lý và xóa</h2>
-    <p>Bạn sửa hồ sơ hoặc xóa nhạc từ tài khoản. Truy cập <a href="/xoa-tai-khoan">Xóa tài khoản AURA</a> để xóa hồ sơ, bài đã đăng, tệp của bạn, yêu thích, báo cáo và chặn gắn với tài khoản trong AURA. Việc xóa này không xóa tài khoản ChatGPT hay những bản người khác đã lưu về trước đó.</p>
+    <p>Bạn sửa hồ sơ hoặc xóa nhạc từ tài khoản. Truy cập <a href="/xoa-tai-khoan">Xóa tài khoản AURA</a> để xóa hồ sơ, bài đã đăng, tệp của bạn, yêu thích, báo cáo và chặn gắn với tài khoản trong AURA. Việc xóa này không xóa tài khoản dùng để đăng nhập hay những bản người khác đã lưu về trước đó.</p>
     <p><a href="/dieu-khoan">Điều khoản đăng nhạc</a></p>
   </main>;
 }

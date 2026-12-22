@@ -5,6 +5,7 @@ import {usePlayer} from "./use-player";
 import {useAccount} from "./use-account";
 import {useCatalog} from "./use-catalog";
 import {useTracks} from "./use-tracks";
+import {useProgress} from "./sync";
 import {usePwa} from "../pwa";
 
 export function useAura(){
@@ -12,6 +13,7 @@ export function useAura(){
   const pwa = usePwa();
   const player = usePlayer(navigation.say);
   const account = useAccount(navigation);
+  useProgress(player,account.me?.handle);
   const catalog = useCatalog(navigation,account,player);
   const tracks = useTracks(navigation,account,player);
   const {route,liked,personal}=navigation;

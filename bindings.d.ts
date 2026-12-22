@@ -1,5 +1,8 @@
 declare namespace Cloudflare {
   interface Env {
+    AURA_AUTH_MODE?:"sites"|"google";
+    GOOGLE_CLIENT_ID?:string;
+    GOOGLE_CLIENT_SECRET?:string;
     YOUTUBE_API_KEY?:string;
     JAMENDO_CLIENT_ID?:string;
     AURA_YOUTUBE_SEARCHES_DAY?:string;

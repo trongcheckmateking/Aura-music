@@ -131,7 +131,7 @@ final class Online {
     }
     if(q.length()<2||q.length()>120){picks("Hãy nhập từ 2 đến 120 ký tự.");return;}
     final boolean yt=youtube;
-    final Search job=new Search();
+    final Search job=new Search(a.repo.cloud.host);
     request=job;
     message("Đang tìm trên "+(yt?"YouTube…":"Jamendo…"));
     new Thread(()->{
@@ -150,6 +150,8 @@ final class Online {
           picks(ex instanceof Search.Unavailable ?
               (((Search.Unavailable)ex).status==503?"Nguồn này chưa bật tìm kiếm.":"Đã tới giới hạn tìm kiếm. Hãy thử lại sau.")
               :"Chưa kết nối được nguồn nhạc.");
+          a.add(results,a.button("Tìm trên trang gốc",0,a.CARD,a.WHITE,()->external(
+            (yt?"https://www.youtube.com/results?search_query=":"https://www.jamendo.com/search?q=")+Uri.encode(q))),F,46);
         });
       }
     },"aura-search").start();

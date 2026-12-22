@@ -9,7 +9,8 @@ import org.json.*;
 
 final class Search {
   // Only the public JSON endpoint is used. This can point to a separate AURA Worker.
-  static final String API = "https://aura-music-trong.im-trong-0113.chatgpt.site/api/sources/";
+  private final String API;
+  Search(String origin){API=origin+"/api/sources/";}
   private volatile HttpsURLConnection connection;
   private volatile boolean cancelled;
 

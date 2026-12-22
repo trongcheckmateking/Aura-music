@@ -296,3 +296,12 @@ nav.mobileNav.glass {
   .personalBanner p,.personalActions .btn.soft,.identityPhoto svg {color:var(--fg);}
   .glassNav > a[data-glass-tab] {text-shadow:none!important;}
 }
+
+.syncPanel .btn,.syncPanel input {margin-block:6px}
+.syncPanel input {width:100%;padding:12px;border-radius:14px;background:var(--hover);color:inherit;border:1px solid currentColor}
+.syncPanel p {line-height:1.55;margin-block:10px}
+.syncPanel .resumeRow {display:flex;align-items:center;text-align:left;width:100%;gap:14px;padding:12px 6px;font-variant-numeric:tabular-nums}
+.syncPanel .resumeRow svg {color:var(--accent);width:20px}
+.syncPanel .resumeRow span {flex:1;min-width:0}
+.syncPanel .resumeRow :is(b,small) {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.syncPanel .resumeRow small {color:var(--dim);margin-top:4px}

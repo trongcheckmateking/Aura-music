@@ -45,7 +45,7 @@ adb shell settings put system screen_off_timeout 180000
 adb shell wm size 1080x2340
 adb shell wm density 420
 adb shell input keyevent 82
-adb install build/AURA-Music-1.3.0.apk
+adb install build/AURA-Music-1.4.0.apk
 adb shell am start -W -n vn.aura.music.player/.MainActivity
 python3 tests/device.py
 bash tests/screen-off.sh

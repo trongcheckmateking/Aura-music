@@ -10,6 +10,8 @@ rm -rf "$out/classes" "$out/gen" "$out/dex"
 mkdir -p "$out/classes" "$out/gen" "$out/dex"
 mkdir -p "$out/test"
 node demo.mjs
+java -m jdk.compiler/com.sun.tools.javac.Main -encoding UTF-8 -d "$out/test" "$src/java/vn/aura/music/player/Endpoint.java" tests/EndpointTest.java
+java -cp "$out/test" vn.aura.music.player.EndpointTest
 java -m jdk.compiler/com.sun.tools.javac.Main -encoding UTF-8 -d "$out/test" "$src/java/vn/aura/music/player/Glass.java" tests/GlassTest.java
 java -cp "$out/test" vn.aura.music.player.GlassTest
 java -m jdk.compiler/com.sun.tools.javac.Main -encoding UTF-8 -d "$out/test" "$src/java/vn/aura/music/player/Tone.java" tests/ToneTest.java
@@ -26,6 +28,6 @@ if [[ -z "${AURA_KEYSTORE:-}" ]] ; then
  echo "Unsigned output: build/aligned.apk"
  exit 0
 fi
-"$bt/apksigner" sign --ks "$AURA_KEYSTORE" --ks-pass env:AURA_KEYPASS --v4-signing-enabled false --out "$out/AURA-Music-1.3.0.apk" "$out/aligned.apk"
-"$bt/apksigner" verify --verbose --print-certs "$out/AURA-Music-1.3.0.apk"
-"$bt/zipalign" -c 4 "$out/AURA-Music-1.3.0.apk"
+"$bt/apksigner" sign --ks "$AURA_KEYSTORE" --ks-pass env:AURA_KEYPASS --v4-signing-enabled false --out "$out/AURA-Music-1.4.0.apk" "$out/aligned.apk"
+"$bt/apksigner" verify --verbose --print-certs "$out/AURA-Music-1.4.0.apk"
+"$bt/zipalign" -c 4 "$out/AURA-Music-1.4.0.apk"

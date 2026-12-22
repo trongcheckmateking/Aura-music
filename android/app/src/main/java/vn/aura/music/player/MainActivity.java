@@ -529,6 +529,7 @@ public final class MainActivity extends Activity {
   protected void onStart() {
     super.onStart();
     screenOn = true;
+    repo.cloud.refresh();
     handler.removeCallbacks(pulse);
     pulse.run();
     renderPlayer();
@@ -716,6 +717,10 @@ public final class MainActivity extends Activity {
         keyboard();
         online.show(search.getText().toString());
       }),F,46);
+      space(body,9);
+      add(body,button("Tìm trong kho AURA",0,CARD,WHITE,()->{
+        keyboard();new CloudPanel(this).catalog("catalog?q="+Uri.encode(search.getText().toString()),"Kết quả tìm kiếm",true);
+      }),F,46);
       space(body,12);
       if (hits.isEmpty()) note(body, "Chưa có bài phù hợp trên máy.");
       else tracks(body, hits, true);
@@ -728,6 +733,8 @@ public final class MainActivity extends Activity {
 
   void library() {
     heading("Thư viện");
+    add(body,button("Kho nhạc và đồng bộ",R.drawable.ic_disc_3,CARD,WHITE,()->new CloudPanel(this).show()),F,46);
+    space(body,12);
     LinearLayout filters = add(body, row(false), F, 44);
     for (int i = 0; i < 2; i++) {
       final boolean liked = i == 1;
@@ -746,8 +753,11 @@ public final class MainActivity extends Activity {
     }
     space(body, 18);
     if (favorites) {
+      if(repo.cloud.paired()){
+        add(body,button("Yêu thích trên AURA",R.drawable.ic_heart,CARD,MINT,()->new CloudPanel(this).catalog("catalog?liked=1","Yêu thích",true)),F,46);
+      }
       ArrayList<Song> likes = new ArrayList<>();
-      for (Song t : repo.all()) if (repo.hearts.contains(t.id)) likes.add(t);
+      for (Song t : repo.all()) if (repo.cloud.loved(t)) likes.add(t);
       if (likes.isEmpty()) note(body, "Chạm vào trái tim cạnh tên bài để lưu vào đây.");
       else tracks(body, likes, true);
       return;
@@ -775,6 +785,9 @@ public final class MainActivity extends Activity {
     note(box, repo.files.size() + " bài trên máy   ·   " + repo.hearts.size() + " bài yêu thích");
     space(box, 15);
     add(box, button("Thêm nhạc từ máy", R.drawable.ic_plus, MINT, INK, this::picker), W, 45);
+    space(box,9);
+    add(box, button(repo.cloud.paired()?"Thư viện · @"+repo.cloud.handle:"Kết nối AURA", R.drawable.ic_smartphone, CARD, WHITE,
+        ()->new CloudPanel(this).show()), F, 45);
     heading("Giao diện");
     glassControl();
     add(body, button(light ? "Dùng nền đen" : "Dùng nền sáng", R.drawable.ic_moon, CARD, WHITE,
@@ -812,7 +825,7 @@ public final class MainActivity extends Activity {
     space(body, 20);
     note(body, "Ứng dụng chỉ đọc các bài bạn chọn. Khi gỡ bài khỏi thư viện, tệp gốc vẫn còn trên máy.");
     space(body, 12);
-    note(body, "AURA Music   ·   1.3.0   ·   " + repo.builtins.size() + " bản nhạc mẫu");
+    note(body, "AURA Music   ·   1.4.0   ·   " + repo.builtins.size() + " bản nhạc mẫu");
   }
 
   void explore() {
@@ -964,7 +977,7 @@ public final class MainActivity extends Activity {
       space(texts, 5);
       copy(texts, s.artist + "  ·  " + s.format, 13, DIM, false);
       add(r, text(time(s.duration), 12, DIM, false), W, W);
-      boolean loved = repo.hearts.contains(s.id);
+      boolean loved = repo.cloud.loved(s);
       icon(
           r,
           loved ? R.drawable.ic_loved : R.drawable.ic_heart,
@@ -1270,7 +1283,7 @@ public final class MainActivity extends Activity {
   void renderPlayer() {
     if (player == null || isDestroyed()) return;
     Song s = player.song;
-    boolean fav = repo.hearts.contains(s.id);
+    boolean fav = repo.cloud.loved(s);
     title.setText(s.title);
     by.setText(player.loading ? "Đang mở bản thu…" : s.artist + "  ·  " + s.format);
     picture(smallCover, s);
