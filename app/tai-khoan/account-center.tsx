@@ -18,7 +18,7 @@ export function AccountCenter({deletion = false}: {deletion?:boolean}) {
     try {
       const account = await call<Account>("me");
       setMe(account);
-      if (!deletion && account.profile) setSongs(await call<Submission[]>("submissions"));
+      if (!deletion && account.profile && account.mediaStorage!==false) setSongs(await call<Submission[]>("submissions"));
     } catch(e) {setError((e as Error).message);}
   }
   useEffect(() => { void refresh(); }, []);
@@ -45,13 +45,13 @@ export function AccountCenter({deletion = false}: {deletion?:boolean}) {
         <button className="btn red" disabled={saving || confirmation !== "XÓA AURA"}>{saving ? t("Đang xóa…") : t("Xóa vĩnh viễn tài khoản AURA")}</button>
       </form></section>}
     {!deletion && me?.profile && <>
-      <section><h2>{t("Nhạc đã gửi")}</h2>{me.suspended&&<p role="status">{t("Hồ sơ và nhạc công khai đang được ẩn theo kiểm duyệt.")}</p>}{songs.length ? <ul>{songs.map(s=><li key={s.id}>{s.title} · {t(labels[s.moderation] || s.moderation)}
+      {me.mediaStorage!==false && <section><h2>{t("Nhạc đã gửi")}</h2>{me.suspended&&<p role="status">{t("Hồ sơ và nhạc công khai đang được ẩn theo kiểm duyệt.")}</p>}{songs.length ? <ul>{songs.map(s=><li key={s.id}>{s.title} · {t(labels[s.moderation] || s.moderation)}
         {["hidden","rejected"].includes(s.moderation)&&<a href={"/ban-quyen?kind=appeal&track="+s.id}> {t("· Khiếu nại quyết định")}</a>}
         {s.reason && <p>{t("Lý do xử lý ·")} {s.reason}</p>}
         {s.moderation==="rejected" && !me.suspended && <div>
           <button className="btn soft compact" onClick={()=>setRemoving(s)}>{t("Xóa bản bị từ chối")}</button>{" "}
           <a href="/ca-nhan?resubmit=1">{t("Gửi lại bản đã sửa")}</a>
-        </div>}</li>)}</ul> : <p>{t("Chưa có bài đã gửi.")}</p>}</section>
+        </div>}</li>)}</ul> : <p>{t("Chưa có bài đã gửi.")}</p>}</section>}
       <section><h2>{t("Nghệ sĩ đã chặn")}</h2>{me.blocked?.length ? <ul>{me.blocked.map(a=><li key={a.handle}>{a.name} <button className="btn soft compact" disabled={saving} onClick={async()=>{setError("");setSaving(true);try{await call("block/"+a.handle,"DELETE");await refresh();}catch(e){setError((e as Error).message);}finally{setSaving(false);}}}>{t("Bỏ chặn")}</button></li>)}</ul>:<p>{t("Chưa chặn nghệ sĩ nào.")}</p>}</section>
       <p><a href="/xoa-tai-khoan">{t("Xóa tài khoản AURA")}</a> · <a href="/rieng-tu">{t("Quyền riêng tư")}</a></p>
     </>}

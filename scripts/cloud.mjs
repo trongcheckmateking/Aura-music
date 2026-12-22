@@ -19,13 +19,14 @@ function fromBuildEnvironment(){
     fail("Cần AURA_ORIGIN trong Settings → Build, dạng https://auramusic.tenban.workers.dev");
   if(!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(databaseId)||/^0{8}(?:-0{4}){3}-0{12}$/.test(databaseId))
     fail("Cần AURA_D1_ID trong Settings → Build. Dùng Database ID của auramusic-db.");
-  const bucket=(process.env.AURA_R2_BUCKET||"auramusic-music").trim();
-  if(!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(bucket)) fail("Kiểm tra tên kho R2 trong AURA_R2_BUCKET.");
+  // Git deployments use D1 and bundled assets unless a bucket is explicitly selected.
+  const bucket=(process.env.AURA_R2_BUCKET||"").trim();
+  if(bucket&&!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(bucket)) fail("Kiểm tra tên kho R2 trong AURA_R2_BUCKET.");
   if(!existsSync("dist/server/wrangler.json")||!existsSync("dist/server/index.js")||!existsSync("dist/client/music/cover-7.webp"))
     fail("Hãy chạy npm run build ở thư mục gốc của bản Git có nhạc mẫu.");
   return {name:"auramusic",vars:{AURA_AUTH_MODE:"google",AURA_ORIGIN:origin},
     d1_databases:[{binding:"DB",database_name:"auramusic-db",database_id:databaseId}],
-    r2_buckets:[{binding:"BUCKET",bucket_name:bucket}]};
+    ...(bucket?{r2_buckets:[{binding:"BUCKET",bucket_name:bucket}]}:{})};
 }
 function run(...args){
   const p=spawnSync(process.execPath,args,{stdio:"inherit",env:{...process.env,WRANGLER_SEND_METRICS:"false",WRANGLER_WRITE_LOGS:"false"}});
@@ -63,7 +64,8 @@ const settings=gitBuild?fromBuildEnvironment():dry?{
 const {name,vars,d1_databases:db,r2_buckets:r2}=settings;
 const origin=vars.AURA_ORIGIN;
 if((gitBuild?name!=="auramusic":!/^aura-[a-z0-9-]+$/.test(name))||vars.AURA_AUTH_MODE!=="google"||new URL(origin).origin!==origin||
-   !origin.startsWith("https://")||db?.[0]?.binding!=="DB"||!db[0].database_id||r2?.[0]?.binding!=="BUCKET"||!r2[0].bucket_name)
+   !origin.startsWith("https://")||db?.[0]?.binding!=="DB"||!db[0].database_id||
+   ((!gitBuild||r2!==undefined)&&(r2?.[0]?.binding!=="BUCKET"||!r2[0].bucket_name)))
   fail("Hãy kiểm tra tên Worker, tên miền HTTPS, D1 và R2 trong .aura/worker.json.");
 if(command==="keys"||command==="secret"){
   const allowed=[...labels,"YOUTUBE_API_KEY","AURA_MODERATOR_EMAILS","AURA_MODERATOR_IDS","AURA_ADMIN_IDS","AURA_MODERATION_WEBHOOK"];
@@ -100,7 +102,8 @@ if(command==="keys"||command==="secret"){
   const cfg={name,main:base.main,compatibility_date:base.compatibility_date,compatibility_flags:base.compatibility_flags,
     no_bundle:true,rules:base.rules,assets:base.assets,workers_dev:true,preview_urls:false,
     observability:{enabled:false},vars:{AURA_AUTH_MODE:"google",AURA_ORIGIN:origin},
-    d1_databases:[{...db[0],migrations_dir:"../../drizzle"}],r2_buckets:r2};
+    d1_databases:[{...db[0],migrations_dir:"../../drizzle"}],...(r2?{r2_buckets:r2}:{})};
+  if(!r2)console.log("AURA cá nhân · D1 và nhạc có sẵn · Không dùng R2.");
   write(out,cfg);
   wrangler(out,"deploy","--dry-run","--outdir",".aura-preview");
   if(dry){

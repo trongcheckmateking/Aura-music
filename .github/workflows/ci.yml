@@ -41,11 +41,12 @@ jobs:
       - run: node --import ./scripts/sites-env.mjs tests/release.mjs --built
       - run: npm run test:independent
       - name: Check touch navigation, player and offline audio in Chrome
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/aura/personal'
         timeout-minutes: 4
         run: |
           python3 -m venv "$RUNNER_TEMP/ui-smoke"
           "$RUNNER_TEMP/ui-smoke/bin/pip" install --disable-pip-version-check playwright==1.58.0
+          CHROME="$(command -v google-chrome)" "$RUNNER_TEMP/ui-smoke/bin/python" tests/personal.py
           CHROME="$(command -v google-chrome)" "$RUNNER_TEMP/ui-smoke/bin/python" tests/mobile.py
   wasm:
     runs-on: ubuntu-24.04

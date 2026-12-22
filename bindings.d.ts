@@ -6,6 +6,7 @@ declare namespace Cloudflare {
     YOUTUBE_API_KEY?:string;
     AURA_YOUTUBE_SEARCHES_DAY?:string;
     AURA_ADMIN_IDS?:string;
+    AURA_OWNER_EMAIL?:string;
     AURA_RESERVED_BYTES?:string;
     AURA_CF_ACCOUNT_ID?:string;
     AURA_CF_ANALYTICS_TOKEN?:string;
@@ -16,6 +17,6 @@ declare namespace Cloudflare {
     AURA_ORIGIN?:string;
     AURA_DEMO?:string;
     DB:D1Database;
-    BUCKET:R2Bucket;
+    BUCKET?:R2Bucket;
   }
 }

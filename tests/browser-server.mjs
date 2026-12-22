@@ -3,22 +3,26 @@ import {Miniflare} from "miniflare";
 import {globSync,readFileSync} from "node:fs";
 import {createServer} from "node:http";
 import {randomUUID} from "node:crypto";
+const personal=process.argv.includes("--personal");
 const modules=["dist/server/index.js",...globSync("dist/server/**/*.js").filter(x=>x!=="dist/server/index.js")];
 const mf=new Miniflare({modules:modules.map(path=>({type:"ESModule",path})),compatibilityFlags:["nodejs_compat"],
-  d1Databases:["DB"],r2Buckets:["BUCKET"],compatibilityDate:"2026-03-01", bindings:{AURA_AUTH_MODE:"sites",AURA_MODERATOR_IDS:"fixture",AURA_ADMIN_IDS:"fixture"}});
-const db=await mf.getD1Database("DB"),r2=await mf.getR2Bucket("BUCKET");
+  d1Databases:["DB"],r2Buckets:personal?[]:["BUCKET"],compatibilityDate:"2026-03-01", bindings:{AURA_AUTH_MODE:"sites",AURA_MODERATOR_IDS:"fixture",AURA_ADMIN_IDS:"fixture"}});
+const db=await mf.getD1Database("DB");
 for(const f of globSync("drizzle/*.sql").sort())for(const s of readFileSync(f,"utf8").split("--> statement-breakpoint")){
   if(s.trim())await db.prepare(s.trim()).run();
 }
 await db.prepare("INSERT INTO artists(uid,name,handle,keywords,created) VALUES('fixture','Người nghe','listener','nguoi nghe',1),('testartist','Nhạc thử','nhacthu','nhac thu',1),('artist2','Bình Minh','binhminh','binh minh',1)").run();
-const media=readFileSync("public/music/t0.flac");
-for(let i=0;i<3;i++){
-  const id=randomUUID();
-  await r2.put("audio/"+id,media);
-  await db.prepare(`INSERT INTO songs(id,owner,title,keywords,genre,mood,bytes,duration,format,created,published,rights_at,moderation,lossless_verified)
-    VALUES(?,?,?,?,?, ?,?,38,'FLAC',1,?,1,'approved',?)`)
-    .bind(id,i===2?"artist2":"testartist","Bài thử "+i,"bai thu "+i,i?"Indie":"Bolero",i?"Vui vẻ":"Thư giãn",media.length,5-i,i?0:1).run();
-  await db.prepare("UPDATE songs SET album=? WHERE id=?").bind("Màu của đêm",id).run();
+if(!personal){
+  const r2=await mf.getR2Bucket("BUCKET");
+  const media=readFileSync("public/music/t0.flac");
+  for(let i=0;i<3;i++){
+    const id=randomUUID();
+    await r2.put("audio/"+id,media);
+    await db.prepare(`INSERT INTO songs(id,owner,title,keywords,genre,mood,bytes,duration,format,created,published,rights_at,moderation,lossless_verified)
+      VALUES(?,?,?,?,?, ?,?,38,'FLAC',1,?,1,'approved',?)`)
+      .bind(id,i===2?"artist2":"testartist","Bài thử "+i,"bai thu "+i,i?"Indie":"Bolero",i?"Vui vẻ":"Thư giãn",media.length,5-i,i?0:1).run();
+    await db.prepare("UPDATE songs SET album=? WHERE id=?").bind("Màu của đêm",id).run();
+  }
 }
 const origin="http://127.0.0.1:8764";
 const mime={js:"text/javascript",css:"text/css",html:"text/html",png:"image/png",flac:"audio/flac",mp3:"audio/mpeg",webp:"image/webp",svg:"image/svg+xml",woff:"font/woff",wasm:"application/wasm",webmanifest:"application/manifest+json",json:"application/json"};

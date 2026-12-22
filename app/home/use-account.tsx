@@ -38,7 +38,7 @@ export function useAccount(nav:Navigation) {
     call<Account>("me")
       .then((a) => {
         setAccount(a);
-        if (a.profile && new URLSearchParams(location.search).has("resubmit")) {
+        if (a.profile && a.mediaStorage!==false && new URLSearchParams(location.search).has("resubmit")) {
           history.replaceState(null,"",location.pathname+location.hash);
           open("upload");
         }
@@ -47,7 +47,7 @@ export function useAccount(nav:Navigation) {
           else {
             say(t("Đã đăng nhập với tên")+" " + a.profile.name);
             const next = localStorage.getItem("aura:after");
-            if (next === "upload") open("upload");
+            if (next === "upload" && a.mediaStorage!==false) open("upload");
             else if (next === "library") go("library");
             else if (next === "personal") go("personal");
             else if (next?.startsWith("fav/")) {
@@ -105,7 +105,7 @@ export function useAccount(nav:Navigation) {
       localStorage.removeItem("aura:after");
     } catch {}
     say(me ? t("Đã cập nhật hồ sơ") : t("Chào mừng")+" " + profile.name + " "+t("đến AURA!"));
-    if (dest === "upload") open("upload");
+    if (dest === "upload" && account.mediaStorage!==false) open("upload");
     else if (dest === "library") go("library");
     else if (dest === "personal" || (me && personal)) go("personal");
     else if (!dest || me) go("@" + profile.handle);

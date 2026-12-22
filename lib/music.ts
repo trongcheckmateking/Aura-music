@@ -26,6 +26,7 @@ export type Song = {
   licenseUrl?: string | null;
 };
 export type Account = {
+  mediaStorage?:boolean;
   admin?:boolean;
   authenticated: boolean;
   profile: Profile | null;

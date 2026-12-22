@@ -16,6 +16,7 @@ export function AccountPage({view}:HomeProps){
   const { account, loaded, me, likes, needProfile, upload } = view.account;
 
   const pwa=view.pwa;
+  const personalServer=account.mediaStorage===false;
   return (<>
         {personal && (
           <section className="personalPage" aria-labelledby="personal-title">
@@ -31,16 +32,19 @@ export function AccountPage({view}:HomeProps){
                     {me?.name || (!loaded ? t("Đang tải…") : account.authenticated ? t("Hồ sơ của bạn") : t("Chế độ khách"))}
                   </h1>
                   {loaded && (
-                    <p>{me ? "@" + me.handle : account.authenticated
+                    <p>{me ? "@" + me.handle : personalServer
+                      ? t("Đồng bộ thư viện giữa web và điện thoại.") : account.authenticated
                       ? t("Hoàn tất hồ sơ để đăng nhạc.")
                       : t("Đăng nhập để đăng nhạc và đồng bộ thư viện.")}</p>
                   )}
                 </div>
               </div>
               <div className="personalActions">
-                <button className="btn mint" onClick={upload} disabled={!loaded}>
+                {personalServer ? !me && <button className="btn mint" onClick={()=>needProfile("personal")} disabled={!loaded}>
+                  <UserRound />{account.authenticated?t("Hoàn tất hồ sơ"):t("Đăng ký hoặc đăng nhập")}
+                </button> : loaded && <button className="btn mint" onClick={upload}>
                   <CloudUpload /> {t("Đăng nhạc")}
-                </button>
+                </button>}
                 {me && <button className="btn soft" onClick={() => open("profile")}>
                   <Pencil /> {t("Sửa hồ sơ")}
                 </button>}
@@ -51,7 +55,7 @@ export function AccountPage({view}:HomeProps){
               <InstallLink pwa={pwa} show={()=>open("install")}/>
               {me ? (
                 <a href={"/nghe-si/" + me.handle}><CircleUserRound />{t("Trang công khai")}</a>
-              ) : (
+              ) : !personalServer && (
                 <button onClick={() => needProfile("personal")} disabled={!loaded}>
                   <CircleUserRound />{account.authenticated ? t("Hoàn tất hồ sơ") : t("Tạo trang cá nhân")}
                 </button>
@@ -62,8 +66,8 @@ export function AccountPage({view}:HomeProps){
               {me && (
                 <>
                   <SyncTools view={view}/>
-                  <a href="/thong-ke"><AudioLines/>{t("Thống kê nghệ sĩ")}</a>
-                  <a href="/tai-khoan"><ShieldCheck />{t("Quyền riêng tư và nhạc đã gửi")}</a>
+                  {!personalServer && <a href="/thong-ke"><AudioLines/>{t("Thống kê nghệ sĩ")}</a>}
+                  <a href="/tai-khoan"><ShieldCheck />{personalServer?t("Tài khoản"):t("Quyền riêng tư và nhạc đã gửi")}</a>
                   {account.moderator && <a href="/kiem-duyet"><Flag />{t("Bảng kiểm duyệt")}</a>}
                 </>
               )}

@@ -28,10 +28,10 @@ export function ArtistPage({view}:HomeProps){
               <div className="group">
                 {person.handle === me?.handle ? (
                   <>
-                    <button className="btn mint" onClick={upload}>
+                    {view.account.account.mediaStorage!==false && <button className="btn mint" onClick={upload}>
                       <CloudUpload />
                       {t("Đăng nhạc")}
-                    </button>
+                    </button>}
                     <button
                       className="btn soft"
                       onClick={() => open("profile")}

@@ -64,7 +64,7 @@ test("Git builds require valid resource IDs and keep Worker secrets out of the c
   assert.equal(cfg.name,"auramusic");
   assert.deepEqual(cfg.vars,{AURA_ORIGIN:origin,AURA_AUTH_MODE:"google"});
   assert.deepEqual(cfg.d1_databases,[{binding:"DB",database_name:"auramusic-db",database_id:id,migrations_dir:"../../drizzle"}]);
-  assert.deepEqual(cfg.r2_buckets,[{binding:"BUCKET",bucket_name:"auramusic-music"}]);
+  assert.ok(!("r2_buckets" in cfg));
   const lines=()=>readFileSync(calls,"utf8").trim().split("\n");
   assert.equal(lines().length,2);
   assert.match(lines()[0],/^deploy --dry-run /);
@@ -75,4 +75,11 @@ test("Git builds require valid resource IDs and keep Worker secrets out of the c
   assert.match(lines()[2],/^deploy --dry-run /);
   assert.match(lines()[3],/^d1 migrations apply DB --remote /);
   assert.match(lines()[4],/^deploy --keep-vars /);
+  const saved=()=>JSON.parse(readFileSync(join(root,"dist/server/standalone.json"),"utf8"));
+  assert.ok(!("r2_buckets" in saved()));
+  assert.doesNotMatch(lines().join(" "),/\br2\b/);
+  assert.equal(run({AURA_R2_BUCKET:"auramusic-music"}).status,0);
+  assert.deepEqual(saved().r2_buckets,[{binding:"BUCKET",bucket_name:"auramusic-music"}]);
+  assert.equal(run({AURA_R2_BUCKET:" "}).status,0);
+  assert.ok(!("r2_buckets" in saved()),"do not reuse a stale bucket");
 });

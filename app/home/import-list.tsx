@@ -8,8 +8,8 @@ import type {Song} from "@/lib/music";
 import {matchPlaylist,MAX_LIST_BYTES,parsePlaylist,picked,type Match} from "@/lib/playlist-import";
 import type {Player} from "./use-player";
 
-type Props={play:Player["play"],member:boolean,saved:()=>void,close:()=>void};
-export function ImportList({play,member,saved,close}:Props){
+type Props={bundled:boolean,play:Player["play"],member:boolean,saved:()=>void,close:()=>void};
+export function ImportList({bundled,play,member,saved,close}:Props){
   const t=useText();
   const [text,write]=useState(""),[name,rename]=useState("");
   const [rows,show]=useState<Match[]>([]);
@@ -89,7 +89,7 @@ export function ImportList({play,member,saved,close}:Props){
         </li>)}</ol>
       {!after&&<>
         <button className="btn mint" disabled={!songs.length||saving} onClick={()=>{play(songs[0],songs,true);close()}}><Play/>{t("Phát ngay")}</button>
-        {member&&!songs.some(s=>!s.published)?<div className="saveImport">
+        {member&&(bundled||!songs.some(s=>!s.published))?<div className="saveImport">
           <input aria-label={t("Tên danh sách")} placeholder={t("Tên danh sách")} value={name} maxLength={60} onChange={e=>rename(e.target.value)}/>
           <button className="btn soft" disabled={saving||!songs.length||!name.trim()} onClick={()=>void create()}>{t("Lưu danh sách")}</button>
         </div>:<p className="muted">{t("Cần hồ sơ và bài đã xuất bản để lưu danh sách.")}</p>}

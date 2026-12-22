@@ -2,6 +2,7 @@ import type { Language } from "./appearance";
 
 // Vietnamese source text stays readable in the UI. Only interface strings are translated.
 export const messages:Record<string,readonly [string,string,string,string]>={
+  "Đồng bộ thư viện giữa web và điện thoại.":["Sync your library between the web and your phone.","ウェブとスマートフォンでライブラリを同期します。","웹과 휴대폰 간에 보관함을 동기화하세요.","在网页和手机之间同步音乐库。"],
   "Album":["Albums","アルバム","앨범","专辑"],
   "Album của bạn":["Your albums","マイアルバム","내 앨범","我的专辑"],
   "Khám phá album":["Discover albums","アルバムを探す","앨범 탐색","发现专辑"],

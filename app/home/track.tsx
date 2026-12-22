@@ -47,7 +47,7 @@ export function TrackPage({view}:HomeProps){
                 </button>
                 {heart(result)}
                 {result.published>0&&<a className="btn soft compact" href={"/ban-quyen?track="+encodeURIComponent(result.id)}>{t("Báo cáo bản quyền")}</a>}
-                {result.published>0&&<button className="btn soft compact" onClick={()=>{if(!needProfile()){select(result);open("playlist")}}}>{t("Thêm vào danh sách")}</button>}
+                {(result.published>0||view.account.account.mediaStorage===false)&&<button className="btn soft compact" onClick={()=>{if(!needProfile()){select(result);open("playlist")}}}>{t("Thêm vào danh sách")}</button>}
                 <button className="btn soft compact" onClick={()=>view.navigation.showAlbum({anchor:result})}>{t("Xem album")}</button>
                 <Icon name={t("Chia sẻ")} click={() => sharing("song/" + result.id)}>
                   <Share2 />

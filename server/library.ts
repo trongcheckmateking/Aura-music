@@ -1,5 +1,8 @@
 import {ensure,Failure} from "./audio";
 import {isAllowedWrite} from "./request-policy";
+import {originals} from "../lib/music";
+
+const bundled=new Map(originals.map(song=>[song.id,song]));
 
 export async function digest(value:string) {
   const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));
@@ -13,7 +16,7 @@ export async function sessionKeys(req:Request,db:D1Database,session:string){
 }
 
 export async function library(req:Request,db:D1Database,uid:string,songSQL:string,
-  body:(r:Request)=>Promise<any>,clean:(v:unknown,n:number,min:number)=>string) {
+  body:(r:Request)=>Promise<any>,clean:(v:unknown,n:number,min:number)=>string,personal=false) {
   const [, ,op,id="",param=""]=new URL(req.url).pathname.split("/");
   const method=req.method,get=method==="GET",now=Date.now();
   const sql=(q:string,...a:(number|string)[])=>a.length?db.prepare(q).bind(...a):db.prepare(q);
@@ -73,7 +76,17 @@ export async function library(req:Request,db:D1Database,uid:string,songSQL:strin
     const data=await body(req);
     const name=clean(data.name,60,1);
     const next=crypto.randomUUID();
-    const tracks:unknown=data.tracks;
+    const tracks:unknown=personal && data.tracks===undefined?[]:data.tracks;
+    if(personal){
+      ensure(Array.isArray(tracks) && tracks.length<=bundled.size &&
+        tracks.every(track=>bundled.has(track)) && new Set(tracks).size===tracks.length,
+        "Chỉ thêm các bài có sẵn trong AURA, mỗi bài một lần.");
+      const added=await sql(`INSERT INTO playlists(id,owner,name,created,bundled_tracks)
+        SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM playlists WHERE owner=?)<30`,
+        next,uid,name,now,JSON.stringify(tracks),uid).run();
+      ensure(added.meta.changes,"Tối đa 30 danh sách.",409);
+      return {id:next,name};
+    }
     if(tracks!==undefined){
       ensure(Array.isArray(tracks) && tracks.length>=1 && tracks.length<=100 &&
         tracks.every(id=>typeof id==="string" && /^[a-zA-Z0-9_-]{1,64}$/.test(id)) &&
@@ -96,8 +109,37 @@ export async function library(req:Request,db:D1Database,uid:string,songSQL:strin
     }
     return {id:next,name};
   }
-  const list=await sql("SELECT id,name,revision FROM playlists WHERE id=? AND owner=?",id,uid).first();
-  ensure(list,missing,404);
+  const row=await sql("SELECT id,name,revision,bundled_tracks FROM playlists WHERE id=? AND owner=?",id,uid)
+    .first<{id:string,name:string,revision:number,bundled_tracks:string|null}>();
+  ensure(row,missing,404);
+  const {bundled_tracks,...list}=row;
+  if(bundled_tracks!==null){
+    const ids:string[]=JSON.parse(bundled_tracks);
+    if(get)return {...list,songs:ids.map(track=>bundled.get(track)).filter(Boolean)};
+    const update=async(order:string[])=>{
+      const changed=await sql("UPDATE playlists SET bundled_tracks=?,revision=revision+1 WHERE id=? AND owner=? AND revision=?",
+        JSON.stringify(order),id,uid,list.revision).run();
+      ensure(changed.meta.changes,"Danh sách đã thay đổi. Hãy tải lại.",409);
+      return ok;
+    };
+    if(method==="PUT" && param){
+      ensure(bundled.has(param) && !ids.includes(param),"Bài không khả dụng hoặc đã thêm.",409);
+      return update([...ids,param]);
+    }
+    if(method==="DELETE" && param)return update(ids.filter(track=>track!==param));
+    if(method==="PATCH"){
+      const data=await body(req);
+      if(data.order!==undefined){
+        const order=data.order;
+        ensure(Array.isArray(order) && order.length===ids.length &&
+          new Set(order).size===ids.length && order.every(track=>ids.includes(track)),"Thứ tự không hợp lệ.");
+        ensure(data.revision===list.revision,"Danh sách đã thay đổi. Hãy tải lại.",409);
+        return update(order);
+      }
+      await sql("UPDATE playlists SET name=? WHERE id=? AND owner=?",clean(data.name,60,1),id,uid).run();
+      return ok;
+    }
+  }
   if(get){
     const songs=(await sql(songSQL+visible+` AND s.id IN (SELECT track FROM playlist_items WHERE playlist=?)
       ORDER BY (SELECT position FROM playlist_items WHERE playlist=? AND track=s.id),s.id`,uid,id,id).all()).results;

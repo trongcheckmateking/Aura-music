@@ -36,6 +36,7 @@ export function Panels({view}:HomeProps){
         <ProfileBox
           me={me}
           auth={account.authenticated}
+          mediaStorage={account.mediaStorage!==false}
           done={joined}
           close={() => {
             postJoin.current = "";
@@ -46,7 +47,7 @@ export function Panels({view}:HomeProps){
           }}
         />
       )}
-      {modal === "upload" && me && (
+      {modal === "upload" && me && account.mediaStorage!==false && (
         <UploadBox
           me={me}
           close={close}

@@ -1,6 +1,6 @@
 # AURA Music
 
-**Đã kết nối GitHub với Worker `auramusic`?** [Cấu hình Cloudflare và đăng nhập Google trên Dashboard](docs/CLOUDFLARE-GIT.md). Cách này dùng lại Worker hiện có.
+**Bản cá nhân trên nhánh `aura/personal` dùng Workers và D1.** [Cấu hình Cloudflare và đăng nhập Google trên Dashboard](docs/CLOUDFLARE-GIT.md). Giữ Worker hiện có. Bỏ qua đăng ký R2 và trình cài ZIP.
 
 **Bản 1.4.2** · [Cài máy chủ Cloudflare riêng và ghép Android](docs/INDEPENDENT.md) · Dùng Node 24 và chạy `node scripts/setup-cloud.mjs` sau khi cài các công cụ phát triển bên dưới. Gói máy chủ biên dịch sẵn có trình cài riêng `node setup.mjs`.
 

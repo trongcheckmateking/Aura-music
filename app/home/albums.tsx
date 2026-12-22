@@ -106,7 +106,7 @@ export function LibraryPage({view}:HomeProps){
       <button aria-pressed={current==="likes"} onClick={()=>setLibraryTab("likes")}><Heart/> {t("Yêu thích")} {likes.length>0&&<span>{likes.length}</span>}</button>
       {me&&<button aria-pressed={current==="lists"} onClick={()=>setLibraryTab("lists")}><ListMusic/> {t("Danh sách")}</button>}
     </div>
-    {importing&&<ImportList play={play} member={!!me} close={()=>showImport(false)}
+    {importing&&<ImportList bundled={view.account.account.mediaStorage===false} play={play} member={!!me} close={()=>showImport(false)}
       saved={()=>{refresh(v=>v+1);setLibraryTab("lists");say(t("Đã lưu danh sách."))}}/>}
     {current==="albums"&&<Gallery view={view}/>}
     {current==="lists"&&me&&<Playlists key={revision} play={play} album={view.navigation.showAlbum}/>}

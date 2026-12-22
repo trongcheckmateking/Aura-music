@@ -190,7 +190,7 @@ export function Player({view}:HomeProps){
             <option value="original">{t("Gốc")}</option><option value="opus">{t("Tiết kiệm dữ liệu · Opus")}</option>
           </select></label>
           <p className="muted">{qualityMode.url(current)===current.source?t("Phát bản gốc"):t("Phát Opus")}{t(". AURA dùng bản gốc nếu chưa có Opus hoặc thiết bị chưa hỗ trợ.")}</p>
-          {current.published>0&&<button className="btn soft" onClick={()=>{select(current);if(!needProfile())open("playlist")}}>{t("Thêm vào danh sách")}</button>}
+          {(current.published>0||view.account.account.mediaStorage===false)&&<button className="btn soft" onClick={()=>{select(current);if(!needProfile())open("playlist")}}>{t("Thêm vào danh sách")}</button>}
           <button className="btn soft" onClick={()=>view.navigation.showAlbum({anchor:current})}>{t("Xem album")}</button>
         </Box>
       )}

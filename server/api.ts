@@ -90,6 +90,7 @@ async function body(req: Request) {
   throw new Failure("Nội dung yêu cầu không hợp lệ.");
 }
 const nf = "Không tìm thấy nội dung này.";
+const noStorage = "Máy chủ cá nhân chưa bật lưu tệp.";
 const key = (id: string) => "audio/" + id;
 const artKey = (s: string) => "art/" + s.split("/").pop();
 async function handle(req: Request, env:Bindings, metrics:RequestCounts) {
@@ -101,12 +102,12 @@ async function handle(req: Request, env:Bindings, metrics:RequestCounts) {
   if(op==="auth")return auth(req,env,user,body);
   const {uid,device}=user;
   const split = (list?: string) => (list || "").split(",").map((x) => x.trim()).filter(Boolean);
-  const admin=!device && !!uid && split(env.AURA_ADMIN_IDS).includes(uid);
+  const admin=!!r2 && !device && !!uid && split(env.AURA_ADMIN_IDS).includes(uid);
   const moderatorIds = split(AURA_MODERATOR_IDS);
   const moderatorEmails = split(AURA_MODERATOR_EMAILS).map((x) => x.toLowerCase());
   const email = user.email.trim().toLowerCase();
-  const intake = Boolean(moderatorIds.length || moderatorEmails.length);
-  const moderator = !device && !!uid && (moderatorIds.includes(uid) || (!!email && moderatorEmails.includes(email)));
+  const intake = !!r2 && Boolean(moderatorIds.length || moderatorEmails.length);
+  const moderator = !!r2 && !device && !!uid && (moderatorIds.includes(uid) || (!!email && moderatorEmails.includes(email)));
   const method = req.method,
     get = method === "GET" || method === "HEAD",
     now = Date.now();
@@ -127,7 +128,7 @@ async function handle(req: Request, env:Bindings, metrics:RequestCounts) {
     await limitWrite(req,db,uid,op,id,now);
   if(op==="history")return json(await history(req,db,uid,id,songSQL,body));
   if(op==="admin"){
-    ensure(admin,nf,404);
+    ensure(admin && r2,nf,404);
     if(!get && isAllowedWrite(req))await limitWrite(req,db,uid,op,id,now);
     if(id==="usage" && method==="GET"){
       await countApi(db,metrics,true);
@@ -150,6 +151,7 @@ async function handle(req: Request, env:Bindings, metrics:RequestCounts) {
   }
   if(op==="quota" && method==="GET"){
     ensure(uid,"Vui lòng đăng nhập.",401);
+    if(!r2)return json({used:0,remaining:0,drafts:0,paused:true});
     const q=await quota(db,uid,reserved);
     return json({...q,paused:q.paused||!intake});
   }
@@ -168,9 +170,10 @@ async function handle(req: Request, env:Bindings, metrics:RequestCounts) {
     return json({reference:ref});
   }
   if(["trending","playlists","follows","stats","plays"].includes(op))
-    return json(await library(req,db,uid,songSQL,body,clean));
+    return json(await library(req,db,uid,songSQL,body,clean,!r2));
   if (get && op==="upload" && id){
     ensure(uid,"Cần đăng nhập.",401);
+    ensure(r2,noStorage,403);
     const draft=await sql("SELECT id,upload AS uploadId,moderation,created,cover FROM songs WHERE id=? AND owner=?",id,uid).first();
     ensure(draft,nf,404);
     const parts=(await sql("SELECT partNumber,etag FROM upload_parts WHERE track=? ORDER BY partNumber",id).all()).results;
@@ -190,7 +193,7 @@ async function handle(req: Request, env:Bindings, metrics:RequestCounts) {
       "SELECT a.handle,a.name FROM blocked_artists b JOIN artists a ON a.uid=b.artist WHERE b.listener=? AND a.deleting IS NULL ORDER BY a.handle",
       uid,
     ).all<{handle: string; name: string}>()).results : [];
-    return json({ canUpload:device&&user.upload&&intake, authenticated: !!uid, profile: person?.deleting ? null : person,
+    return json({ mediaStorage:!!r2, canUpload:device&&user.upload&&intake, authenticated: !!uid, profile: person?.deleting ? null : person,
       deleting: !!person?.deleting, moderator, admin, suspended: !!person?.suspended, likes: person?.deleting ? [] : likes, blocked });
   }
   if (get && op === "album" && id && !param) {
@@ -318,6 +321,7 @@ async function handle(req: Request, env:Bindings, metrics:RequestCounts) {
     });
   }
   if (get && op === "art") {
+    ensure(r2,nf,404);
     ensure(/^[a-f0-9-]{36}$/.test(id), nf, 404);
     const k = "/api/art/" + id;
     const art=await metadata("art/"+id,()=>sql(
@@ -338,6 +342,7 @@ async function handle(req: Request, env:Bindings, metrics:RequestCounts) {
     });
   }
   if (get && (op === "listen" || op === "review-audio")) {
+    ensure(r2,nf,404);
     if (op === "review-audio") ensure(moderator, nf, 404);
     const select = () => (op === "review-audio"
       ? sql("SELECT s.bytes,s.opus_bytes,s.format FROM songs s JOIN artists a ON a.uid=s.owner WHERE s.id=? AND s.upload IS NULL AND s.moderation IN ('pending','approved','legacy','hidden') AND a.deleting IS NULL", id)
@@ -410,7 +415,7 @@ async function handle(req: Request, env:Bindings, metrics:RequestCounts) {
     403,
   );
   if(op==="moderation" && id && method==="PUT" && param==="opus"){
-    ensure(moderator,nf,404);
+    ensure(moderator && r2,nf,404);
     const s=await sql("SELECT bytes FROM songs WHERE id=? AND moderation='pending'",id).first<Entry>();
     ensure(s,nf,404);
     const size=Number(req.headers.get("content-length")||req.headers.get("x-aura-size"));
@@ -492,19 +497,21 @@ async function handle(req: Request, env:Bindings, metrics:RequestCounts) {
     const data = await body(req);
     ensure(data.confirm === "XÓA AURA", "Cần xác nhận xóa tài khoản AURA.");
     if (!me) return json({ok: true});
+    // Do not tombstone a pre-existing media account if its bucket is disconnected.
+    if(!r2)ensure(!me.avatar && !await sql("SELECT 1 FROM songs WHERE owner=? LIMIT 1",uid).first(),noStorage,409);
     await sql("UPDATE artists SET deleting=COALESCE(deleting,?) WHERE uid=?", now, uid).run();
     const owned = (await sql("SELECT id,cover,upload FROM songs WHERE owner=?", uid).all<Entry>()).results;
     const avatar = (await sql("SELECT avatar FROM artists WHERE uid=?", uid).first<{ avatar: string | null }>())?.avatar;
     const keys: string[] = avatar ? [artKey(avatar)] : [];
     for (const track of owned) {
-      if (track.upload) {
+      if (track.upload && r2) {
         try { await r2.resumeMultipartUpload(key(track.id), track.upload).abort(); }
         catch { /* Expired multipart sessions must not prevent object and DB cleanup. */ }
       }
       keys.push(key(track.id),"opus/"+track.id);
       if (track.cover) keys.push(artKey(track.cover));
     }
-    await removeFiles(db,r2,keys);
+    if(r2)await removeFiles(db,r2,keys);
     await db.batch([
       sql("DELETE FROM favorites WHERE track IN (SELECT id FROM songs WHERE owner=?)", uid),
       sql("DELETE FROM artists WHERE uid=? AND deleting IS NOT NULL", uid),
@@ -558,6 +565,7 @@ async function handle(req: Request, env:Bindings, metrics:RequestCounts) {
   }
   ensure(me, "Hãy tạo hồ sơ AURA trước.", 403);
   const putArt = async () => {
+    ensure(r2,noStorage,403);
     const pic = await read(req, 1024 * 1024);
     ensure(
       pic.length >= 32 &&
@@ -579,6 +587,7 @@ async function handle(req: Request, env:Bindings, metrics:RequestCounts) {
     return "/api/art/" + name;
   };
   if (op === "avatar" && method === "PUT") {
+    ensure(r2,noStorage,403);
     const path = await putArt();
     const changed = await sql("UPDATE artists SET avatar=? WHERE uid=? AND deleting IS NULL AND avatar IS ?", path, uid, me.avatar).run();
     if (!changed.meta.changes) {
@@ -644,6 +653,7 @@ async function handle(req: Request, env:Bindings, metrics:RequestCounts) {
     return json({ ok: true });
   }
   const discard = async (s: Entry) => {
+    ensure(r2,noStorage,403);
     const res = await sql(
       "DELETE FROM songs WHERE owner=? AND id=? AND published IS ? AND moderation=?",
       s.owner,
@@ -660,6 +670,7 @@ async function handle(req: Request, env:Bindings, metrics:RequestCounts) {
     await sql("DELETE FROM favorites WHERE track=?", s.id).run();
   };
   if (op === "upload" && !id && method === "POST") {
+    ensure(r2,noStorage,403);
     ensure(intake, "AURA chưa mở nhận nhạc mới. Hãy thử lại khi có người duyệt.", 503);
     const data = await body(req),
       title = clean(data.title, 120, 1),
@@ -757,6 +768,7 @@ async function handle(req: Request, env:Bindings, metrics:RequestCounts) {
     return json({ id: next, uploadId: (await sql("SELECT upload FROM songs WHERE id=?",next).first("upload")) });
   }
   if (op === "upload" && id) {
+    ensure(r2,noStorage,403);
     const s = await sql(
       "SELECT * FROM songs WHERE id=? AND owner=?",
       id,

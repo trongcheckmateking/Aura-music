@@ -106,11 +106,13 @@ export function Box({
 export function ProfileBox({
   me,
   auth,
+  mediaStorage,
   done,
   close,
 }: {
   me: Profile | null;
   auth: boolean;
+  mediaStorage: boolean;
   done: (p: Profile) => void;
   close: () => void;
 }) {
@@ -129,7 +131,7 @@ export function ProfileBox({
           <AudioLines size={44} />
           <h3>{t("Tạo trang âm nhạc của riêng bạn")}</h3>
           <p>
-            {t("Đăng nhập để tạo hồ sơ, đăng nhạc và đồng bộ thư viện với điện thoại.")}
+            {mediaStorage?t("Đăng nhập để tạo hồ sơ, đăng nhạc và đồng bộ thư viện với điện thoại."):t("Đồng bộ thư viện giữa web và điện thoại.")}
           </p>
         </div>
         <a className="btn mint wide" href={signIn} target="_top">
@@ -155,7 +157,7 @@ export function ProfileBox({
               handle,
               bio,
             });
-            if (pic) {
+            if (mediaStorage && pic) {
               try {
                 p.avatar = (await call("avatar", "PUT", pic)).avatar;
               } catch {
@@ -172,7 +174,7 @@ export function ProfileBox({
           }
         }}
       >
-        <div className="photoRow">
+        {mediaStorage && <div className="photoRow">
           <label className="pick round">
             {photo || me?.avatar ? (
               <img src={photo || me?.avatar || ""} alt={t("Ảnh đại diện")} />
@@ -198,7 +200,7 @@ export function ProfileBox({
             <b>{t("Ảnh đại diện")}</b>
             <p className="muted">{t("JPG, PNG hoặc WebP · Tối đa 12 MB")}</p>
           </div>
-        </div>
+        </div>}
         <label>
           {t("Tên hiển thị")}
           <input
