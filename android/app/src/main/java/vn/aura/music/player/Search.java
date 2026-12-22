@@ -20,8 +20,8 @@ final class Search {
     if (active!=null) active.disconnect();
   }
 
-  ArrayList<Source> fetch(boolean yt,String term) throws Exception {
-    String provider=yt?"youtube":"jamendo";
+  ArrayList<Source> fetch(String term) throws Exception {
+    String provider="youtube";
     HttpsURLConnection c=(HttpsURLConnection)new URL(API+provider).openConnection();
     connection=c;
     try {
@@ -57,9 +57,9 @@ final class Search {
       for(int i=0;i<Math.min(12,hits.length());i++){
         JSONObject hit=hits.getJSONObject(i);
         String id=hit.optString("id");
-        if(provider.equals(hit.optString("provider")) && Source.valid(yt,id)
-            && (yt?"video":"track").equals(hit.optString("kind")))
-          result.add(new Source(yt,id,hit.getString("title"),hit.optString("artist")));
+        if(provider.equals(hit.optString("provider")) && Source.valid(id)
+            && "video".equals(hit.optString("kind")))
+          result.add(new Source(id,hit.getString("title"),hit.optString("artist")));
       }
       return result;
     } finally { connection=null; c.disconnect(); }

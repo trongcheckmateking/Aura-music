@@ -37,11 +37,11 @@ jobs:
           export AURA_KEYPASS
           keytool -genkeypair -keystore "$AURA_KEYSTORE" -storetype PKCS12 -storepass:env AURA_KEYPASS -keypass:env AURA_KEYPASS -alias mint -keyalg RSA -keysize 3072 -dname "CN=AURA Music Test" -validity 3650
           bash build.sh
-          python3 tests/verify.py build/AURA-Music-1.4.1.apk --decode
+          python3 tests/verify.py build/AURA-Music-1.4.2.apk --decode
       - uses: actions/upload-artifact@v4
         with:
-          name: AURA-Music-1.4.1
-          path: android/build/AURA-Music-1.4.1.apk
+          name: AURA-Music-1.4.2
+          path: android/build/AURA-Music-1.4.2.apk
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
@@ -55,7 +55,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: AURA-Music-1.4.1
+          name: AURA-Music-1.4.2
           path: android/build
       - name: Exercise the installed APK on Android 8
         working-directory: android

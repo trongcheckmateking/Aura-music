@@ -21,7 +21,6 @@ final class Online {
   private EditText term;
   private LinearLayout results;
   private ScrollView scroll;
-  private boolean youtube=true;
   private Search request;
   private static final int F=MATCH_PARENT, W=WRAP_CONTENT;
 
@@ -49,9 +48,8 @@ final class Online {
   void show(String query) {
     if (panel!=null && panel.isShowing()) return;
     panel=sheet();
-    LinearLayout root=content(panel,"Nhạc online");
+    LinearLayout root=content(panel,"YouTube");
     a.space(root,12);
-    LinearLayout modes=a.add(root,a.row(false),F,46);
     term=a.add(root,new EditText(a),F,60);
     term.setHint("Tên bài, nghệ sĩ hoặc liên kết…");
     term.setHintTextColor(a.DIM);
@@ -64,11 +62,10 @@ final class Online {
     term.setOnEditorActionListener((v,id,e)->{submit();return true;});
     a.add(root,a.button("Tìm hoặc mở liên kết",0,a.MINT,a.INK,this::submit),F,46);
     a.space(root,13);
-    a.note(root,"Tìm kiếm gửi từ khóa tới AURA và nguồn đã chọn. Liên kết mở trực tiếp. Chỉ phát khi đang xem.");
+    a.note(root,"Tìm kiếm gửi từ khóa tới AURA và YouTube. Liên kết mở trực tiếp. Chỉ phát khi đang xem.");
     scroll=a.flex(root,new ScrollView(a));
     results=a.add(scroll,a.row(true),F,W);
     panel.setOnDismissListener(d->{cancel(); panel=null;});
-    tabs(modes);
     picks("");
     panel.show();
     panel.getWindow().setLayout(F,F);
@@ -76,20 +73,6 @@ final class Online {
         WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
     root.setFocusableInTouchMode(true);
     root.requestFocus();
-  }
-
-  private void tabs(LinearLayout bar) {
-    bar.removeAllViews();
-    for(int i=0;i<2;i++){
-      boolean yt=i==0, chosen=yt==youtube;
-      if(!yt) a.space(bar,10);
-      LinearLayout tab=a.flex(bar,a.button(yt?"YouTube":"Jamendo",0,
-          chosen?a.MINT:a.CARD,chosen?a.INK:a.WHITE,()->{
-            if(yt!=youtube){cancel();youtube=yt;tabs(bar);picks("");}
-          }));
-      tab.setSelected(chosen);
-      tab.getLayoutParams().height=F;
-    }
   }
 
   private void message(String text) {
@@ -114,7 +97,7 @@ final class Online {
   }
   private void picks(String status) {
     message(status.isEmpty()?"Gợi ý để nghe thử":status+" Bạn vẫn có thể dán liên kết hoặc chọn gợi ý.");
-    for(Source hit:Source.PICKS) if(hit.youtube==youtube) row(hit);
+    for(Source hit:Source.PICKS) row(hit);
   }
   private void cancel() {
     if(request!=null) {request.cancel();request=null;}
@@ -126,21 +109,20 @@ final class Online {
     Source link=Source.parse(q);
     if(link!=null){picks("");open(link);return;}
     if(q.contains(":") || q.contains("/") || q.startsWith("www.") || q.contains(".com")){
-      picks("Cần liên kết HTTPS tới video YouTube hoặc bài hát Jamendo.");
+      picks("Cần liên kết HTTPS tới video YouTube.");
       return;
     }
     if(q.length()<2||q.length()>120){picks("Hãy nhập từ 2 đến 120 ký tự.");return;}
-    final boolean yt=youtube;
     final Search job=new Search(a.repo.cloud.host);
     request=job;
-    message("Đang tìm trên "+(yt?"YouTube…":"Jamendo…"));
+    message("Đang tìm trên YouTube…");
     new Thread(()->{
       try{
-        ArrayList<Source> hits=job.fetch(yt,q);
+        ArrayList<Source> hits=job.fetch(q);
         a.runOnUiThread(()->{
           if(request!=job || !panel.isShowing())return;
           request=null;
-          message(hits.isEmpty()?"Chưa có kết quả. Thử tên khác.":"Kết quả trên "+(yt?"YouTube":"Jamendo"));
+          message(hits.isEmpty()?"Chưa có kết quả. Thử tên khác.":"Kết quả trên YouTube");
           for(Source hit:hits) row(hit);
         });
       }catch(Exception ex){
@@ -151,7 +133,7 @@ final class Online {
               (((Search.Unavailable)ex).status==503?"Nguồn này chưa bật tìm kiếm.":"Đã tới giới hạn tìm kiếm. Hãy thử lại sau.")
               :"Chưa kết nối được nguồn nhạc.");
           a.add(results,a.button("Tìm trên trang gốc",0,a.CARD,a.WHITE,()->external(
-            (yt?"https://www.youtube.com/results?search_query=":"https://www.jamendo.com/search?q=")+Uri.encode(q))),F,46);
+            "https://www.youtube.com/results?search_query="+Uri.encode(q))),F,46);
         });
       }
     },"aura-search").start();
@@ -168,7 +150,7 @@ final class Online {
     if(WebView.getCurrentWebViewPackage()==null || a.width()<236 ||
         a.getResources().getConfiguration().screenHeightDp<355){external(hit.page());return;}
     viewer=sheet();
-    LinearLayout page=content(viewer,hit.youtube?"YouTube":"Jamendo");
+    LinearLayout page=content(viewer,"YouTube");
     a.space(page,14);
     a.copy(page,hit.title,16,a.WHITE,true);
     a.space(page,12);
@@ -197,7 +179,7 @@ final class Online {
     });
     a.flex(page,widget);
     a.space(page,12);
-    a.add(page,a.button(hit.youtube?"Mở trên YouTube":"Mở trên Jamendo",0,a.CARD,a.WHITE,
+    a.add(page,a.button("Mở trên YouTube",0,a.CARD,a.WHITE,
         ()->{hidePlayer(); external(hit.page());}),F,48);
     viewer.setOnDismissListener(d->{if(d==viewer)hidePlayer();});
     viewer.show();
@@ -205,7 +187,7 @@ final class Online {
     String html="<!doctype html><meta name='viewport' content='width=device-width,initial-scale=1'>"
         +"<style>body{margin:0;background:#000}iframe{display:block;width:100%;height:100vh;border:0}</style>"
         +"<iframe title='Trình phát' referrerpolicy='strict-origin-when-cross-origin' allow='encrypted-media; fullscreen' src='"
-        +hit.embed(a.light).replace("&","&amp;")+"'></iframe>";
+        +hit.embed().replace("&","&amp;")+"'></iframe>";
     widget.loadDataWithBaseURL("https://"+a.getPackageName()+"/",html,"text/html","UTF-8",null);
   }
 

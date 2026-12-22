@@ -28,7 +28,7 @@ assert manifest.find("application").get(android+"usesCleartextTraffic")=="false"
 assert "addJavascriptInterface" not in src and "YOUTUBE_API_KEY" not in src and "JAMENDO_CLIENT_ID" not in src
 for token in ("onPause()", "online.hidePlayer()", "setAllowFileAccess(false)", "setAllowContentAccess(false)",
               "MIXED_CONTENT_NEVER_ALLOW", "setInstanceFollowRedirects(false)", "w.destroy()", "onRenderProcessGone", "Glass.labelAlpha(", "canvas.drawRoundRect(bounds",
-              "X-Aura", "loadDataWithBaseURL", "job.fetch(yt,q)", "request!=job"):
+              "X-Aura", "loadDataWithBaseURL", "job.fetch(q)", "request!=job"):
     assert token in src, token
 for token in ("auth/redeem", "AndroidKeyStore", "history/", "playlists/", "album/", "X-Aura-Size", "setInstanceFollowRedirects(false)", "Endpoint.track", "Gửi bản thu để duyệt"):
     assert token in src, token
@@ -37,7 +37,7 @@ for token in ("ACTION_OPEN_DOCUMENT", "EXTRA_LOCAL_ONLY", "EXTRA_ALLOW_MULTIPLE"
               "MediaSession", "ACTION_AUDIO_BECOMING_NOISY", "ACTION_SEEK_TO",
               "areAnimatorsEnabled", "Khám phá", "Thư viện", "Cá nhân"):
     assert token in src, token
-assert manifest.get(android+"versionName")=="1.4.1"
+assert manifest.get(android+"versionName")=="1.4.2"
 assert manifest.find("application").get(android+"label")=="AURA Music"
 for token in ("aura_brand","PorterDuff.Mode.SRC_IN","postOnAnimation(repaint)",
               "showSearch(", "isTouchExplorationEnabled", "METADATA_KEY_GENRE",
@@ -56,9 +56,9 @@ with zipfile.ZipFile(apk) as z:
     axml=z.read("AndroidManifest.xml")
     assert any("android.permission.INTERNET".encode(encoding) in axml for encoding in ["utf-8","utf-16le"])
     dex = z.read("classes.dex")
-    for value in [b"YOUTUBE_API_KEY", b"JAMENDO_CLIENT_ID", b"addJavascriptInterface", b"http://"]:
+    for value in [b"YOUTUBE_API_KEY", b"JAMENDO_CLIENT_ID", b"jamendo", b"Jamendo", b"jamen.do", b"addJavascriptInterface", b"http://"]:
         assert value not in dex, value
-    for value in [b"/api/sources/",b"Landroid/webkit/WebView;",b"https://www.youtube-nocookie.com/embed/",b"https://widgets.jamendo.com/v3/track/"]:
+    for value in [b"/api/sources/",b"Landroid/webkit/WebView;",b"https://www.youtube-nocookie.com/embed/"]:
         assert value in dex, value
     assert b"Landroid/media/session/MediaSession;" in dex and b"Landroid/media/MediaPlayer;" in dex
     entries=json.loads(z.read("assets/collection.json"))

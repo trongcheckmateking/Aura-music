@@ -713,7 +713,7 @@ public final class MainActivity extends Activity {
       ArrayList<Song> hits = new ArrayList<>();
       for (Song s : repo.all())
         if (Collection.fold(s.title + " " + s.artist).contains(q)) hits.add(s);
-      add(body,button("Tìm trên YouTube hoặc Jamendo",0,CARD,WHITE,()-> {
+      add(body,button("Tìm trên YouTube",0,CARD,WHITE,()-> {
         keyboard();
         online.show(search.getText().toString());
       }),F,46);
@@ -825,7 +825,7 @@ public final class MainActivity extends Activity {
     space(body, 20);
     note(body, "Ứng dụng chỉ đọc các bài bạn chọn. Khi gỡ bài khỏi thư viện, tệp gốc vẫn còn trên máy.");
     space(body, 12);
-    note(body, "AURA Music   ·   1.4.1   ·   " + repo.builtins.size() + " bản nhạc mẫu");
+    note(body, "AURA Music   ·   1.4.2   ·   " + repo.builtins.size() + " bản nhạc mẫu");
   }
 
   void explore() {
